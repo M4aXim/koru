@@ -52,6 +52,26 @@ class ForumRules
     }
 
     /**
+     * A forum with forums under it can't become a link forum, which can hold nothing.
+     *
+     * @param string|null $id the ID of the forum being edited, or empty for a new one
+     */
+    public function koru_forum_type(?string $value, ?string $id, array $data, ?string &$error = null): bool
+    {
+        if ($value !== 'link' || (string) $id === '') {
+            return true;
+        }
+
+        if (model('ForumModel')->where('parent_id', $id)->countAllResults() > 0) {
+            $error = (string) lang('Koru.linkHasChildren');
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * A link forum needs an http or https address to link to.
      *
      * @param string $typeField the dotted name of the field that holds the forum's type, such as `fields.type`

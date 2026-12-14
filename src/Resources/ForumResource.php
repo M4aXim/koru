@@ -22,11 +22,11 @@ use Bonfire\Resources\Fields\Textarea;
 use Bonfire\Resources\Fields\Toggle;
 use Bonfire\Resources\Resource;
 use CodeIgniter\Model;
-use Koru\Entities\Forum;
 use Koru\Models\ForumModel;
 
 /**
- * The admin's forum tree: categories, forums and link forums, nested by their parent and ordered by position.
+ * The admin's forum tree: categories, forums and link forums, nested by their parent and ordered by position
+ * among their siblings.
  */
 class ForumResource extends Resource
 {
@@ -44,7 +44,7 @@ class ForumResource extends Resource
     public function fields(): array
     {
         return [
-            Select::make('type')->label(lang('Koru.type'))->validate('required')->options([
+            Select::make('type')->label(lang('Koru.type'))->validate('required|koru_forum_type[{id}]')->options([
                 'category' => lang('Koru.typeCategory'),
                 'forum'    => lang('Koru.typeForum'),
                 'link'     => lang('Koru.typeLink'),
@@ -63,25 +63,28 @@ class ForumResource extends Resource
     public function columns(): array
     {
         return [
-            // Indented by depth, so the list reads as the tree.
-            Column::make('title', lang('Koru.title'))->using(static fn (Forum $forum): string => str_repeat('— ', $forum->depth) . $forum->title),
+            Column::make('title', lang('Koru.title')),
+            Column::make('parent.title', lang('Koru.parent')),
             Column::make('type', lang('Koru.type')),
             Column::make('position', lang('Koru.position')),
         ];
     }
 
     /**
-     * The list in tree order: each forum right after its parent.
+     * Each forum with its parent's title, for the Parent column.
      */
     public function query(Model $model): Model
     {
-        return $model->orderBy('path');
+        return $model->select('koru_forums.*, parents.title AS parent_title')
+            ->join('koru_forums parents', 'parents.id = koru_forums.parent_id', 'left');
     }
 
     public function beforeSave(array $data, mixed $record): array
     {
         if (($data['slug'] ?? '') === '') {
-            $data['slug'] = url_title((string) ($data['title'] ?? ''), '-', true);
+            $slug = url_title((string) ($data['title'] ?? ''), '-', true);
+            // A title with no letters or digits, such as an emoji, makes no slug of its own.
+            $data['slug'] = $slug === '' ? 'forum' : $slug;
         }
 
         return $data;

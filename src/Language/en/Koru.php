@@ -47,6 +47,7 @@ return [
     'linkUrl'            => 'Link address',
     'linkUrlHint'        => 'Only for link forums: where the forum links to.',
     'linkUrlRequired'    => 'A link forum needs an http or https address.',
+    'linkHasChildren'    => 'A forum with forums under it can’t become a link. Move them first.',
     'isOpen'             => 'Open for new topics',
     'description'        => 'Description',
 ];

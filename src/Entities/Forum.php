@@ -51,16 +51,4 @@ class Forum extends Entity
     {
         return $this->type === 'link';
     }
-
-    /**
-     * Where the forum's title links to: the outside address of a link forum, otherwise the forum's page.
-     */
-    public function url(): string
-    {
-        if ($this->isLink()) {
-            return (string) $this->link_url;
-        }
-
-        return site_url(trim(config('Koru')->routePrefix, '/') . "/f/{$this->id}-{$this->slug}");
-    }
 }

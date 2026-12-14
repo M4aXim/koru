@@ -59,6 +59,10 @@ final class AdminForumTest extends TestCase
         $this->assertSame(0, (int) $category['depth']);
         $this->assertSame("/{$category['id']}/{$forum['id']}/", $forum['path']);
         $this->assertSame(1, (int) $forum['depth']);
+
+        // The list names each forum's parent, and still sorts and searches with the parent joined in.
+        $this->actingAs($this->manager)->get(ADMIN_AREA . '/forums?sort=title&dir=desc&search=Plug')
+            ->assertSee('Garret', 'td');
     }
 
     public function testMovingAForumMovesEverythingUnderIt(): void
@@ -85,6 +89,15 @@ final class AdminForumTest extends TestCase
         }
 
         $this->seeInDatabase('koru_forums', ['id' => $garret['id'], 'parent_id' => null, 'path' => "/{$garret['id']}/"]);
+    }
+
+    public function testRefusesToTurnAForumWithForumsUnderItIntoALink(): void
+    {
+        $garret = $this->createForum(['type' => 'category', 'title' => 'Garret']);
+        $this->createForum(['type' => 'forum', 'title' => 'Plugins', 'parent_id' => (string) $garret['id']]);
+
+        $this->saveForum($garret, ['type' => 'link', 'link_url' => 'https://example.org'])->assertSee(lang('Koru.linkHasChildren'));
+        $this->seeInDatabase('koru_forums', ['id' => $garret['id'], 'type' => 'category']);
     }
 
     /**

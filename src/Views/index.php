@@ -45,9 +45,12 @@ if ($loose !== []) {
                     <li class="koru-forum<?= $forum->isLink() ? ' koru-forum--link' : '' ?>">
                         <div class="koru-forum__main">
                             <h3 class="koru-forum__title">
-                                <a href="<?= esc($forum->url(), 'attr') ?>"<?= $forum->isLink() ? ' rel="noopener"' : '' ?>><?= esc($forum->title) ?></a>
                                 <?php if ($forum->isLink()) : ?>
+                                    <a href="<?= esc($forum->link_url, 'attr') ?>" rel="noopener"><?= esc($forum->title) ?></a>
                                     <span class="koru-forum__external"><?= esc(lang('Koru.externalLink')) ?></span>
+                                <?php else : ?>
+                                    <?php // Links to the forum's page once forum pages exist (#7).?>
+                                    <?= esc($forum->title) ?>
                                 <?php endif ?>
                             </h3>
                             <?php if ($forum->description) : ?>
@@ -56,7 +59,7 @@ if ($loose !== []) {
                             <?php if ($forum->children !== []) : ?>
                                 <ul class="koru-subforums" role="list" aria-label="<?= esc(lang('Koru.subforums'), 'attr') ?>">
                                     <?php foreach ($forum->children as $child) : ?>
-                                        <li><a href="<?= esc($child->url(), 'attr') ?>"><?= esc($child->title) ?></a></li>
+                                        <li><?= $child->isLink() ? '<a href="' . esc($child->link_url, 'attr') . '" rel="noopener">' . esc($child->title) . '</a>' : esc($child->title) ?></li>
                                     <?php endforeach ?>
                                 </ul>
                             <?php endif ?>
