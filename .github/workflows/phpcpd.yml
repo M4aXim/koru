@@ -4,12 +4,14 @@ on:
   pull_request:
     branches:
       - main
+      - develop
     paths:
       - '**.php'
       - '.github/workflows/phpcpd.yml'
   push:
     branches:
       - main
+      - develop
     paths:
       - '**.php'
       - '.github/workflows/phpcpd.yml'
@@ -18,5 +20,6 @@ jobs:
   phpcpd:
     uses: codeigniter4/.github/.github/workflows/phpcpd.yml@CI47
     with:
+      php-version: '8.4'
       dirs: "src/ tests/"
       options: "--exclude src/Database/Migrations/2020-12-28-223112_create_auth_tables.php --exclude src/Authentication/Authenticators/HmacSha256.php --exclude  tests/Authentication/Authenticators/AccessTokenAuthenticatorTest.php"
