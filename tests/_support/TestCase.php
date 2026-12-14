@@ -14,10 +14,12 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Bonfire\Bonfire;
+use CodeIgniter\HTTP\Method;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\Mock\MockCodeIgniter;
+use CodeIgniter\Test\TestResponse;
 use Config\App;
 
 /**
@@ -46,5 +48,16 @@ abstract class TestCase extends CIUnitTestCase
         (new Bonfire())->boot();
 
         return $app;
+    }
+
+    /**
+     * Posts with the current CSRF token, as every admin form does with csrf_field().
+     * A test that needs a post without one calls call('POST', ...) instead.
+     *
+     * @return TestResponse
+     */
+    public function post(string $path, ?array $params = null)
+    {
+        return $this->call(Method::POST, $path, ($params ?? []) + [csrf_token() => csrf_hash()]);
     }
 }

@@ -14,17 +14,12 @@ declare(strict_types=1);
 namespace Koru;
 
 use Bonfire\Core\BaseModule;
-use Bonfire\Menus\MenuItem;
+use Koru\Resources\ForumResource;
 
 class Module extends BaseModule
 {
     public function initAdmin(): void
     {
-        service('menus')->menu('sidebar')->collection('content')->addItem(new MenuItem([
-            'title'           => lang('Koru.forum'),
-            'namedRoute'      => 'koru-admin',
-            'fontAwesomeIcon' => 'fas fa-comments',
-            'permission'      => 'koru.manage',
-        ]));
+        service('resources')->register(ForumResource::class, icon: 'fas fa-comments');
     }
 }

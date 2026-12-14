@@ -12,12 +12,11 @@ declare(strict_types=1);
  */
 
 use CodeIgniter\Router\RouteCollection;
+use Koru\Resources\ForumResource;
 
 /** @var RouteCollection $routes */
 $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Controllers'], static function (RouteCollection $routes): void {
     $routes->get('/', 'HomeController::index', ['as' => 'koru-home']);
 });
 
-$routes->group(ADMIN_AREA, ['namespace' => 'Koru\Controllers\Admin'], static function (RouteCollection $routes): void {
-    $routes->get('forum', 'ForumController::index', ['as' => 'koru-admin']);
-});
+resource_routes($routes, ForumResource::class);
