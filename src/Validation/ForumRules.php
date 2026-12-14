@@ -62,7 +62,8 @@ class ForumRules
             return true;
         }
 
-        if (model('ForumModel')->where('parent_id', $id)->countAllResults() > 0) {
+        // Deleted ones count too: restoring them would put them under the link.
+        if (model('ForumModel')->withDeleted()->where('parent_id', $id)->countAllResults() > 0) {
             $error = (string) lang('Koru.linkHasChildren');
 
             return false;

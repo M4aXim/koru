@@ -67,6 +67,18 @@ final class HomeTest extends TestCase
         $result->assertSeeElement('a[href=https://example.org/docs]');
     }
 
+    public function testIndexHomeHidesTheForumsOfADeletedCategory(): void
+    {
+        config('Koru')->home = 'index';
+
+        $forums  = model(ForumModel::class);
+        $archive = $forums->insert(['type' => 'category', 'title' => 'Archive', 'slug' => 'archive']);
+        $forums->insert(['type' => 'forum', 'title' => 'Old stuff', 'slug' => 'old-stuff', 'parent_id' => $archive]);
+        $forums->delete($archive);
+
+        $this->get('forum')->assertDontSee('Old stuff');
+    }
+
     public function testThemeCanOverrideAKoruView(): void
     {
         self::setPrivateProperty(Theme::class, 'themeInfo', [

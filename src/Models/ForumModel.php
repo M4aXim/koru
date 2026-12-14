@@ -33,6 +33,8 @@ class ForumModel extends Model
         'type'  => 'required|in_list[category,forum,link]',
         'title' => 'required|max_length[255]',
         'slug'  => 'required|max_length[255]',
+        // The index puts it in an href, so only web addresses, whoever saves the forum.
+        'link_url' => 'permit_empty|max_length[255]|valid_url_strict[http,https]',
     ];
     protected $beforeUpdate = ['refuseLoops'];
     protected $afterInsert  = ['placeInTree'];
@@ -69,13 +71,15 @@ class ForumModel extends Model
     }
 
     /**
-     * Stops any save, not only the admin form's, from putting a forum under itself or a forum inside it.
+     * Stops an update() from putting a forum under itself or a forum inside it. The parent's line of ancestors is read
+     * from `parent_id`, so a stale `path` can't hide a loop. Saves that bypass the model's events, such as
+     * updateBatch(), aren't checked.
      *
-     * @param array{id: list<int|string>, data: array<string, mixed>} $event
+     * @param array{id: list<int|string>|null, data: array<string, mixed>} $event
      *
      * @return array<string, mixed>
      *
-     * @throws LogicException when the new parent is the forum or lies under it
+     * @throws LogicException when the new parent is the forum or lies under it, or no forum is named
      */
     protected function refuseLoops(array $event): array
     {
@@ -85,10 +89,15 @@ class ForumModel extends Model
             return $event;
         }
 
-        $parentPath = (string) $this->pathOf((int) $parentId);
+        // An update by where() names no forum, so its path couldn't follow the move.
+        if (($event['id'] ?? []) === []) {
+            throw new LogicException('Move forums with update() and their IDs, so their paths follow.');
+        }
+
+        $line = [...$this->ancestorsOf((int) $parentId), (int) $parentId];
 
         foreach ($event['id'] as $id) {
-            if ((int) $id === (int) $parentId || str_contains($parentPath, "/{$id}/")) {
+            if (in_array((int) $id, $line, true)) {
                 throw new LogicException((string) lang('Koru.parentIsDescendant'));
             }
         }
@@ -111,29 +120,18 @@ class ForumModel extends Model
     }
 
     /**
-     * Rewrites the path of the forum from its parent's, and the paths of every forum under it to match.
+     * Rewrites the path of the forum from its line of ancestors, and the paths of every forum under it to match.
      */
     private function syncPath(int $id): void
     {
-        $row = $this->db->table($this->table)->select('path, parent_id')->where('id', $id)->get()->getRowArray();
+        $oldPath = $this->db->table($this->table)->select('path')->where('id', $id)->get()->getRow('path');
 
-        if ($row === null) {
+        if ($oldPath === null) {
             return;
         }
 
-        $parentPath = '/';
-
-        if ($row['parent_id'] !== null) {
-            // A parent saved without its path, such as by an import, gets it first.
-            if ($this->pathOf((int) $row['parent_id']) === '') {
-                $this->syncPath((int) $row['parent_id']);
-            }
-
-            $parentPath = $this->pathOf((int) $row['parent_id']) ?? '/';
-        }
-
-        $oldPath = (string) $row['path'];
-        $newPath = $parentPath . $id . '/';
+        $oldPath = (string) $oldPath;
+        $newPath = '/' . implode('/', [...$this->ancestorsOf($id), $id]) . '/';
 
         if ($oldPath === $newPath) {
             return;
@@ -162,13 +160,29 @@ class ForumModel extends Model
     }
 
     /**
-     * The stored path of a forum, deleted or not, or null when there is no such forum.
+     * The IDs above a forum, from the top level down, followed through `parent_id`, deleted forums included.
+     *
+     * @return list<int>
+     *
+     * @throws LogicException when the forums' parents already form a loop
      */
-    private function pathOf(int $id): ?string
+    private function ancestorsOf(int $id): array
     {
-        $path = $this->db->table($this->table)->select('path')->where('id', $id)->get()->getRow('path');
+        $line = [];
+        $seen = [$id => true];
 
-        return $path === null ? null : (string) $path;
+        while (($parentId = $this->db->table($this->table)->select('parent_id')->where('id', $id)->get()->getRow('parent_id')) !== null) {
+            $id = (int) $parentId;
+
+            if (isset($seen[$id])) {
+                throw new LogicException((string) lang('Koru.parentIsDescendant'));
+            }
+
+            $seen[$id] = true;
+            array_unshift($line, $id);
+        }
+
+        return $line;
     }
 
     /**

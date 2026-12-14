@@ -25,8 +25,8 @@ use CodeIgniter\Model;
 use Koru\Models\ForumModel;
 
 /**
- * The admin's forum tree: categories, forums and link forums, nested by their parent and ordered by position
- * among their siblings.
+ * The admin's forum tree: categories, forums and link forums. The list shows each forum's parent and sorts by any
+ * column; the public index orders siblings by position.
  */
 class ForumResource extends Resource
 {

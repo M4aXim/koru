@@ -17,7 +17,10 @@ use Bonfire\Users\Models\UserModel;
 use Bonfire\Users\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\TestResponse;
+use Koru\Models\ForumModel;
+use LogicException;
 use Tests\Support\TestCase;
+use Throwable;
 
 /**
  * @internal
@@ -89,6 +92,33 @@ final class AdminForumTest extends TestCase
         }
 
         $this->seeInDatabase('koru_forums', ['id' => $garret['id'], 'parent_id' => null, 'path' => "/{$garret['id']}/"]);
+    }
+
+    public function testTheModelRefusesANestingLoopFromAnySave(): void
+    {
+        $forums  = model(ForumModel::class);
+        $garret  = $forums->insert(['type' => 'category', 'title' => 'Garret', 'slug' => 'garret']);
+        $plugins = $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'slug' => 'plugins', 'parent_id' => $garret]);
+        // Rows saved without their paths, as an import might leave them, mustn't hide the loop.
+        $this->db->table('koru_forums')->update(['path' => '']);
+        $refusal = null;
+
+        try {
+            $forums->update($garret, ['parent_id' => $plugins]);
+        } catch (Throwable $e) {
+            $refusal = $e;
+        }
+
+        $this->assertInstanceOf(LogicException::class, $refusal, 'A forum was saved under one of its own children.');
+        $this->seeInDatabase('koru_forums', ['id' => $garret, 'parent_id' => null]);
+    }
+
+    public function testTheModelOnlyStoresWebAddressesForLinkForums(): void
+    {
+        $saved = model(ForumModel::class)->insert(['type' => 'link', 'title' => 'Docs', 'slug' => 'docs', 'link_url' => 'javascript:alert(1)']);
+
+        $this->assertFalse($saved);
+        $this->dontSeeInDatabase('koru_forums', ['title' => 'Docs']);
     }
 
     public function testRefusesToTurnAForumWithForumsUnderItIntoALink(): void
