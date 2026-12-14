@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace Koru\Controllers;
 
-use Koru\Models\ForumModel;
-
 class HomeController extends BaseController
 {
     /**
@@ -22,7 +20,7 @@ class HomeController extends BaseController
      */
     public function index(): string
     {
-        $data = ['forums' => model(ForumModel::class)->tree()];
+        $data = ['forums' => model('ForumModel')->tree()];
 
         return $this->config->home === 'index'
             ? $this->view('index', $data)

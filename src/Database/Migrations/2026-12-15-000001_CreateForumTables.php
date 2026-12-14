@@ -23,16 +23,16 @@ class CreateForumTables extends Migration
     public function up(): void
     {
         $this->forge->addField([
-            'id'             => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
-            'parent_id'      => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'null' => true],
-            'type'           => ['type' => 'varchar', 'constraint' => 10, 'default' => 'forum'],
-            'title'          => ['type' => 'varchar', 'constraint' => 255],
-            'slug'           => ['type' => 'varchar', 'constraint' => 255],
-            'description'    => ['type' => 'text', 'null' => true],
-            'icon'           => ['type' => 'varchar', 'constraint' => 50, 'null' => true],
-            'color'          => ['type' => 'varchar', 'constraint' => 20, 'null' => true],
-            'link_url'       => ['type' => 'varchar', 'constraint' => 255, 'null' => true],
-            'position'       => ['type' => 'int', 'constraint' => 11, 'default' => 0],
+            'id'          => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+            'parent_id'   => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'null' => true],
+            'type'        => ['type' => 'varchar', 'constraint' => 10, 'default' => 'forum'],
+            'title'       => ['type' => 'varchar', 'constraint' => 255],
+            'slug'        => ['type' => 'varchar', 'constraint' => 255],
+            'description' => ['type' => 'text', 'null' => true],
+            'icon'        => ['type' => 'varchar', 'constraint' => 50, 'null' => true],
+            'color'       => ['type' => 'varchar', 'constraint' => 20, 'null' => true],
+            'link_url'    => ['type' => 'varchar', 'constraint' => 255, 'null' => true],
+            'position'    => ['type' => 'int', 'constraint' => 11, 'default' => 0],
             // The IDs from the root down, such as `/3/12/`, so a subtree is one prefix match.
             'path'           => ['type' => 'varchar', 'constraint' => 255, 'default' => ''],
             'depth'          => ['type' => 'tinyint', 'constraint' => 3, 'unsigned' => true, 'default' => 0],

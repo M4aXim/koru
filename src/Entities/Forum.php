@@ -40,7 +40,6 @@ class Forum extends Entity
         'topic_count' => 'int',
         'post_count'  => 'int',
     ];
-
     protected $dates = ['last_posted_at', 'created_at', 'updated_at', 'deleted_at'];
 
     public function isLink(): bool

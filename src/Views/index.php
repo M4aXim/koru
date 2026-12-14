@@ -1,9 +1,12 @@
 <?php
+
+use Koru\Entities\Forum;
+
 /**
  * The category index: each category with its forums, their counts and their latest post.
  * Forums at the top level, outside any category, come first under one heading.
  *
- * @var list<Koru\Entities\Forum> $forums
+ * @var list<Forum> $forums
  */
 $this->extend('Koru\Views\layout') ?>
 

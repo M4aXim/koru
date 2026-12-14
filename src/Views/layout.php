@@ -1,10 +1,13 @@
 <?php
+
+use Koru\Entities\Forum;
+
 /**
  * The forum's shell inside the site theme: a header, the navigation rail, the page and the side rail.
  * Pages extend it and fill its `koru` section. On narrow screens the navigation opens as a drawer
  * and the side rail moves below the page.
  *
- * @var list<Koru\Entities\Forum> $forums
+ * @var list<Forum> $forums
  */
 $this->extend($layout) ?>
 

@@ -68,7 +68,7 @@ class ForumModel extends Model
     }
 
     /**
-     * @param array{id: int|list<int>|string|list<string>|null} $event
+     * @param array{id: int|list<int>|list<string>|string|null} $event
      *
      * @return array<string, mixed>
      */

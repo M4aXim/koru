@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use Bonfire\Assets\AssetLocator;
 use Tests\Support\TestCase;
 
 /**
@@ -20,12 +21,11 @@ use Tests\Support\TestCase;
  */
 final class StylesheetTest extends TestCase
 {
-    private const PATH = __DIR__ . '/../resources/css/koru.css';
+    private const string PATH = __DIR__ . '/../resources/css/koru.css';
 
     public function testTheStylesheetIsServedFromThePackage(): void
     {
-        helper('assets');
-        $url = asset('koru/css/koru.css', 'css');
+        $url = (new AssetLocator())->url('koru/css/koru.css', 'css');
 
         // Bonfire sends the file as a download, whose body a test response doesn't hold; an asset it can't find is a 404.
         $this->get(substr($url, strlen(base_url())))->assertStatus(200);
@@ -38,7 +38,7 @@ final class StylesheetTest extends TestCase
         $this->assertLessThanOrEqual(20 * 1024, strlen((string) gzencode($css, 9)), 'koru.css is at most 20 KB after gzip');
 
         preg_match_all('/@layer\s+([^{;]+)[{;]/', $css, $layers);
-        $names = array_map('trim', explode(',', implode(',', $layers[1])));
+        $names = array_map(trim(...), explode(',', implode(',', $layers[1])));
         $this->assertNotSame([], array_filter($names));
         $this->assertSame([], array_values(array_filter($names, static fn (string $name): bool => ! str_starts_with($name, 'koru.'))), 'Every layer is a koru.* layer');
 

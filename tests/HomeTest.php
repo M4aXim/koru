@@ -44,9 +44,9 @@ final class HomeTest extends TestCase
     {
         config('Koru')->home = 'index';
 
-        $forums  = model(ForumModel::class);
-        $garret  = $forums->insert(['type' => 'category', 'title' => 'Garret', 'slug' => 'garret', 'position' => 2]);
-        $meta    = $forums->insert(['type' => 'category', 'title' => 'Meta', 'slug' => 'meta', 'position' => 1]);
+        $forums = model(ForumModel::class);
+        $garret = $forums->insert(['type' => 'category', 'title' => 'Garret', 'slug' => 'garret', 'position' => 2]);
+        $forums->insert(['type' => 'category', 'title' => 'Meta', 'slug' => 'meta', 'position' => 1]);
         $plugins = $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'slug' => 'plugins', 'parent_id' => $garret]);
         $forums->insert(['type' => 'link', 'title' => 'Docs', 'slug' => 'docs', 'parent_id' => $garret, 'link_url' => 'https://example.org/docs']);
         $this->db->table('koru_forums')->where('id', $plugins)->update(['topic_count' => 1200, 'post_count' => 3400]);
@@ -56,14 +56,15 @@ final class HomeTest extends TestCase
 
         $result->assertOK();
         $result->assertSee('assets/koru/css/koru');
-        $result->assertSeeElement('h2', 'Meta');
-        $result->assertSeeElement('h2', 'Garret');
+        $result->assertSee('Meta', 'h2');
+        $result->assertSee('Garret', 'h2');
         $this->assertLessThan(strpos($body, 'Garret'), strpos($body, 'Meta'), 'Categories are in position order');
         $result->assertSeeLink('Plugins');
         $result->assertSee(lang('Koru.topicCount', [1200]));
         $result->assertSee(lang('Koru.postCount', [3400]));
         $result->assertSee(lang('Koru.noPostsYet'));
-        $result->assertSeeElement('a[href=https://example.org/docs]', 'Docs');
+        $result->assertSeeLink('Docs');
+        $result->assertSeeElement('a[href=https://example.org/docs]');
     }
 
     public function testThemeCanOverrideAKoruView(): void

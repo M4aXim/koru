@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace Koru\Validation;
 
-use Koru\Models\ForumModel;
-
 /**
  * Rules for the forum form. Bonfire's form validates its values under `fields`.
  */
@@ -34,16 +32,16 @@ class ForumRules
 
         $id = (string) $id;
 
-        $parent = model(ForumModel::class)->find($value);
+        $parent = model('ForumModel')->find($value);
 
         if ($parent === null || $parent->isLink()) {
-            $error = lang('Koru.parentInvalid');
+            $error = (string) lang('Koru.parentInvalid');
 
             return false;
         }
 
         if ($id !== '' && ((string) $parent->id === $id || str_contains((string) $parent->path, "/{$id}/"))) {
-            $error = lang('Koru.parentIsDescendant');
+            $error = (string) lang('Koru.parentIsDescendant');
 
             return false;
         }
@@ -65,7 +63,7 @@ class ForumRules
         $scheme = strtolower((string) parse_url((string) $value, PHP_URL_SCHEME));
 
         if (! in_array($scheme, ['http', 'https'], true) || filter_var($value, FILTER_VALIDATE_URL) === false) {
-            $error = lang('Koru.linkUrlRequired');
+            $error = (string) lang('Koru.linkUrlRequired');
 
             return false;
         }
