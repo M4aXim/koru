@@ -13,10 +13,19 @@ declare(strict_types=1);
 
 namespace Koru\Controllers;
 
+use Koru\Models\ForumModel;
+
 class HomeController extends BaseController
 {
+    /**
+     * The feed of recent discussions, or the category index, as `Config\Koru::$home` says.
+     */
     public function index(): string
     {
-        return $this->view('home');
+        $data = ['forums' => model(ForumModel::class)->tree()];
+
+        return $this->config->home === 'index'
+            ? $this->view('index', $data)
+            : $this->view('home', $data);
     }
 }
