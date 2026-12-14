@@ -2,7 +2,7 @@
 
 A fast, modern discussion forum for [Bonfire 2](https://github.com/lonnieezell/Bonfire2) and CodeIgniter 4.
 
-Koru is the Māori word for the unfurling fern frond, a symbol of new life and growth. Koru aims to be a forum that grows with its community: minimal and quick for a small group, and solid enough for a large, busy one.
+Koru is the Māori word for the unfurling fern frond. It symbolises new life and growth, and also community: the bonds that connect people and keep them close as they grow. Koru aims to be a forum that grows with its community: minimal and quick for a small group, and solid enough for a large, busy one.
 
 > **Status: in development.** Koru isn't released yet and its APIs will change. Planned work is tracked in the [Phase 1 epic](https://github.com/lonnieezell/koru/issues/3).
 
