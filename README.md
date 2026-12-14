@@ -1,138 +1,83 @@
-# YourVendor/YourPackage
+# Koru
 
-A starter template for building CodeIgniter 4 packages. Replace `YourVendor`, `YourPackage`, and related placeholders throughout the codebase before publishing.
+A fast, modern discussion forum for [Bonfire 2](https://github.com/lonnieezell/Bonfire2) and CodeIgniter 4.
 
-## Starting a New Project from This Template
+Koru is the Māori word for the unfurling fern frond. It symbolises new life and growth, and also connection: the bonds that keep people close as they grow. Koru aims to be a forum that grows with its community: minimal and quick for a small group, and solid enough for a large, busy one.
 
-1. Create a new empty repo on GitHub (no README, no .gitignore).
-2. Clone this template and point it at your new repo:
+> **Status: in development.** Koru isn't released yet and its APIs will change. Planned work is tracked in the [Phase 1 epic](https://github.com/lonnieezell/koru/issues/3).
 
-```bash
-git clone https://github.com/lonnieezell/codeigniter-package-skeleton.git your-package-name
-cd your-package-name
-git remote set-url origin https://github.com/YOUR_ORG/your-package-name.git
-git push -u origin main
-```
+## Features
 
-3. Find and replace all placeholder strings throughout the codebase:
+Planned for the first release:
 
-| Placeholder | Replace with |
-|---|---|
-| `YourVendor` | Your Composer vendor name (e.g. `Acme`) |
-| `YourPackage` | Your package name (e.g. `MyAddon`) |
-| `vendor/package` | Your Composer package slug (e.g. `acme/my-addon`) |
+- **Forums and topics:** a tree of categories, forums and link forums; topics with flat, chronological replies and "replying to" links; tags; pinned and locked topics.
+- **A writing experience that stays out of the way:** a Markdown editor with a toolbar, live preview, autosaved drafts, quoting, @mentions, and image and file uploads stored in Bonfire's media library.
+- **Community:** emoji reactions, best answers, polls, member profiles, and Recent, Popular and Unanswered views.
+- **Notifications:** in-app and email notifications, with per-topic and per-forum follow and mute.
+- **Moderation:** an approval queue, reports, pin, lock, move, merge and split, soft delete with restore, a moderation log, IP lookup and bans.
+- **Trust levels:** new members earn privileges over time, which keeps spam and abuse down without much moderator effort.
+- **Search:** full-text search using the best index your database offers: SQLite FTS5, MySQL/MariaDB FULLTEXT or PostgreSQL tsvector, falling back to LIKE on other drivers.
+- **Built for heavy traffic:** guest pages are cacheable by a CDN and by the app; every request is throttled by tier; a crawler policy (robots.txt, sitemap and bot rules) handles aggressive scrapers; and a "pressure mode" protects the site under load.
+- **Privacy:** members' forum data is included in Bonfire's personal-data export and erasure.
 
-4. Run `composer install` (or `docker compose up`) to install dependencies.
+Later: an importer for MyBB forums, covering members, forums, threads, posts, polls and attachments.
 
-> **Note on GitHub Workflows:** The CI workflows in `.github/workflows/` are configured to trigger on PRs targeting `main` or pushes directly to `main`. If your project uses a different branching strategy (e.g., PRs go to `develop`, or you use a `release` branch), update the `branches:` values in each workflow file to match.
+## How it fits into Bonfire
+
+Koru is a Bonfire 2 add-on, not a standalone application:
+
+- **Accounts and groups** come from Bonfire and CodeIgniter Shield. Koru doesn't add login, registration or account pages of its own.
+- **Forum management** (forums, tags, trust levels, reports and the moderation log) lives in the Bonfire admin.
+- **The public forum** is served under a configurable route prefix (default `/forum`). Every view can be overridden from your app.
+- **Styling** is one plain, modern CSS file with no build step: cascade layers, custom properties, `light-dark()` and container queries. Koru's colours and fonts default to your site theme's `--site-*` custom properties, with Koru's own palette as the fallback, so the forum matches your site with little or no extra CSS.
+- **Interactivity** uses [htmx](https://htmx.org) and [Alpine.js](https://alpinejs.dev), the same tools as the Bonfire admin.
 
 ## Requirements
 
 - PHP 8.2+
 - CodeIgniter 4.7+
+- Bonfire 2 (tracks the `develop` branch until Koru's first release)
+- SQLite 3 (with FTS5), MySQL/MariaDB, PostgreSQL or another CodeIgniter 4 database driver
+- Recommended for busy sites: Redis or Memcached for caching and throttling, and a CDN or caching reverse proxy
 
-## Project Structure
+## Installation
 
-```
-src/
-  Config/
-    Registrar.php   # Hooks into CI4's auto-discovery (filters, etc.)
-    Services.php    # Register package services
-  Exceptions/
-    PackageException.php
-tests/
-  ExampleTest.php
-  _support/         # Test helpers and fixtures
-docs/
-  index.md          # Documentation home page
-  installation.md   # Installation guide
-  changelog.md      # Changelog
-mkdocs.yml          # MkDocs configuration (Material theme)
-```
-
-## Getting Started with Docker
-
-The repo includes a Docker setup using PHP 8.4 with all CI4-required extensions and Xdebug for coverage. Dependencies are installed automatically on first run.
-
-Start the dev server (visits `http://localhost:8080` to see the CI4 welcome page):
+Once Koru is released:
 
 ```bash
-docker compose up
+composer require lonnieezell/koru
+php spark migrate --all
+php spark koru:install
 ```
 
-Rebuild the image after changing the `Dockerfile`:
+`koru:install` copies Koru's CSS and JavaScript into your public folder. Then sign in to the Bonfire admin, open **Forum** to create your first categories and forums, and visit `/forum`.
+
+## Development
+
+Koru started from [codeigniter-package-skeleton](https://github.com/lonnieezell/codeigniter-package-skeleton). The repo includes a Docker setup (PHP 8.4, with the required extensions and Xdebug for coverage).
 
 ```bash
-composer docker:build
-```
+docker compose up               # start the dev environment
+composer docker:test            # run the tests in Docker
+composer docker:ci              # style, static analysis and tests
 
-## Running Tests
-
-```bash
-composer docker:test            # run phpunit in Docker
-composer docker:test:coverage   # run with HTML coverage report (build/phpunit/html/)
-
-# or locally
+# or locally, without the docker: prefix
 composer test
-composer test:coverage
-```
-
-## Code Quality
-
-```bash
-composer docker:cs          # check coding style
-composer docker:cs-fix      # fix coding style
-composer docker:analyze     # PHPStan + Rector dry-run
-composer docker:rector      # apply Rector changes
-composer docker:ci          # run all checks (style, analysis, tests)
-
-# or locally (same commands without the docker: prefix)
-composer cs
 composer cs-fix
 composer analyze
 composer ci
 ```
 
-## Docker Shell
+The user docs live in `docs/` and are built with [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/). Run `mkdocs serve` to preview them.
 
-Open a bash shell inside the container:
+## Contributing
 
-```bash
-composer docker:shell
-```
+Issues and pull requests are welcome. Before starting on something sizeable, please check the [open issues](https://github.com/lonnieezell/koru/issues) and the [Phase 1 epic](https://github.com/lonnieezell/koru/issues/3). Commits follow [Conventional Commits](https://www.conventionalcommits.org), and CI must pass before a pull request is merged.
 
-## Documentation (MkDocs)
+## Credits
 
-Docs live in `docs/` and are built with [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/). Update `mkdocs.yml` with your `site_name`, `repo_url`, and `copyright` after cloning.
-
-**Install MkDocs** (requires Python 3 + pip):
-
-```bash
-pip3 install mkdocs mkdocs-material
-```
-
-**Preview locally** (live-reload at `http://127.0.0.1:8000`):
-
-```bash
-mkdocs serve
-```
-
-**Build static output** to `site/`:
-
-```bash
-mkdocs build
-```
-
-**Deploy to GitHub Pages** (done automatically by CI, but can be run manually):
-
-```bash
-mkdocs gh-deploy
-```
-
-## How the Package Integrates with CI4
-
-CI4 auto-discovers your package via `src/Config/Registrar.php`. Add filter aliases, routes, or other config there. Register services in `src/Config/Services.php`. No manual wiring needed in the host app — Composer autoload and CI4's discovery handle it automatically.
+Koru is created by [Lonnie Ezell](https://github.com/lonnieezell). Much of its domain logic (policies, trust levels, notifications and moderation) comes from an earlier CodeIgniter 4 forum built by Lonnie Ezell and [Michal Sniatala](https://github.com/michalsn), who contributed a great deal of it.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
