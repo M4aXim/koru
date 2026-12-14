@@ -4,64 +4,57 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-A CodeIgniter 4 package skeleton/template. The placeholder strings `YourVendor`, `YourPackage`, and `vendor/package` throughout the codebase must be replaced before publishing a real package.
+Koru is a discussion forum add-on **package** for Bonfire 2 (CodeIgniter 4), not an app. `Koru\` maps to `src/`. The
+plan lives in the Phase 1 epic, issue #3 on lonnieezell/koru, which holds the full PRD; each slice is a sub-issue.
 
 ## Commands
 
-### Testing
+The local PHP may be older than `roave/security-advisories` allows, so run everything in Docker (PHP 8.4):
+
 ```bash
-composer test                   # run PHPUnit locally
-composer test:coverage          # HTML coverage report → build/phpunit/html/
-composer docker:test            # run PHPUnit inside Docker
-composer docker:test:coverage   # coverage inside Docker
+docker compose run --rm --entrypoint composer app update        # install dependencies
+docker compose run --rm --entrypoint vendor/bin/phpunit app --no-coverage
+docker compose run --rm --entrypoint vendor/bin/phpstan app analyze
+docker compose run --rm --entrypoint vendor/bin/rector app process --dry-run
+docker compose run --rm --entrypoint vendor/bin/php-cs-fixer app fix
 ```
 
-Run a single test file:
-```bash
-./vendor/bin/phpunit tests/ExampleTest.php
-```
-
-### Code Quality
-```bash
-composer cs          # check coding style (php-cs-fixer, dry-run)
-composer cs-fix      # auto-fix coding style
-composer analyze     # PHPStan (level 5) + Rector dry-run
-composer rector      # apply Rector changes
-composer deduplicate # phpcpd duplicate detection
-composer ci          # run all checks: cs → deduplicate → analyze → test
-```
-
-Docker equivalents: prefix any command above with `docker:` (e.g., `composer docker:ci`).
-
-### Docker
-```bash
-docker compose up         # start dev server at http://localhost:8080
-composer docker:build     # rebuild image after Dockerfile changes
-composer docker:shell     # bash shell inside container
-```
+`composer ci` (or `composer docker:ci`) runs style, duplicate detection, analysis and tests together.
 
 ## Architecture
 
-**CI4 Auto-Discovery** — CI4 discovers this package automatically via Composer autoload. No manual wiring is needed in the host app.
+- **Bonfire module.** `src/Config/Registrar.php` adds Koru to `Config\Bonfire::$packageModules`, so Bonfire boots
+  `src/Module.php`. `initAdmin()` adds admin menu items and widgets. Modules can't add routes, so routes live in
+  `src/Config/Routes.php`.
+- **Permissions** are declared in the Registrar's `AuthGroups()`, with default grants under `moduleGrants`. Grants
+  are applied by `php spark bonfire:permissions`, not on each request.
+- **Public pages** extend `Koru\Controllers\BaseController`, which renders inside the site theme set by
+  `Config\Koru::$theme`. Call `$this->view('name')`: it uses the theme's `koru/name.php` if there is one, otherwise
+  `src/Views/name.php`, and passes `$layout` and `$section` for the view to extend.
+- **Admin pages** extend `Bonfire\Core\AdminController` and use the admin theme's `<x-…>` components. Check the
+  Koru permission at the top of each action, the way Bonfire's own controllers do.
+- **Strings** go in `src/Language/en/Koru.php`.
 
-- `src/Config/Registrar.php` — registers filter aliases and other CI4 config hooks; CI4 calls static methods on this class during bootstrap
-- `src/Config/Services.php` — extends `BaseService` to register package services available via `service('name')`
-- `src/Exceptions/PackageException.php` — base exception class for the package
+## Tests
 
-**Namespace**: `YourVendor\YourPackage\` maps to `src/`. Test namespace `Tests\` maps to `tests/`, `Tests\Support\` maps to `tests/_support/`.
-
-**PHPUnit bootstrap**: uses `vendor/codeigniter4/framework/system/Test/bootstrap.php` — this is required for CI4 test helpers and must remain in `phpunit.xml.dist`.
-
-## Pre-commit Hook
-
-`composer install` / `composer update` installs a pre-commit hook (`admin/pre-commit → .git/hooks/pre-commit`) that:
-1. Lints PHP syntax on staged `.php` files
-2. Auto-runs `php-cs-fixer` on staged files and re-stages the fixes
+- `tests/_support/bootstrap.php` boots CodeIgniter's stand-in app from `vendor/codeigniter4/framework/app`, plus
+  Bonfire, the way Bonfire's own test suite does. `tests/_support/Config/` replaces the stand-in app's `Paths` and
+  `Security` (Shield needs session CSRF).
+- Feature tests extend `Tests\Support\TestCase`: an in-memory SQLite database with every namespace's migrations,
+  Bonfire booted, and `FeatureTestTrait`. Use Shield's `AuthenticationTesting` with `actingAs()` for signed-in users.
+- `tests/_support/Themes/KoruTest` is a minimal theme for tests that need one.
 
 ## CI Workflows
 
-Workflows run on `develop` branch PRs/pushes. PHPUnit runs against PHP 8.2–8.5 × MySQL/SQLite/PostgreSQL/SQLSRV/OCI8.
+`main` is the default branch and the PR target. Workflows run on pull requests and pushes to `main` and `develop`.
+PHPUnit runs on PHP 8.4 and 8.5; the other jobs use the shared `codeigniter4/.github` workflows pinned to PHP 8.4.
+
+## Pre-commit Hook
+
+`composer install` / `composer update` installs a pre-commit hook (`admin/pre-commit → .git/hooks/pre-commit`) that
+lints staged PHP files and runs `php-cs-fixer` on them.
 
 ## PHPStan
 
-Level 5 with strict rules enabled (`phpstan.neon.dist`). When adding new Config namespaces or Services, register them under `parameters.codeigniter.additionalConfigNamespaces` / `additionalServices` in `phpstan.neon.dist`.
+Level 5 with strict rules (`phpstan.neon.dist`). View templates are excluded. When adding Config namespaces or
+Services, register them under `parameters.codeigniter.additionalConfigNamespaces` / `additionalServices`.

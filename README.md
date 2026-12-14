@@ -34,7 +34,7 @@ Koru is a Bonfire 2 add-on, not a standalone application:
 
 ## Requirements
 
-- PHP 8.2+
+- PHP 8.4+
 - CodeIgniter 4.7+
 - Bonfire 2 (tracks the `develop` branch until Koru's first release)
 - SQLite 3 (with FTS5), MySQL/MariaDB, PostgreSQL or another CodeIgniter 4 database driver
@@ -47,8 +47,11 @@ Once Koru is released:
 ```bash
 composer require lonnieezell/koru
 php spark migrate --all
+php spark bonfire:permissions
 php spark koru:install
 ```
+
+`bonfire:permissions` gives Bonfire's admin groups Koru's moderation and management permissions.
 
 `koru:install` copies Koru's CSS and JavaScript into your public folder. Then sign in to the Bonfire admin, open **Forum** to create your first categories and forums, and visit `/forum`.
 
@@ -76,7 +79,7 @@ Issues and pull requests are welcome. Before starting on something sizeable, ple
 
 ## Credits
 
-Koru is created by [Lonnie Ezell](https://github.com/lonnieezell). Much of its domain logic (policies, trust levels, notifications and moderation) comes from an earlier CodeIgniter 4 forum built by Lonnie Ezell and [Michal Sniatala](https://github.com/michalsn), who contributed a great deal of it.
+Koru is created by [Lonnie Ezell](https://github.com/lonnieezell). Much of its domain logic (policies, trust levels, notifications and moderation) comes from [forum-example](https://github.com/lonnieezell/forum-example), an earlier CodeIgniter 4 forum built by Lonnie Ezell and [Michal Sniatala](https://github.com/michalsn), who contributed a great deal of it.
 
 ## License
 
