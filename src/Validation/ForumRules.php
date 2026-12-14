@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Koru\Validation;
 
+use CodeIgniter\Validation\FormatRules;
+
 /**
  * Rules for the forum form. Bonfire's form validates its values under `fields`.
  */
@@ -60,9 +62,7 @@ class ForumRules
             return true;
         }
 
-        $scheme = strtolower((string) parse_url((string) $value, PHP_URL_SCHEME));
-
-        if (! in_array($scheme, ['http', 'https'], true) || filter_var($value, FILTER_VALIDATE_URL) === false) {
+        if (! (new FormatRules())->valid_url_strict($value, 'http,https')) {
             $error = (string) lang('Koru.linkUrlRequired');
 
             return false;

@@ -7,29 +7,29 @@ use Koru\Entities\Forum;
  * Pages extend it and fill its `koru` section. On narrow screens the navigation opens as a drawer
  * and the side rail moves below the page.
  *
- * @var list<Forum> $forums
+ * @var list<Forum> $categories
  */
 $this->extend($layout) ?>
 
 <?php $this->section($section) ?>
+<?php $home = esc(url_to('koru-home'), 'attr') ?>
 <?= asset_link('koru/css/koru.css', 'css') ?>
 <div class="koru">
     <header class="koru-header">
-        <a class="koru-header__title" href="<?= esc(url_to('koru-home'), 'attr') ?>"><?= esc(lang('Koru.forum')) ?></a>
+        <a class="koru-header__title" href="<?= $home ?>"><?= esc(lang('Koru.forum')) ?></a>
         <button class="koru-header__menu" type="button" popovertarget="koru-nav"><?= esc(lang('Koru.menu')) ?></button>
     </header>
 
     <div class="koru-shell">
         <nav class="koru-rail koru-rail--nav" id="koru-nav" popover aria-label="<?= esc(lang('Koru.forum'), 'attr') ?>">
             <ul class="koru-nav" role="list">
-                <li><a href="<?= esc(url_to('koru-home'), 'attr') ?>"><?= esc(lang('Koru.home')) ?></a></li>
+                <li><a href="<?= $home ?>"><?= esc(lang('Koru.home')) ?></a></li>
             </ul>
-            <?php $categories = array_filter($forums ?? [], static fn ($forum) => $forum->type === 'category') ?>
-            <?php if ($categories !== []) : ?>
+            <?php if (($categories ?? []) !== []) : ?>
                 <h2 class="koru-rail__heading"><?= esc(lang('Koru.categories')) ?></h2>
                 <ul class="koru-nav" role="list">
                     <?php foreach ($categories as $category) : ?>
-                        <li><a href="<?= esc(url_to('koru-home'), 'attr') ?>#koru-category-<?= (int) $category->id ?>"><?= esc($category->title) ?></a></li>
+                        <li><a href="<?= $home ?>#koru-category-<?= (int) $category->id ?>"><?= esc($category->title) ?></a></li>
                     <?php endforeach ?>
                 </ul>
             <?php endif ?>

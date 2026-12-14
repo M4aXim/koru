@@ -21,8 +21,6 @@ use Koru\Entities\Forum;
  */
 class ForumModel extends Model
 {
-    public const TYPES = ['category', 'forum', 'link'];
-
     protected $table          = 'koru_forums';
     protected $returnType     = Forum::class;
     protected $useTimestamps  = true;

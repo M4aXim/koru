@@ -19,7 +19,6 @@
         --koru-accent: var(--site-accent, #2fa568);
         --koru-accent-strong: var(--site-accent-strong, #1e7a4b);
         --koru-link: var(--site-link, light-dark(#1e7a4b, #5fd39a));
-        --koru-on-accent: var(--site-on-accent, #ffffff);
         --koru-focus: var(--site-focus, light-dark(#1e7a4b, #5fd39a));
 
         --koru-font: var(--site-font, Inter, system-ui, sans-serif);
@@ -47,7 +46,7 @@
             box-sizing: border-box;
         }
 
-        :where(h1, h2, h3, p, ul, dl, dd) {
+        :where(h1, h2, h3, p, ul) {
             margin: 0;
         }
 
@@ -329,17 +328,6 @@
         h1 {
             color: var(--koru-text);
             margin-block-end: 0.5rem;
-        }
-    }
-}
-
-@layer koru.utilities {
-    @media (prefers-reduced-motion: reduce) {
-        .koru *,
-        .koru *::before,
-        .koru *::after {
-            animation-duration: 0.01ms !important;
-            transition-duration: 0.01ms !important;
         }
     }
 }

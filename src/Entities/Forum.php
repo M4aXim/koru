@@ -42,6 +42,11 @@ class Forum extends Entity
     ];
     protected $dates = ['last_posted_at', 'created_at', 'updated_at', 'deleted_at'];
 
+    public function isCategory(): bool
+    {
+        return $this->type === 'category';
+    }
+
     public function isLink(): bool
     {
         return $this->type === 'link';

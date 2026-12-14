@@ -20,7 +20,12 @@ class HomeController extends BaseController
      */
     public function index(): string
     {
-        $data = ['forums' => model('ForumModel')->tree()];
+        $tree = model('ForumModel')->tree();
+        $data = [
+            'categories' => array_values(array_filter($tree, static fn ($forum): bool => $forum->isCategory())),
+            // Forums at the top level, outside any category.
+            'loose' => array_values(array_filter($tree, static fn ($forum): bool => ! $forum->isCategory())),
+        ];
 
         return $this->config->home === 'index'
             ? $this->view('index', $data)

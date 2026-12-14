@@ -1,4 +1,4 @@
-<?php $this->extend('Koru\Views\layout') ?>
+<?php $this->extend($shell) ?>
 
 <?php $this->section('koru') ?>
 <section class="koru-empty">

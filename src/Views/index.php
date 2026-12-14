@@ -6,17 +6,16 @@ use Koru\Entities\Forum;
  * The category index: each category with its forums, their counts and their latest post.
  * Forums at the top level, outside any category, come first under one heading.
  *
- * @var list<Forum> $forums
+ * @var list<Forum> $categories
+ * @var list<Forum> $loose      forums at the top level, outside any category
  */
-$this->extend('Koru\Views\layout') ?>
+$this->extend($shell) ?>
 
 <?php $this->section('koru') ?>
 <h1 class="koru-title"><?= esc(lang('Koru.forum')) ?></h1>
 
 <?php
-$loose      = array_values(array_filter($forums, static fn ($forum) => $forum->type !== 'category'));
-$categories = array_values(array_filter($forums, static fn ($forum) => $forum->type === 'category'));
-$groups     = array_map(static fn ($category) => ['category' => $category, 'forums' => $category->children], $categories);
+$groups = array_map(static fn ($category) => ['category' => $category, 'forums' => $category->children], $categories);
 
 if ($loose !== []) {
     array_unshift($groups, ['category' => null, 'forums' => $loose]);
@@ -46,11 +45,9 @@ if ($loose !== []) {
                     <li class="koru-forum<?= $forum->isLink() ? ' koru-forum--link' : '' ?>">
                         <div class="koru-forum__main">
                             <h3 class="koru-forum__title">
+                                <a href="<?= esc($forum->url(), 'attr') ?>"<?= $forum->isLink() ? ' rel="noopener"' : '' ?>><?= esc($forum->title) ?></a>
                                 <?php if ($forum->isLink()) : ?>
-                                    <a href="<?= esc($forum->url(), 'attr') ?>" rel="noopener"><?= esc($forum->title) ?></a>
                                     <span class="koru-forum__external"><?= esc(lang('Koru.externalLink')) ?></span>
-                                <?php else : ?>
-                                    <a href="<?= esc($forum->url(), 'attr') ?>"><?= esc($forum->title) ?></a>
                                 <?php endif ?>
                             </h3>
                             <?php if ($forum->description) : ?>
