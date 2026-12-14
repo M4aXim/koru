@@ -16,6 +16,7 @@ namespace Tests;
 use Bonfire\Users\Models\UserModel;
 use Bonfire\Users\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
+use CodeIgniter\Test\TestResponse;
 use Tests\Support\TestCase;
 
 /**
@@ -58,6 +59,48 @@ final class AdminForumTest extends TestCase
         $this->assertSame(0, (int) $category['depth']);
         $this->assertSame("/{$category['id']}/{$forum['id']}/", $forum['path']);
         $this->assertSame(1, (int) $forum['depth']);
+    }
+
+    public function testMovingAForumMovesEverythingUnderIt(): void
+    {
+        $garret  = $this->createForum(['type' => 'category', 'title' => 'Garret']);
+        $plugins = $this->createForum(['type' => 'forum', 'title' => 'Plugins', 'parent_id' => (string) $garret['id']]);
+        $themes  = $this->createForum(['type' => 'forum', 'title' => 'Themes', 'parent_id' => (string) $plugins['id']]);
+        $archive = $this->createForum(['type' => 'category', 'title' => 'Archive']);
+
+        $this->saveForum($plugins, ['parent_id' => (string) $archive['id']])->assertRedirect();
+
+        $themes = $this->db->table('koru_forums')->where('id', $themes['id'])->get()->getRowArray();
+        $this->assertSame("/{$archive['id']}/{$plugins['id']}/{$themes['id']}/", $themes['path']);
+        $this->assertSame(2, (int) $themes['depth']);
+    }
+
+    public function testRefusesToNestAForumUnderItselfOrAForumInsideIt(): void
+    {
+        $garret  = $this->createForum(['type' => 'category', 'title' => 'Garret']);
+        $plugins = $this->createForum(['type' => 'forum', 'title' => 'Plugins', 'parent_id' => (string) $garret['id']]);
+
+        foreach ([$garret, $plugins] as $parent) {
+            $this->saveForum($garret, ['parent_id' => (string) $parent['id']])->assertSee(lang('Koru.parentIsDescendant'));
+        }
+
+        $this->seeInDatabase('koru_forums', ['id' => $garret['id'], 'parent_id' => null, 'path' => "/{$garret['id']}/"]);
+    }
+
+    /**
+     * Posts the edit form of a forum with its own values, changed by $changes.
+     *
+     * @param array<string, mixed>  $forum
+     * @param array<string, string> $changes
+     */
+    private function saveForum(array $forum, array $changes): TestResponse
+    {
+        $fields = ['type', 'title', 'slug', 'description', 'link_url', 'parent_id', 'position', 'is_open'];
+
+        return $this->actingAs($this->manager)->post(
+            ADMIN_AREA . "/forums/{$forum['id']}",
+            ['fields' => $changes + array_map(strval(...), array_intersect_key($forum, array_flip($fields)))],
+        );
     }
 
     /**
