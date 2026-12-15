@@ -7,7 +7,11 @@ category. On a narrow screen the rail becomes a drawer opened by a "Menu" button
 
 ## Sub-features
 
-- `home-feed` shows the feed home, which is a "No discussions yet." placeholder until the feed is built.
+- `home-feed` lists the latest topics from every forum the visitor can see, by last activity, and pages on with
+  an "Older topics" link (`?before=`).
+- `home-tabs` switches the feed between Recent, Unanswered (no replies, no accepted answer) and, when signed in,
+  My topics. Each tab is a real address (`?tab=unanswered`, `?tab=mine`) that htmx swaps in place.
+- `home-signin` shows a "Sign in" link in the side rail's Welcome card to guests only.
 - `home-index` shows categories, their forums, counts and latest-post times when `koru.home` is `index`.
 - `home-link-forum` shows a link forum as an external link marked "(external link)", with no counts.
 - `home-empty-forum` shows "No posts yet" for a forum without topics.
@@ -27,7 +31,19 @@ Preconditions:
 - The run is at the Baseline and `scripts/doctor.sh <run>` passes.
 
 - **Feed home.** Open the home page. Run `scripts/browser <run> goto /forum`. `status: 200`. The outline has
-  `heading "Forum" [level=1]` and the text `No discussions yet.`
+  `heading "Forum" [level=1]`, `navigation "Topic lists"` with links `Recent` and `Unanswered`, and a list
+  starting at `Help topic 30`, each row with its forum's link. `complementary "About this forum"` has
+  `link "Sign in"`.
+- **Older topics.** Run `scripts/browser <run> click --role link --name "Older topics"`. `now:` ends in
+  `/forum?before=<id>`, and the list ends with `Dark mode please` and the pinned `Welcome to Koru`, in activity
+  order.
+- **Unanswered.** Run `scripts/browser <run> goto /forum`, then `click --role link --name Unanswered`. Then run
+  `scripts/browser <run> where`: `now:` ends in `/forum?tab=unanswered`. `Welcome to Koru`, which has replies,
+  isn't listed.
+- **My topics.** Sign in (SKILL.md, "Signing in to the admin"), then `goto /forum`. `navigation "Topic lists"`
+  has `link "My topics"`, and the side rail has no `Sign in` link. The seed's topics have no author, so give the
+  admin one first: `scripts/sql.sh <run> "update koru_topics set user_id=1 where id=1"`. Run
+  `click --role link --name "My topics"`. The list holds only `Dark mode please`.
 - **Switch to the index.** Set the home page as a site owner would. Run `scripts/site-env.sh <run> koru.home index`,
   then `scripts/browser <run> goto /forum`. The outline has `heading "Forums" [level=2]` (top-level forums),
   then `heading "Community" [level=2]` and `heading "Off topic" [level=2]`, in that order.
@@ -49,6 +65,10 @@ Preconditions:
 - **Restore.** Run `scripts/site-env.sh <run> koru.home` and `scripts/browser <run> viewport --width 1280 --height 720`.
 
 ## Gotchas
+
+- A tab click is an htmx swap, not a page load. `click` prints `now:` before htmx pushes the new address, so run
+  `where` afterwards to see it.
+- The harness can't press the browser's Back button or Ctrl/Cmd-click a link. Log those as harness limits.
 
 - The rail's `Categories` list appears on every forum page, but its `#koru-category-<id>` anchors exist only on the
   index home. With the feed home, a category link lands at the top of the feed.
