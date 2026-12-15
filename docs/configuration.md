@@ -20,6 +20,25 @@ class Koru extends \Koru\Config\Koru
 | `$theme` | `App` | The Bonfire theme the public forum renders in. |
 | `$layout` | `master` | The theme layout Koru's views extend. |
 | `$section` | `main` | The section of that layout Koru's views fill. |
+| `$topicsPerPage` | `25` | How many topics a forum page lists. |
+| `$postsPerPage` | `20` | How many posts a topic page shows. Changing it moves posts to other pages, so old links to page 3 land somewhere else. Post permalinks (`/forum/p/{id}`) still find the right page. |
+| `$maxTopicListPage` | `10` | How deep `?page=N` goes in a forum's topic list. Past it, an "Older topics" link pages on with a `?before=` cursor, which costs the same however deep it goes. A higher page number gets a 404. |
+
+## Counters and test data
+
+Forums, topics and members keep counts, such as a topic's replies and a forum's latest post, so pages never count rows.
+If they drift, for example after editing the database by hand, rebuild them all from the posts:
+
+```console
+php spark koru:recount
+```
+
+To try Koru with realistic volumes, seed about 50,000 fake posts across new forums and members. It needs
+`fakerphp/faker`, which a CodeIgniter app has as a dev dependency:
+
+```console
+php spark db:seed "Koru\Database\Seeds\KoruSeeder"
+```
 
 ## Overriding Koru's views
 
