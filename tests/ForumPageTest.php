@@ -122,6 +122,6 @@ final class ForumPageTest extends TestCase
         // The first link is Home.
         $categories = array_slice(array_combine($hrefs, $links[2]), 1);
 
-        $this->assertSame([site_url('forum') . "#koru-category-{$community}" => 'Community'], $categories);
+        $this->assertSame([site_url('forum/categories') . "#koru-category-{$community}" => 'Community'], $categories);
     }
 }
