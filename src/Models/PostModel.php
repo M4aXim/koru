@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Koru\Models;
 
 use CodeIgniter\Model;
-use Koru\Entities\Forum;
 use Koru\Entities\Post;
+use Koru\Entities\Topic;
 
 class PostModel extends Model
 {
@@ -29,12 +29,17 @@ class PostModel extends Model
      */
     public function findForPermalink(int $id): ?Post
     {
-        Readable::topics(Readable::posts($this->builder(), $this->table), 'topic')
-            ->select("{$this->table}.id, {$this->table}.topic_id, {$this->table}.position, topic.slug AS topic_slug, topic.forum_id AS topic_forum_id")
-            ->join('koru_topics topic', "topic.id = {$this->table}.topic_id");
-        $post = $this->find($id);
+        Readable::published($this->builder(), $this->table)->select('id, topic_id, position');
+        $post  = $this->find($id);
+        $topic = $post instanceof Post ? model('TopicModel')->findForReading($post->topic_id) : null;
 
-        return $post instanceof Post && model('ForumModel')->findReadable((int) $post->topic_forum_id) instanceof Forum ? $post : null;
+        if (! $topic instanceof Topic) {
+            return null;
+        }
+
+        $post->topic_slug = $topic->slug;
+
+        return $post;
     }
 
     /**
@@ -46,7 +51,7 @@ class PostModel extends Model
      */
     public function onPage(int $topicId, int $page, int $perPage): array
     {
-        Readable::posts($this->builder(), $this->table);
+        Readable::published($this->builder(), $this->table);
 
         return $this->select('id, topic_id, user_id, author_name, position, body_html, created_at, edited_at')
             ->where('topic_id', $topicId)

@@ -30,7 +30,7 @@ class TopicModel extends Model
      */
     public function findForReading(int $id): ?Topic
     {
-        Readable::topics($this->builder(), $this->table)
+        Readable::published($this->builder(), $this->table)
             ->select("{$this->table}.*, last.position AS last_position")
             ->join('koru_posts last', "last.id = {$this->table}.last_post_id", 'left');
         $topic = $this->find($id);
@@ -53,7 +53,7 @@ class TopicModel extends Model
      */
     public function listForForum(int $forumId, int $limit, int $offset = 0, ?Topic $before = null): array
     {
-        Readable::topics($this->builder(), $this->table)->where('forum_id', $forumId);
+        Readable::published($this->builder(), $this->table)->where('forum_id', $forumId);
 
         if ($before instanceof Topic) {
             $this->after($before);

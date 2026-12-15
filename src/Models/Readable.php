@@ -18,26 +18,19 @@ use CodeIgniter\Database\BaseConnection;
 use Koru\Entities\Forum;
 
 /**
- * What a reader can see: a forum that isn't deleted and whose ancestors are all still there and not deleted, a
- * published and undeleted topic in such a forum, and a published and undeleted post in such a topic. Every read
- * query and the Recounter take the rule from here, so per-group access from `koru_forum_access` belongs here too.
+ * What a reader can see: a forum that passes forums() and whose ancestors all do too, a published topic in such a
+ * forum, and a published post in such a topic. ForumModel::findReadable(), TopicModel::findForReading() and
+ * PostModel::findForPermalink() build that chain, each on the one before.
  */
 final class Readable
 {
     /**
-     * Limits the query to readable posts, as `$alias`. Their topic is the caller's to check.
+     * Limits the query to published, undeleted posts or topics, as `$alias`. This part doesn't depend on who reads, so
+     * the Recounter counts by it too: per-group access from `koru_forum_access` belongs in forums(), never here.
      */
-    public static function posts(BaseBuilder $query, string $alias): BaseBuilder
+    public static function published(BaseBuilder $query, string $alias): BaseBuilder
     {
-        return self::published($query, $alias);
-    }
-
-    /**
-     * Limits the query to readable topics, as `$alias`. Their forum is the caller's to check, with inLiveLine().
-     */
-    public static function topics(BaseBuilder $query, string $alias): BaseBuilder
-    {
-        return self::published($query, $alias);
+        return $query->where("{$alias}.visibility", 'published')->where("{$alias}.deleted_at", null);
     }
 
     /**
@@ -58,10 +51,5 @@ final class Readable
 
         return $ancestors === []
             || self::forums($db->table('koru_forums f'), 'f')->whereIn('f.id', $ancestors)->countAllResults() === count($ancestors);
-    }
-
-    private static function published(BaseBuilder $query, string $alias): BaseBuilder
-    {
-        return $query->where("{$alias}.visibility", 'published')->where("{$alias}.deleted_at", null);
     }
 }
