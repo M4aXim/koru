@@ -48,6 +48,7 @@ class ForumsController extends BaseController
         $perPage = $this->config->topicsPerPage;
         $hasMore = count($topics) > $perPage;
         $topics  = array_slice($topics, 0, $perPage);
+        model('TagModel')->loadFor($topics);
         // Past the numbered pages, the cursor takes over.
         $older = $hasMore && ($page === null || $page === $this->config->maxTopicListPage) ? end($topics) : null;
 

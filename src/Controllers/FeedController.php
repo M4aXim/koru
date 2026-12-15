@@ -46,6 +46,8 @@ abstract class FeedController extends BaseController
             $topic->forum = $forums[$topic->forum_id];
         }
 
+        model('TagModel')->loadFor($topics);
+
         $older = $hasMore ? end($topics) : null;
 
         return [

@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Tests;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
+use InvalidArgumentException;
+use Koru\Models\TagModel;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
 
@@ -55,5 +57,30 @@ final class TagTest extends TestCase
 
         $this->expectException(PageNotFoundException::class);
         $this->get('forum/tag/unknown');
+    }
+
+    public function testATopicShowsItsTagsWhereverItIsListedAndTakesAtMostFive(): void
+    {
+        $forum = $this->makeForum();
+        $topic = $this->makeTopic($forum);
+        $tags  = array_map($this->makeTag(...), ['Six', 'Five', 'Four', 'Three', 'Two', 'One']);
+
+        // Naming a tag twice counts once, and an unknown one is left out.
+        model(TagModel::class)->tagTopic($topic, [...array_slice($tags, 0, 4), $tags[0], 999]);
+        model(TagModel::class)->tagTopic($topic, array_slice($tags, 1));
+
+        try {
+            model(TagModel::class)->tagTopic($topic, $tags);
+            $this->fail('The topic took six tags.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame(lang('Koru.tooManyTags', [5]), $e->getMessage());
+        }
+
+        foreach (['forum', "forum/f/{$forum}-general", "forum/t/{$topic}-a-topic", 'forum/tag/one'] as $page) {
+            preg_match_all('#<a class="koru-tag" href="([^"]+)"[^>]*>([^<]+)</a>#', (string) $this->get($page)->response()->getBody(), $links);
+
+            $this->assertSame(['Five', 'Four', 'One', 'Three', 'Two'], $links[2], $page);
+            $this->assertSame(site_url('forum/tag/five'), html_entity_decode($links[1][0]), $page);
+        }
     }
 }

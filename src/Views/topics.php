@@ -26,6 +26,13 @@ use Koru\Entities\Topic;
                     <?php endif ?>
                     <?= esc($topic->author_name) ?>
                 </span>
+                <?php if ($topic->tags !== []) : ?>
+                    <ul class="koru-tags" role="list" aria-label="<?= esc(lang('Koru.tags'), 'attr') ?>">
+                        <?php foreach ($topic->tags as $tag) : ?>
+                            <li><a class="koru-tag" href="<?= esc($tag->link(), 'attr') ?>"<?= $tag->color ? ' style="--koru-tag-color: ' . esc($tag->color, 'attr') . '"' : '' ?>><?= esc($tag->name) ?></a></li>
+                        <?php endforeach ?>
+                    </ul>
+                <?php endif ?>
             </div>
             <p class="koru-topic__stats">
                 <span><?= esc(lang('Koru.replyCount', [$topic->reply_count])) ?></span>

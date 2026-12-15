@@ -19,6 +19,13 @@ $this->extend($shell) ?>
     <a href="<?= esc($forum->link(), 'attr') ?>"><?= esc($forum->title) ?></a>
 </nav>
 <h1 class="koru-title"><?= esc($topic->title) ?></h1>
+<?php if ($topic->tags !== []) : ?>
+    <ul class="koru-tags" role="list" aria-label="<?= esc(lang('Koru.tags'), 'attr') ?>">
+        <?php foreach ($topic->tags as $tag) : ?>
+            <li><a class="koru-tag" href="<?= esc($tag->link(), 'attr') ?>"<?= $tag->color ? ' style="--koru-tag-color: ' . esc($tag->color, 'attr') . '"' : '' ?>><?= esc($tag->name) ?></a></li>
+        <?php endforeach ?>
+    </ul>
+<?php endif ?>
 
 <ol class="koru-posts" role="list">
     <?php foreach ($posts as $post) : ?>

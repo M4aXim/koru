@@ -13,14 +13,83 @@ declare(strict_types=1);
 
 namespace Koru\Models;
 
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Model;
+use InvalidArgumentException;
 use Koru\Entities\Tag;
+use Koru\Entities\Topic;
 
 /**
  * The tags, which admins manage, and the topics that carry them.
  */
 class TagModel extends Model
 {
+    /**
+     * The most tags one topic can have.
+     */
+    public const int MAX_PER_TOPIC = 5;
+
     protected $table      = 'koru_tags';
     protected $returnType = Tag::class;
+
+    /**
+     * Gives the topics their `tags`, in one query.
+     *
+     * @param list<Topic> $topics
+     */
+    public function loadFor(array $topics): void
+    {
+        if ($topics === []) {
+            return;
+        }
+
+        $rows = $this->db->table('koru_topic_tags tt')
+            ->select('tt.topic_id, t.*')
+            ->join('koru_tags t', 't.id = tt.tag_id')
+            ->whereIn('tt.topic_id', array_map(static fn (Topic $topic): int => $topic->id, $topics))
+            ->orderBy('t.name')
+            ->orderBy('t.id')
+            ->get()->getResult(Tag::class);
+        $tags = [];
+
+        foreach ($rows as $tag) {
+            $tags[(int) $tag->topic_id][] = $tag;
+        }
+
+        foreach ($topics as $topic) {
+            $topic->tags = $tags[$topic->id] ?? [];
+        }
+    }
+
+    /**
+     * Replaces a topic's tags. IDs that name no tag are left out.
+     *
+     * @param list<int> $tagIds
+     *
+     * @throws DatabaseException        when the save failed, and the topic's tags are as they were
+     * @throws InvalidArgumentException when there are more than MAX_PER_TOPIC
+     */
+    public function tagTopic(int $topicId, array $tagIds): void
+    {
+        $tagIds = array_unique($tagIds);
+
+        if (count($tagIds) > self::MAX_PER_TOPIC) {
+            throw new InvalidArgumentException((string) lang('Koru.tooManyTags', [self::MAX_PER_TOPIC]));
+        }
+
+        $this->db->transStart();
+        $this->db->table('koru_topic_tags')->where('topic_id', $topicId)->delete();
+
+        $known = $tagIds === [] ? [] : $this->db->table($this->table)->select('id')->whereIn('id', $tagIds)->get()->getResultArray();
+
+        if ($known !== []) {
+            $this->db->table('koru_topic_tags')->insertBatch(
+                array_map(static fn (array $tag): array => ['topic_id' => $topicId, 'tag_id' => (int) $tag['id']], $known),
+            );
+        }
+
+        if (! $this->db->transComplete()) {
+            throw new DatabaseException("The tags of topic {$topicId} were not saved.");
+        }
+    }
 }
