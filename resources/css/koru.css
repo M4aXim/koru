@@ -330,4 +330,140 @@
             margin-block-end: 0.5rem;
         }
     }
+
+    .koru-topics {
+        container: koru-topics / inline-size;
+    }
+
+    .koru-topic {
+        display: grid;
+        gap: 0.25rem 1rem;
+        padding-block: 0.75rem;
+        border-block-end: 1px solid var(--koru-border);
+    }
+
+    .koru-topic__main {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.25rem 0.5rem;
+    }
+
+    .koru-topic__title {
+        font-weight: 600;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .koru-topic__badge {
+        padding: 0.1em 0.5em;
+        border-radius: var(--koru-radius);
+        background: var(--koru-accent);
+        color: #fff;
+        font-size: var(--koru-size-small);
+        font-weight: 600;
+    }
+
+    .koru-topic__author,
+    .koru-topic__stats,
+    .koru-crumbs,
+    .koru-post__header {
+        font-size: var(--koru-size-small);
+        color: var(--koru-muted);
+    }
+
+    .koru-topic__author {
+        flex-basis: 100%;
+    }
+
+    .koru-topic__stats {
+        display: flex;
+        gap: 0 0.75rem;
+    }
+
+    /* A wide list puts the reply count and the latest activity in a column of their own. */
+    @container koru-topics (inline-size >= 36rem) {
+        .koru-topic {
+            grid-template-columns: minmax(0, 1fr) 12rem;
+            align-items: center;
+        }
+
+        .koru-topic__stats {
+            justify-content: end;
+        }
+    }
+
+    .koru-crumbs {
+        margin-block-end: 0.5rem;
+    }
+
+    .koru-posts {
+        display: grid;
+        gap: var(--koru-space);
+        padding: 0;
+        list-style: none;
+
+        /* Posts below the fold aren't laid out until they scroll near. */
+        > li {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 12rem;
+        }
+    }
+
+    .koru-post {
+        padding: var(--koru-space);
+        border: 1px solid var(--koru-border);
+        border-radius: var(--koru-radius);
+
+        &:target {
+            border-color: var(--koru-accent);
+        }
+    }
+
+    .koru-post__header {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--koru-space);
+        margin-block-end: 0.5rem;
+
+        a {
+            color: inherit;
+        }
+    }
+
+    .koru-post__author {
+        font-weight: 600;
+        color: var(--koru-text);
+    }
+
+    .koru-post__body > * + * {
+        margin-block-start: 0.75em;
+    }
+
+    .koru-pager {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-block-start: calc(var(--koru-space) * 1.5);
+
+        a,
+        [aria-current] {
+            padding: 0.25em 0.75em;
+            border: 1px solid var(--koru-border);
+            border-radius: var(--koru-radius);
+            text-decoration: none;
+        }
+
+        [aria-current] {
+            background: var(--koru-surface);
+            font-weight: 600;
+        }
+    }
+
+    .koru-pager__older {
+        margin-inline-start: auto;
+    }
 }
