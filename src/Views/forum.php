@@ -8,6 +8,9 @@ use Koru\Entities\Topic;
  *
  * @var Forum       $forum
  * @var list<Topic> $topics
+ * @var int|null    $page   the numbered page shown, or null when paging by cursor
+ * @var int         $pages  how many numbered page links to show
+ * @var Topic|null  $older  the last topic shown, when an "Older topics" link should page on from it
  */
 $this->extend($shell) ?>
 
@@ -39,5 +42,21 @@ $this->extend($shell) ?>
             </li>
         <?php endforeach ?>
     </ul>
+<?php endif ?>
+
+<?php if ($pages > 1 || $older !== null) : ?>
+    <?php $base = url_to('koru-forum', $forum->id . '-' . $forum->slug) ?>
+    <nav class="koru-pager" aria-label="<?= esc(lang('Koru.pages'), 'attr') ?>">
+        <?php for ($n = 1; $n <= $pages; $n++) : ?>
+            <?php if ($n === $page) : ?>
+                <span aria-current="page"><?= $n ?></span>
+            <?php else : ?>
+                <a href="<?= esc($n === 1 ? $base : $base . '?page=' . $n, 'attr') ?>"><?= $n ?></a>
+            <?php endif ?>
+        <?php endfor ?>
+        <?php if ($older !== null) : ?>
+            <a class="koru-pager__older" href="<?= esc($base . '?before=' . $older->id, 'attr') ?>" rel="nofollow"><?= esc(lang('Koru.olderTopics')) ?></a>
+        <?php endif ?>
+    </nav>
 <?php endif ?>
 <?php $this->endSection() ?>

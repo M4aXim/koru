@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use CodeIgniter\Exceptions\PageNotFoundException;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
 
@@ -37,6 +38,31 @@ final class ForumPageTest extends TestCase
         $result->assertSee('Plugins', 'h1');
         $result->assertDontSee('Hidden');
         $this->assertSame(['Pinned rules', 'Newest', 'Older'], $this->topicTitles($result->response()->getBody()));
+    }
+
+    public function testNumberedPagesStopAtTheDepthLimitThenACursorPagesOn(): void
+    {
+        config('Koru')->topicsPerPage    = 2;
+        config('Koru')->maxTopicListPage = 2;
+
+        $forum = $this->makeForum(['title' => 'Plugins', 'slug' => 'plugins']);
+
+        foreach (range(1, 6) as $n) {
+            $this->makeTopic($forum, ['title' => "Topic {$n}", 'last_posted_at' => "2026-12-0{$n} 10:00:00"]);
+        }
+
+        $page2 = $this->get("forum/f/{$forum}-plugins", ['page' => 2]);
+        $this->assertSame(['Topic 4', 'Topic 3'], $this->topicTitles($page2->response()->getBody()));
+
+        preg_match('#<a class="koru-pager__older" href="([^"]+)"#', $page2->response()->getBody(), $older);
+        $this->assertStringContainsString('before=', html_entity_decode($older[1] ?? ''));
+
+        $query = [];
+        parse_str((string) parse_url(html_entity_decode($older[1]), PHP_URL_QUERY), $query);
+        $this->assertSame(['Topic 2', 'Topic 1'], $this->topicTitles($this->get("forum/f/{$forum}-plugins", $query)->response()->getBody()));
+
+        $this->expectException(PageNotFoundException::class);
+        $this->get("forum/f/{$forum}-plugins", ['page' => 3]);
     }
 
     /**

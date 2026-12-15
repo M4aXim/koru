@@ -25,17 +25,45 @@ class TopicModel extends Model
 
     /**
      * A forum's published topics, pinned ones first, then by latest activity. Reads the
-     * (forum_id, visibility, is_pinned, last_posted_at, id) index in order.
+     * (forum_id, visibility, is_pinned, last_posted_at, id) index in order. With `$before`, starts after that topic
+     * instead of skipping `$offset` rows, so a deep page costs the same as the first.
      *
      * @return list<Topic>
      */
-    public function listForForum(int $forumId, int $limit): array
+    public function listForForum(int $forumId, int $limit, int $offset = 0, ?Topic $before = null): array
     {
-        return $this->where('forum_id', $forumId)
-            ->where('visibility', 'published')
-            ->orderBy('is_pinned', 'DESC')
+        $this->where('forum_id', $forumId)->where('visibility', 'published');
+
+        if ($before instanceof Topic) {
+            $this->after($before);
+        }
+
+        return $this->orderBy('is_pinned', 'DESC')
             ->orderBy('last_posted_at', 'DESC')
             ->orderBy('id', 'DESC')
-            ->findAll($limit);
+            ->findAll($limit, $offset);
+    }
+
+    /**
+     * Topics that sort after `$topic` in a topic list: (is_pinned, last_posted_at, id) less than its own, spelled out
+     * because not every driver compares row values.
+     */
+    private function after(Topic $topic): void
+    {
+        $raw = $topic->toRawArray();
+
+        $this->groupStart()
+            ->where('is_pinned <', (int) $raw['is_pinned'])
+            ->orGroupStart()
+            ->where('is_pinned', (int) $raw['is_pinned'])
+            ->groupStart()
+            ->where('last_posted_at <', $raw['last_posted_at'])
+            ->orGroupStart()
+            ->where('last_posted_at', $raw['last_posted_at'])
+            ->where('id <', $topic->id)
+            ->groupEnd()
+            ->groupEnd()
+            ->groupEnd()
+            ->groupEnd();
     }
 }
