@@ -18,6 +18,7 @@ use Bonfire\Core\BaseModule;
 use Bonfire\Resources\ResourceTab;
 use Koru\Resources\ForumResource;
 use Koru\Resources\TagResource;
+use Koru\Widgets\ThrottledWidget;
 
 class Module extends BaseModule
 {
@@ -31,5 +32,7 @@ class Module extends BaseModule
             'url'        => 'forums/(id)/access',
             'permission' => 'koru.forums.edit',
         ]));
+
+        service('dashboard')->register(new ThrottledWidget());
     }
 }

@@ -14,6 +14,7 @@ $this->extend($layout) ?>
 <?php $this->section($section) ?>
 <?php $home = esc(url_to('koru-home'), 'attr') ?>
 <?= asset_link('koru/css/koru.css', 'css') ?>
+<?= asset_link('koru/js/koru.js', 'js', ['defer' => 'defer']) ?>
 <div class="koru">
     <header class="koru-header">
         <a class="koru-header__title" href="<?= $home ?>"><?= esc(lang('Koru.forum')) ?></a>
@@ -50,5 +51,8 @@ $this->extend($layout) ?>
             </section>
         </aside>
     </div>
+
+    <?php // koru.js puts a toast's message here. It must be on the page before that for screen readers to announce it.?>
+    <div class="koru-toast" role="status"></div>
 </div>
 <?php $this->endSection() ?>

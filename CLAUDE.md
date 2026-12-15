@@ -39,6 +39,9 @@ docker compose run --rm --entrypoint vendor/bin/php-cs-fixer app fix
 - **Guests get no session.** The `GuestSession` filter on the public routes gives visitors without a session cookie a
   `LazySession`, which starts on the first write. Reading `auth()` or `session()` is safe on a public page. Writing,
   which includes `csrf_field()`, sets a cookie and makes a guest's page uncacheable.
+- **Public routes are throttled** by the `TieredThrottle` filter, with the limits of `Config\Koru::$throttle`. It takes
+  anything but GET and HEAD for a `write`. Give a costly GET route, such as search, the option
+  `'throttle' => 'expensive'`.
 - **Admin pages** extend `Bonfire\Core\AdminController` and use the admin theme's `<x-…>` components. Check the
   Koru permission at the top of each action, the way Bonfire's own controllers do.
 - **Strings** go in `src/Language/en/Koru.php`.

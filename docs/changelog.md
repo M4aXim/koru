@@ -28,4 +28,8 @@
   and `koru/tags.php`.
 - Forum pages no longer start a session or set a cookie for guests. See
   [Guests and cookies](configuration.md#guests-and-cookies) for what in a site can still start one.
+- Requests to the forum are limited per minute, by tier (guest, member, trusted, staff) and by kind (read, expensive,
+  write). Over the limit, visitors get a `429`, and htmx requests show a "Slow down" message. The **Throttled visitors**
+  dashboard widget shows who it happens to. Run `php spark migrate --all` after updating, and if your site is behind a
+  proxy, set `$proxyIPs` first. See [Request limits](configuration.md#request-limits).
 - Requires PHP 8.4+.

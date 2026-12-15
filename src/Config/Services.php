@@ -16,6 +16,7 @@ namespace Koru\Config;
 use CodeIgniter\Config\BaseService;
 use Koru\Policies\ForumAccess;
 use Koru\Policies\Policy;
+use Koru\ThrottleLog;
 
 class Services extends BaseService
 {
@@ -35,5 +36,14 @@ class Services extends BaseService
         }
 
         return new Policy(static::forumAccess());
+    }
+
+    public static function throttleLog(bool $getShared = true): ThrottleLog
+    {
+        if ($getShared) {
+            return static::getSharedInstance('throttleLog');
+        }
+
+        return new ThrottleLog(db_connect(), service('cache'));
     }
 }

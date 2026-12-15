@@ -55,4 +55,23 @@ class Koru extends BaseConfig
      * so a crawler can't make the database count past thousands of rows.
      */
     public int $maxTopicListPage = 10;
+
+    /**
+     * How many requests a minute each tier gets for each class of route, at least 1. `read` is forum and topic pages,
+     * `expensive` is search and `?before=` pages, and `write` is anything that changes something. Guests share a budget
+     * per IPv4 address or IPv6 /64 network, and members have one each.
+     *
+     * @var array<'guest'|'member'|'staff'|'trusted', array{read: int, expensive: int, write: int}>
+     */
+    public array $throttle = [
+        'guest'   => ['read' => 120, 'expensive' => 20, 'write' => 10],
+        'member'  => ['read' => 240, 'expensive' => 40, 'write' => 20],
+        'trusted' => ['read' => 360, 'expensive' => 60, 'write' => 40],
+        'staff'   => ['read' => 600, 'expensive' => 120, 'write' => 120],
+    ];
+
+    /**
+     * The trust level a member needs for the `trusted` budgets. Staff are those with the `koru.moderate` permission.
+     */
+    public int $trustedLevel = 2;
 }
