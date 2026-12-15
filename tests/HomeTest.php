@@ -120,6 +120,27 @@ final class HomeTest extends TestCase
         $this->get('forum', ['tab' => 'mine']);
     }
 
+    public function testFeedRailCategoryLinkOpensItsSectionInTheCategoryIndex(): void
+    {
+        config('Koru')->home = 'feed';
+
+        $category = $this->makeForum(['type' => 'category', 'title' => 'Topics', 'slug' => 'topics']);
+        $this->makeForum(['title' => 'General discussion', 'slug' => 'general', 'parent_id' => $category]);
+
+        $feed = $this->get('forum');
+        $feed->assertOK();
+        $feed->assertDontSee('General discussion');
+        $this->assertStringContainsString('href="' . site_url("forum/categories#koru-category-{$category}") . '"', html_entity_decode($feed->response()->getBody()));
+
+        $index = $this->get('forum/categories');
+        $index->assertOK();
+        $index->assertSeeElement("section[id=koru-category-{$category}]");
+        $index->assertSee('General discussion', 'h3');
+
+        config('Koru')->home = 'index';
+        $this->assertStringContainsString('href="' . site_url("forum#koru-category-{$category}") . '"', html_entity_decode($this->get('forum')->response()->getBody()));
+    }
+
     public function testIndexHomeListsCategoriesWithTheirForums(): void
     {
         config('Koru')->home = 'index';
