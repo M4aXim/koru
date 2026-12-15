@@ -121,7 +121,11 @@ final class ForumPageTest extends TestCase
         preg_match('#<nav class="koru-rail koru-rail--nav".*?</nav>#s', $html, $nav);
         preg_match_all('#<a href="([^"]+)">([^<]+)</a>#', $nav[0] ?? '', $links);
 
-        $this->assertSame([site_url('forum') . "#koru-category-{$community}" => 'Community'], array_slice(array_combine(array_map(html_entity_decode(...), $links[1]), $links[2]), 1));
+        $hrefs = array_map(html_entity_decode(...), $links[1]);
+        // The first link is Home.
+        $categories = array_slice(array_combine($hrefs, $links[2]), 1);
+
+        $this->assertSame([site_url('forum') . "#koru-category-{$community}" => 'Community'], $categories);
     }
 
     /**
