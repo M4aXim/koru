@@ -1,0 +1,9 @@
+{
+  "name": "verify-koru-harness",
+  "private": true,
+  "type": "module",
+  "description": "Browser harness for the verify-koru skill. Not part of Koru.",
+  "dependencies": {
+    "playwright": "1.57.0"
+  }
+}
