@@ -7,10 +7,10 @@ use Koru\Entities\Topic;
  *
  * Each tab is a link to its own address. With htmx, it swaps in the `#koru-feed` of that page instead.
  *
- * @var list<Topic>                                               $topics each with its `forum`
- * @var string                                                    $tab    the tab shown: '' (Recent), `unanswered` or `mine`
+ * @var list<Topic>                                             $topics each with its `forum`
+ * @var string                                                  $tab    the tab shown: '' (Recent), `unanswered` or `mine`
  * @var list<array{label: string, link: string, current: bool}> $tabs
- * @var string                                                    $pager  the pager view, given `$page`, `$pages`, `$pageLink` and `$older`
+ * @var string                                                  $pager  the pager view, given `$page`, `$pages`, `$pageLink` and `$older`
  */
 $this->extend($shell) ?>
 

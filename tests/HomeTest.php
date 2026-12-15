@@ -109,11 +109,11 @@ final class HomeTest extends TestCase
 
         $guest = $this->get('forum');
         $guest->assertSeeLink(lang('Koru.signIn'));
-        $guest->assertDontSeeLink(lang('Koru.tabMine'));
+        $guest->assertDontSee(lang('Koru.tabMine'), 'a');
 
         $mine = $this->actingAs($member)->get('forum', ['tab' => 'mine']);
         $this->assertSame(['Mine'], $this->topicTitles($mine->response()->getBody()));
-        $mine->assertDontSeeLink(lang('Koru.signIn'));
+        $mine->assertDontSee(lang('Koru.signIn'), 'a');
 
         auth()->logout();
         $this->expectException(PageNotFoundException::class);

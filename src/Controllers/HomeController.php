@@ -68,12 +68,12 @@ class HomeController extends BaseController
         }
 
         $perPage = $this->config->topicsPerPage;
-        // One row more than a page shows whether there are older topics.
         $only    = match ($tab) {
             'unanswered' => ['unanswered' => true],
             'mine'       => ['author' => auth()->id()],
             default      => [],
         };
+        // One row more than a page shows whether there are older topics.
         $topics  = model('TopicModel')->listLatest(array_keys($forums), $perPage + 1, $cursor, $only);
         $hasMore = count($topics) > $perPage;
         $topics  = array_slice($topics, 0, $perPage);
@@ -82,7 +82,7 @@ class HomeController extends BaseController
             $topic->forum = $forums[$topic->forum_id];
         }
 
-        $home  = url_to('koru-home');
+        $home = url_to('koru-home');
         $link = static function (string $tab, ?Topic $before = null) use ($home): string {
             $query = http_build_query(array_filter(['tab' => $tab, 'before' => $before?->id]));
 

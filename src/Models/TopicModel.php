@@ -70,9 +70,9 @@ class TopicModel extends Model
      * that topic. Reads the (visibility, last_posted_at, id) index in order or, with `$unanswered`, the
      * (visibility, answer_post_id, reply_count, last_posted_at) one.
      *
-     * @param list<int>                                      $forums the forums a reader can see
+     * @param list<int>                                     $forums the forums a reader can see
      * @param array{unanswered?: bool, author?: int|string} $only   only topics with no replies and no accepted
-     *                                                               answer, or only those a member started
+     *                                                              answer, or only those a member started
      *
      * @return list<Topic>
      */
