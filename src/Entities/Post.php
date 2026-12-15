@@ -16,11 +16,11 @@ namespace Koru\Entities;
 use CodeIgniter\Entity\Entity;
 
 /**
- * @property string      $body_html  rendered when the post was saved, and already safe to print
+ * @property string      $body_html      rendered when the post was saved, and already safe to print
  * @property int         $id
  * @property int         $position
- * @property int         $topic_id
  * @property int|null    $topic_forum_id the topic's forum, when loaded by PostModel::findForPermalink()
+ * @property int         $topic_id
  * @property string|null $topic_slug     the topic's slug, when loaded by PostModel::findForPermalink()
  */
 class Post extends Entity

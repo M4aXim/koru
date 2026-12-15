@@ -39,7 +39,7 @@ class TopicModel extends Model
             return null;
         }
 
-        $topic->forum = model(ForumModel::class)->findReadable($topic->forum_id);
+        $topic->forum = model('ForumModel')->findReadable($topic->forum_id);
 
         return $topic->forum instanceof Forum ? $topic : null;
     }

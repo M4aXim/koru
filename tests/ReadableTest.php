@@ -31,8 +31,8 @@ final class ReadableTest extends TestCase
     use ForumFixtures;
 
     /**
-     * @param callable(self, array{category: int, forum: int, topic: int, post: int}): void $hide
-     * @param array{forum: bool, topic: bool, post: bool}                                   $readable
+     * @param callable(self, array{category: int, forum: int, topic: int, post: int}): mixed $hide
+     * @param array{forum: bool, topic: bool, post: bool}                                    $readable
      */
     #[DataProvider('provideReaderSeesWhatIsPublishedAndUndeletedUnderLiveForums')]
     public function testReaderSeesWhatIsPublishedAndUndeletedUnderLiveForums(callable $hide, array $readable): void
@@ -52,7 +52,7 @@ final class ReadableTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{callable(self, array{category: int, forum: int, topic: int, post: int}): void, array{forum: bool, topic: bool, post: bool}}>
+     * @return iterable<string, array{callable(self, array{category: int, forum: int, topic: int, post: int}): mixed, array{forum: bool, topic: bool, post: bool}}>
      */
     public static function provideReaderSeesWhatIsPublishedAndUndeletedUnderLiveForums(): iterable
     {

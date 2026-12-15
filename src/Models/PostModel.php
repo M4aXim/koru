@@ -34,7 +34,7 @@ class PostModel extends Model
             ->join('koru_topics topic', "topic.id = {$this->table}.topic_id");
         $post = $this->find($id);
 
-        return $post instanceof Post && model(ForumModel::class)->findReadable((int) $post->topic_forum_id) instanceof Forum ? $post : null;
+        return $post instanceof Post && model('ForumModel')->findReadable((int) $post->topic_forum_id) instanceof Forum ? $post : null;
     }
 
     /**
