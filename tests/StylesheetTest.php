@@ -23,12 +23,14 @@ final class StylesheetTest extends TestCase
 {
     private const string PATH = __DIR__ . '/../resources/css/koru.css';
 
-    public function testTheStylesheetIsServedFromThePackage(): void
+    public function testTheStylesheetAndScriptAreServedFromThePackage(): void
     {
-        $url = (new AssetLocator())->url('koru/css/koru.css', 'css');
+        foreach (['css', 'js'] as $type) {
+            $url = (new AssetLocator())->url("koru/{$type}/koru.{$type}", $type);
 
-        // Bonfire sends the file as a download, whose body a test response doesn't hold; an asset it can't find is a 404.
-        $this->get(substr($url, strlen(base_url())))->assertStatus(200);
+            // Bonfire sends the file as a download, whose body a test response doesn't hold; an asset it can't find is a 404.
+            $this->get(substr($url, strlen(base_url())))->assertStatus(200);
+        }
     }
 
     public function testTheStylesheetLetsTheThemeWinAndStaysInBudget(): void

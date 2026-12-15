@@ -551,4 +551,18 @@
     .koru-pager__older {
         margin-inline-start: auto;
     }
+
+    /* Sticky, as some browsers place a fixed box in a container by the container, not by the window. */
+    .koru-toast:not(:empty) {
+        position: sticky;
+        inset-block-end: var(--koru-space);
+        z-index: 10;
+        inline-size: fit-content;
+        margin-inline: auto;
+        padding: 0.5rem var(--koru-space);
+        border-radius: var(--koru-radius);
+        background: var(--koru-text);
+        color: var(--koru-bg);
+        font-size: var(--koru-size-small);
+    }
 }

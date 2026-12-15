@@ -51,11 +51,21 @@ class TieredThrottle implements FilterInterface
             return null;
         }
 
-        return service('response')
+        $wait     = $throttler->getTokenTime();
+        $response = service('response')
             ->setStatusCode(429)
-            ->setHeader('Retry-After', (string) $throttler->getTokenTime())
+            ->setHeader('Retry-After', (string) $wait)
             ->setContentType('text/plain')
             ->setBody(lang('Koru.throttled'));
+
+        if ($request->hasHeader('HX-Request')) {
+            // koru.js shows the toast. The page stays as it is, with whatever the visitor wrote.
+            $response
+                ->setHeader('HX-Trigger', json_encode(['koru:toast' => ['message' => lang('Koru.slowDown', [$wait])]], JSON_THROW_ON_ERROR))
+                ->setHeader('HX-Reswap', 'none');
+        }
+
+        return $response;
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

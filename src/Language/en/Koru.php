@@ -88,6 +88,7 @@ return [
     'newTopic'           => 'New topic',
     'reply'              => 'Reply',
     'throttled'          => 'Too many requests. Slow down and try again in a moment.',
+    'slowDown'           => 'Slow down — try again in {0} s.',
     'countersRebuilt'    => 'Counters rebuilt.',
     'seederNeedsFaker'   => 'The Koru seeder needs fakerphp/faker: composer require --dev fakerphp/faker',
 ];

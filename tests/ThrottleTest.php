@@ -140,6 +140,21 @@ final class ThrottleTest extends TestCase
         $this->assertSame(0, $this->from('203.0.113.9')->actingAs($ada)->allowed());
     }
 
+    public function testAnHtmxRequestOverTheLimitShowsAToast(): void
+    {
+        $this->allowed();
+
+        $refused = $this->withHeaders(['HX-Request' => 'true'])->get('forum')->response();
+
+        $this->assertSame(429, $refused->getStatusCode());
+        $this->assertSame(
+            ['koru:toast' => ['message' => 'Slow down — try again in 30 s.']],
+            json_decode($refused->getHeaderLine('HX-Trigger'), true),
+        );
+        // htmx 4 puts the body of an error in the page, where it would replace what the visitor wrote.
+        $this->assertSame('none', $refused->getHeaderLine('HX-Reswap'));
+    }
+
     /**
      * How many of six page views in a row get through.
      */
