@@ -26,4 +26,6 @@
   tag topics until posting arrives.
 - The rows of a topic list and a topic's tags are views of their own, which a theme can override as `koru/topics.php`
   and `koru/tags.php`.
+- Forum pages no longer start a session or set a cookie for guests. See
+  [Guests and cookies](configuration.md#guests-and-cookies) for what in a site can still start one.
 - Requires PHP 8.4+.

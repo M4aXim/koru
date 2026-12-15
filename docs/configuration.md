@@ -40,6 +40,34 @@ the admin, open its **Access** tab, turn on **Restrict this forum to groups** an
 - A change through the admin applies at once. After editing `koru_forum_access` or a forum's parent by hand, it can take
   five minutes, or run `php spark cache:clear`.
 
+## Guests and cookies
+
+Forum pages set no cookie for guests, which a CDN or proxy needs before it can cache them. Koru doesn't send cache
+headers yet, so they still say `no-store`. CodeIgniter normally starts a session, and sends its cookie, as soon as
+anything reads it. Shield's `auth()->loggedIn()` does on every page, and so do Bonfire's
+alerts. On Koru's public routes the `Koru\Filters\GuestSession` filter gives a visitor who sends no session cookie a
+session that starts only when something writes to it. You can keep using `auth()` and `session()` in your theme, and
+members are recognised as usual, also when they come back with only the "remember me" cookie.
+
+These still start a session on a guest's page, and with it the cookie:
+
+- **A form with `csrf_field()`** in your theme, such as a sign-in form in the header. Link to the sign-in page instead.
+- **Bonfire's consent banner**, whose form has one too, until the visitor has answered it.
+- **Anything that reads the session before Koru's filter runs**: a filter in `$globals` of `app/Config/Filters.php`, or
+  a module's `initFront()`. The global `csrf` filter is one. To run it only on requests that change something, move it
+  to `$methods`, and list all four, or forms that spoof a method lose their protection:
+  `['POST' => ['csrf'], 'PUT' => ['csrf'], 'PATCH' => ['csrf'], 'DELETE' => ['csrf']]`.
+- **CodeIgniter's debug toolbar.** Look at the headers with `CI_ENVIRONMENT = production`.
+
+Without a session, `redirect()->back()` sends a guest to the page in the `Referer` header, or to the site's home page
+if the browser sends none.
+
+To check your site, ask for a page without cookies. There should be no `Set-Cookie` line:
+
+```console
+curl -s -D - -o /dev/null https://example.com/forum
+```
+
 ## Counters and test data
 
 Forums, topics and members keep counts, such as a topic's replies and a forum's latest post, so pages never count rows.
