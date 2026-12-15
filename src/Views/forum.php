@@ -45,7 +45,7 @@ $this->extend($shell) ?>
 <?php endif ?>
 
 <?php if ($pages > 1 || $older !== null) : ?>
-    <?php $base = url_to('koru-forum', $forum->id . '-' . $forum->slug) ?>
+    <?php $base = $forum->link() ?>
     <nav class="koru-pager" aria-label="<?= esc(lang('Koru.pages'), 'attr') ?>">
         <?php for ($n = 1; $n <= $pages; $n++) : ?>
             <?php if ($n === $page) : ?>

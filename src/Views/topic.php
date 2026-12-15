@@ -17,7 +17,7 @@ $this->extend($shell) ?>
 
 <?php $this->section('koru') ?>
 <nav class="koru-crumbs" aria-label="<?= esc(lang('Koru.breadcrumbs'), 'attr') ?>">
-    <a href="<?= esc(url_to('koru-forum', $forum->id . '-' . $forum->slug), 'attr') ?>"><?= esc($forum->title) ?></a>
+    <a href="<?= esc($forum->link(), 'attr') ?>"><?= esc($forum->title) ?></a>
 </nav>
 <h1 class="koru-title"><?= esc($topic->title) ?></h1>
 

@@ -60,6 +60,7 @@ final class HomeTest extends TestCase
         $result->assertSee('Garret', 'h2');
         $this->assertLessThan(strpos($body, 'Garret'), strpos($body, 'Meta'), 'Categories are in position order');
         $result->assertSee('Plugins', 'h3');
+        $result->assertSeeElement('a[href=' . site_url("forum/f/{$plugins}-plugins") . ']');
         $result->assertSee(lang('Koru.topicCount', [1200]));
         $result->assertSee(lang('Koru.postCount', [3400]));
         $result->assertSee(lang('Koru.noPostsYet'));
