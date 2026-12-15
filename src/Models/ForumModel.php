@@ -32,14 +32,76 @@ class ForumModel extends Model
     protected $validationRules = [
         'type'  => 'required|in_list[category,forum,link]',
         'title' => 'required|max_length[255]',
-        'slug'  => 'required|max_length[255]',
+        // Left empty, it's made from the title.
+        'slug' => 'permit_empty|max_length[255]',
         // The index puts it in an href, so only web addresses, whoever saves the forum.
         'link_url' => 'permit_empty|max_length[255]|valid_url_strict[http,https]',
     ];
-    protected $beforeInsert = ['normalizeSlug'];
-    protected $beforeUpdate = ['normalizeSlug', 'refuseLoops'];
+    protected $beforeInsert = ['refuseUncheckedLoops', 'fillDefaults', 'normalizeSlug'];
+    protected $beforeUpdate = ['refuseUncheckedChanges', 'refuseUncheckedLoops', 'fillDefaults', 'normalizeSlug'];
     protected $afterInsert  = ['placeInTree'];
     protected $afterUpdate  = ['placeInTree'];
+
+    /**
+     * The forums the running update() saves, so that validate() can check the rules that depend on them.
+     *
+     * @var list<int>
+     */
+    private array $updating = [];
+
+    public function update($id = null, $row = null): bool
+    {
+        $this->updating = $id === null ? [] : array_map(intval(...), (array) $id);
+
+        try {
+            return parent::update($id, $row);
+        } finally {
+            $this->updating = [];
+        }
+    }
+
+    /**
+     * Checks the model's rules, then the ones that depend on the forum tree, each broken one as an error on its field:
+     * a link forum needs an http or https address, a parent must be a category or forum that isn't the forum itself or
+     * one under it, and a forum with forums under it can't become a link. A rule is checked only when the row holds
+     * one of its fields; the forum's other values are read from its stored row.
+     *
+     * The forum is the one update() saves or, as Bonfire's form validates, the one whose ID the row holds.
+     *
+     * @param mixed $row
+     */
+    public function validate($row): bool
+    {
+        if ($this->skipValidation) {
+            return true;
+        }
+
+        // The parent's check returns early when no rule applies, without clearing an earlier save's errors.
+        $this->ensureValidation();
+        $this->validation->reset();
+
+        $valid = parent::validate($row);
+        $row   = (array) $row;
+
+        if ($this->updating !== []) {
+            $ids = $this->updating;
+        } else {
+            // A new forum has no ID.
+            $ids = [isset($row[$this->primaryKey]) ? (int) $row[$this->primaryKey] : null];
+        }
+
+        $errors = [];
+
+        foreach ($ids as $id) {
+            $errors += $this->treeErrors($id, $row);
+        }
+
+        foreach ($errors as $field => $error) {
+            $this->validation->setError($field, $error);
+        }
+
+        return $valid && $errors === [];
+    }
 
     /**
      * The forums that aren't deleted, as a tree: the top-level ones in order, each with its `children` in order.
@@ -94,57 +156,186 @@ class ForumModel extends Model
     }
 
     /**
-     * Keeps slugs to what a forum address can hold, whoever saves the forum: `News/Updates?` becomes `newsupdates`.
-     * A slug with nothing left, such as one of only emoji, becomes `forum`.
+     * Saves an empty position as 0. The column's default only applies when the insert leaves the column out, and a
+     * form sends an empty number as null.
      *
      * @param array{data: array<string, mixed>} $event
      *
      * @return array{data: array<string, mixed>}
      */
-    protected function normalizeSlug(array $event): array
+    protected function fillDefaults(array $event): array
     {
-        if (isset($event['data']['slug'])) {
-            helper('url');
-            $slug                  = url_title((string) $event['data']['slug'], '-', true);
-            $event['data']['slug'] = $slug === '' ? 'forum' : $slug;
+        if (array_key_exists('position', $event['data']) && $event['data']['position'] === null) {
+            $event['data']['position'] = 0;
         }
 
         return $event;
     }
 
     /**
-     * Stops an update() from putting a forum under itself or a forum inside it. The parent's line of ancestors is read
-     * from `parent_id`, so a stale `path` can't hide a loop. Saves that bypass the model's events, such as
-     * updateBatch(), aren't checked.
+     * Keeps slugs to what a forum address can hold, whoever saves the forum: `News/Updates?` becomes `newsupdates`.
+     * A new forum without a slug, or a save that empties it, gets one made from the title. A slug with nothing left,
+     * such as one of only emoji, becomes `forum`.
+     *
+     * @param array{id?: list<int|string>|null, data: array<string, mixed>} $event
+     *
+     * @return array{id?: list<int|string>|null, data: array<string, mixed>}
+     */
+    protected function normalizeSlug(array $event): array
+    {
+        // Only an update's event names forums.
+        if (array_key_exists('id', $event) && ! array_key_exists('slug', $event['data'])) {
+            return $event;
+        }
+
+        $slug = (string) ($event['data']['slug'] ?? '');
+
+        if ($slug === '') {
+            $slug = (string) ($event['data']['title'] ?? $this->db->table($this->table)->select('title')
+                ->where('id', $event['id'][0] ?? 0)->get()->getRow('title'));
+        }
+
+        helper('url');
+        $slug                  = url_title($slug, '-', true);
+        $event['data']['slug'] = $slug === '' ? 'forum' : $slug;
+
+        return $event;
+    }
+
+    /**
+     * Stops the updates that the tree rules can't check: one by where() that changes a parent, type or link address,
+     * since it names no forum to check or to move the path of, and one that empties the slug of other than one forum,
+     * which would give them all one title's slug.
      *
      * @param array{id: list<int|string>|null, data: array<string, mixed>} $event
      *
      * @return array<string, mixed>
      *
-     * @throws LogicException when the new parent is the forum or lies under it, or no forum is named
+     * @throws LogicException when the update is one of those
      */
-    protected function refuseLoops(array $event): array
+    protected function refuseUncheckedChanges(array $event): array
     {
-        $parentId = $event['data']['parent_id'] ?? null;
+        $ids  = $event['id'] ?? [];
+        $data = $event['data'];
 
-        if ($parentId === null) {
+        if ($ids === [] && array_intersect_key($data, array_flip(['parent_id', 'type', 'link_url'])) !== []) {
+            throw new LogicException((string) lang('Koru.unnamedTreeChange'));
+        }
+
+        if (array_key_exists('slug', $data) && (string) $data['slug'] === '' && ! isset($data['title']) && count($ids) !== 1) {
+            throw new LogicException((string) lang('Koru.slugOfManyEmptied'));
+        }
+
+        return $event;
+    }
+
+    /**
+     * Stops a save that skips validation from making a loop, after which no path could be synced.
+     *
+     * @param array{id?: list<int|string>|null, data: array<string, mixed>} $event
+     *
+     * @return array<string, mixed>
+     *
+     * @throws LogicException when the save would make a loop
+     */
+    protected function refuseUncheckedLoops(array $event): array
+    {
+        if (! $this->skipValidation || ! isset($event['data']['parent_id'])) {
             return $event;
         }
 
-        // An update by where() names no forum, so its path couldn't follow the move.
-        if (($event['id'] ?? []) === []) {
-            throw new LogicException('Move forums with update() and their IDs, so their paths follow.');
-        }
-
-        $line = [...$this->ancestorsOf((int) $parentId), (int) $parentId];
-
-        foreach ($event['id'] as $id) {
-            if (in_array((int) $id, $line, true)) {
+        // An insert's event names no forum: a new one makes a loop only under a parent whose line already loops.
+        foreach ($event['id'] ?? [null] as $id) {
+            if ($this->makesLoop($id === null ? null : (int) $id, (int) $event['data']['parent_id'])) {
                 throw new LogicException((string) lang('Koru.parentIsDescendant'));
             }
         }
 
         return $event;
+    }
+
+    /**
+     * The tree rules that a save of the forum with the row breaks, as messages by field.
+     *
+     * @param int|null             $id  the forum saved, or null for a new one
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, string>
+     */
+    private function treeErrors(?int $id, array $row): array
+    {
+        // Each check queries with a builder of its own, so that a query the caller is building isn't spent.
+        return array_filter([
+            'link_url'  => $this->linkUrlError($id, $row),
+            'parent_id' => $this->parentError($id, $row),
+            'type'      => $this->linkTypeError($id, $row),
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function linkUrlError(?int $id, array $row): ?string
+    {
+        if (! array_key_exists('type', $row) && ! array_key_exists('link_url', $row)) {
+            return null;
+        }
+
+        $forum = $row;
+
+        if ($id !== null && (! array_key_exists('type', $row) || ! array_key_exists('link_url', $row))) {
+            $forum += $this->db->table($this->table)->select('type, link_url')->where('id', $id)->get()->getRowArray() ?? [];
+        }
+
+        // The model's rule on `link_url` checks the address's format; this one that a link has one.
+        return ($forum['type'] ?? null) === 'link' && (string) ($forum['link_url'] ?? '') === '' ? (string) lang('Koru.linkUrlRequired') : null;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function parentError(?int $id, array $row): ?string
+    {
+        if (($row['parent_id'] ?? '') === '') {
+            return null;
+        }
+
+        $parentId   = (int) $row['parent_id'];
+        $parentType = $this->db->table($this->table)->select('type')->where('id', $parentId)->where($this->deletedField, null)->get()->getRow('type');
+
+        if ($parentType === null || $parentType === 'link') {
+            return (string) lang('Koru.parentInvalid');
+        }
+
+        return $this->makesLoop($id, $parentId) ? (string) lang('Koru.parentIsDescendant') : null;
+    }
+
+    /**
+     * Whether putting the forum under the parent would make a loop: the parent is the forum or lies under it, or the
+     * parent's own line already loops. Read from `parent_id`, so a stale `path` can't hide one.
+     *
+     * @param int|null $id the forum, or null for a new one
+     */
+    private function makesLoop(?int $id, int $parentId): bool
+    {
+        try {
+            return in_array($id, [...$this->ancestorsOf($parentId), $parentId], true);
+        } catch (LogicException) {
+            return true;
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function linkTypeError(?int $id, array $row): ?string
+    {
+        if (($row['type'] ?? null) !== 'link' || $id === null) {
+            return null;
+        }
+
+        // Deleted forums count too: restoring them would put them under the link.
+        return $this->db->table($this->table)->where('parent_id', $id)->countAllResults() > 0 ? (string) lang('Koru.linkHasChildren') : null;
     }
 
     /**

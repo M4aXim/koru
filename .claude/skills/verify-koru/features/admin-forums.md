@@ -57,11 +57,6 @@ Preconditions:
 
 ## Gotchas
 
-- **Known failure (at commit 71b977a):** "Create with only what's needed" fails. Leaving Position empty makes
-  the save fail with a 500 page titled `CodeIgniter\Database\Exceptions\DatabaseException`, and the site log
-  (`build/verify/<run>/site/writable/logs/`) has `NOT NULL constraint failed: koru_forums.position`. The form
-  sends an empty Position as NULL. Report it as a failure. Don't fill Position to make the journey pass. To go
-  on to the later steps, fill Position (`fill --role spinbutton --name Position --value 4`); that path saves.
 - **Unexplained (at commit 71b977a):** after a failed validation, the New form shows two `alert` entries
   reading `no more rows available`, one above the fields and one at the end, next to the real error. Record it
   in a finding. Its cause has not been traced.
