@@ -26,9 +26,18 @@ use Tests\Support\TestCase;
 final class AddressesTest extends TestCase
 {
     /**
+     * @param array<string, mixed> $row
+     */
+    #[DataProvider('provideForumAnswersWhereItGoes')]
+    public function testForumAnswersWhereItGoes(array $row, int $page, ?string $expected): void
+    {
+        $this->assertSame($expected, (new Forum($row))->link($page));
+    }
+
+    /**
      * @return iterable<string, array{array<string, mixed>, int, string|null}>
      */
-    public static function forumLinks(): iterable
+    public static function provideForumAnswersWhereItGoes(): iterable
     {
         yield 'forum page 1' => [['id' => 12, 'type' => 'forum', 'slug' => 'plugins'], 1, 'http://example.com/index.php/forum/f/12-plugins'];
 
@@ -37,15 +46,6 @@ final class AddressesTest extends TestCase
         yield 'link forum' => [['id' => 13, 'type' => 'link', 'slug' => 'docs', 'link_url' => 'https://example.org/docs'], 1, 'https://example.org/docs'];
 
         yield 'category has no page' => [['id' => 14, 'type' => 'category', 'slug' => 'garret'], 1, null];
-    }
-
-    /**
-     * @param array<string, mixed> $row
-     */
-    #[DataProvider('forumLinks')]
-    public function testForumAnswersWhereItGoes(array $row, int $page, ?string $expected): void
-    {
-        $this->assertSame($expected, (new Forum($row))->link($page));
     }
 
     public function testForumPagesOnPastATopicByCursor(): void
