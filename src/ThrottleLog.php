@@ -31,16 +31,25 @@ class ThrottleLog
     {
         log_message('warning', "Koru throttled {$bucket} ({$class})");
 
-        $now = Time::now();
+        $now                       = Time::now();
+        $hour                      = $now->format('Y-m-d H');
+        $key                       = 'koru_refused_' . md5("{$bucket} {$class}");
+        [$since, $total, $written] = $this->cache->get($key) ?? [$hour, 0, 0];
+
         // Counted per hour, so that the batches of someone who never stops stay small enough to keep showing.
-        $key               = 'koru_refused_' . md5("{$bucket} {$class}") . $now->format('YmdH');
-        [$total, $written] = $this->cache->get($key) ?? [0, 0];
+        if ($since !== $hour) {
+            $total = $written = 0;
+        }
+
         $total++;
+        $table = $this->db->table('koru_throttled');
+
+        if ($total === 1) {
+            $table->where('created_at <', $now->subDays(1)->toDateTimeString())->delete();
+        }
 
         // At most a fifth of the hour's refusals wait in the cache.
         if (($total - $written) * 5 >= $total) {
-            $table = $this->db->table('koru_throttled');
-            $table->where('created_at <', $now->subDays(1)->toDateTimeString())->delete();
             $table->insert([
                 'bucket'      => $bucket,
                 'route_class' => $class,
@@ -50,7 +59,7 @@ class ThrottleLog
             $written = $total;
         }
 
-        $this->cache->save($key, [$total, $written], HOUR);
+        $this->cache->save($key, [$hour, $total, $written], HOUR);
     }
 
     /**

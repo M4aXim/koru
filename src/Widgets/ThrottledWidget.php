@@ -18,7 +18,7 @@ use Bonfire\Dashboard\Size;
 use Bonfire\Dashboard\SizeRange;
 use Bonfire\Dashboard\WidgetField;
 use Bonfire\Dashboard\WidgetValues;
-use Koru\ThrottleLog;
+use Bonfire\Users\Models\UserModel;
 
 /**
  * The "Throttled visitors" dashboard widget: the guests' addresses and the members refused most in the last 24 hours.
@@ -69,7 +69,7 @@ class ThrottledWidget implements DashboardWidget
 
     public function render(WidgetValues $values): string
     {
-        $rows = (new ThrottleLog(db_connect(), service('cache')))->top((int) $values->get('count'));
+        $rows = service('throttleLog')->top((int) $values->get('count'));
 
         return view('Koru\Views\admin\throttled', [
             'title' => $this->title(),
@@ -79,7 +79,7 @@ class ThrottledWidget implements DashboardWidget
     }
 
     /**
-     * What to call each bucket: a member's username if they have one, or a guest's address.
+     * What to call each bucket: a guest's address or a member's name. A member who has none, or is deleted, is left out.
      *
      * @param list<string> $buckets
      *
@@ -91,20 +91,21 @@ class ThrottledWidget implements DashboardWidget
         $members = [];
 
         foreach ($buckets as $bucket) {
-            [$kind, $id]    = explode(':', $bucket, 2);
-            $names[$bucket] = $kind === 'guest' ? $id : $bucket;
+            [$kind, $id] = explode(':', $bucket, 2);
 
-            if ($kind === 'user') {
+            if ($kind === 'guest') {
+                $names[$bucket] = $id;
+            } else {
                 $members[] = (int) $id;
             }
         }
 
         if ($members !== []) {
-            foreach (auth()->getProvider()->whereIn('id', $members)->findAll() as $user) {
-                $names["user:{$user->id}"] = $user->username ?? "user:{$user->id}";
+            foreach ((new UserModel())->whereIn('users.id', $members)->findAll() as $user) {
+                $names["user:{$user->id}"] = $user->displayName();
             }
         }
 
-        return $names;
+        return array_filter($names, static fn (string $name): bool => $name !== '');
     }
 }

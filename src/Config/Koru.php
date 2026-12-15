@@ -61,12 +61,7 @@ class Koru extends BaseConfig
      * `expensive` is search and `?before=` pages, and `write` is anything that changes something. Guests share a budget
      * per IPv4 address or IPv6 /64 network, and members have one each.
      *
-     * @var array{
-     *     guest: array{read: int, expensive: int, write: int},
-     *     member: array{read: int, expensive: int, write: int},
-     *     trusted: array{read: int, expensive: int, write: int},
-     *     staff: array{read: int, expensive: int, write: int}
-     * }
+     * @var array<'guest'|'member'|'staff'|'trusted', array{read: int, expensive: int, write: int}>
      */
     public array $throttle = [
         'guest'   => ['read' => 120, 'expensive' => 20, 'write' => 10],

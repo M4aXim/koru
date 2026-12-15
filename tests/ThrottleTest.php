@@ -61,9 +61,10 @@ final class ThrottleTest extends TestCase
         $deep  = "forum?before={$topic}";
 
         // Stand in for the routes of posting and search, which Koru doesn't have yet.
-        $routes = service('routes');
-        $routes->post('forum/test-write', static fn (): string => 'written', ['filter' => [GuestSession::class, TieredThrottle::class]]);
-        $routes->get('forum/test-search', static fn (): string => 'found', ['filter' => [GuestSession::class, TieredThrottle::class . ':expensive']]);
+        $routes  = service('routes');
+        $filters = ['filter' => [GuestSession::class, TieredThrottle::class]];
+        $routes->post('forum/test-write', static fn (): string => 'written', $filters);
+        $routes->get('forum/test-search', static fn (): string => 'found', $filters + ['throttle' => 'expensive']);
 
         $this->get('forum')->assertStatus(200);
         $this->get("forum/t/{$topic}-a-topic")->assertStatus(200);
@@ -157,7 +158,7 @@ final class ThrottleTest extends TestCase
 
     public function testTheDashboardListsWhoWasThrottledMostInTheLastDay(): void
     {
-        $ada   = fake(UserModel::class, ['username' => 'ada']);
+        $ada   = fake(UserModel::class, ['first_name' => 'Ada', 'last_name' => 'Lovelace']);
         $admin = fake(UserModel::class);
         $admin->addGroup('admin');
         $admin->addPermission('admin.access', 'koru.manage');
@@ -188,7 +189,7 @@ final class ThrottleTest extends TestCase
         $html = (string) $this->actingAs($admin)->get(ADMIN_AREA)->response()->getBody();
         preg_match_all('#<span class="bf-rows-text">([^<]+)</span>.*?>(\d+)</span>\s*</li>#s', $html, $rows);
 
-        $this->assertSame(['203.0.113.7', '2001:db8:1:2::/64', 'ada'], $rows[1]);
+        $this->assertSame(['203.0.113.7', '2001:db8:1:2::/64', 'Ada Lovelace'], $rows[1]);
         $this->assertSame(['4', '3'], array_slice($rows[2], 1));
         // The count can lag a fifth behind the 100 refusals.
         $this->assertGreaterThanOrEqual(80, (int) $rows[2][0]);

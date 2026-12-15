@@ -18,7 +18,6 @@ use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
-use Koru\ThrottleLog;
 
 /**
  * Limits how many requests a minute a visitor makes, by `Config\Koru::$throttle`. Over the limit they get a 429 that
@@ -26,7 +25,7 @@ use Koru\ThrottleLog;
  * `koru.bypass-throttle` permission. Runs after GuestSession, as it asks who is signed in.
  *
  * A request that changes something counts as `write`, a `?before=` page as `expensive` and anything else as `read`.
- * A route says otherwise with an argument, such as `TieredThrottle::class . ':expensive'` for search.
+ * A route says otherwise with its `throttle` option, such as `['throttle' => 'expensive']` for search.
  */
 class TieredThrottle implements FilterInterface
 {
@@ -42,7 +41,7 @@ class TieredThrottle implements FilterInterface
             return null;
         }
 
-        $class     = $arguments[0] ?? $this->routeClass($request);
+        $class     = service('router')->getMatchedRouteOptions()['throttle'] ?? $this->routeClass($request);
         $bucket    = $user === null ? 'guest:' . $this->network($request->getIPAddress()) : "user:{$user->id}";
         $limit     = config('Koru')->throttle[$this->tier($user)][$class];
         $throttler = service('throttler');
@@ -52,7 +51,7 @@ class TieredThrottle implements FilterInterface
             return null;
         }
 
-        (new ThrottleLog(db_connect(), service('cache')))->record($bucket, $class);
+        service('throttleLog')->record($bucket, $class);
 
         $wait     = $throttler->getTokenTime();
         $response = service('response')

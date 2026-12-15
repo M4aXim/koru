@@ -19,7 +19,7 @@
                 <?php foreach ($rows as $row) : ?>
                     <li>
                         <span class="bf-rows-main">
-                            <span class="bf-rows-text"><?= esc($names[$row->bucket]) ?></span>
+                            <span class="bf-rows-text"><?= esc($names[$row->bucket] ?? $row->bucket) ?></span>
                         </span>
                         <span class="bf-rows-meta"><?= esc(lang("Koru.routeClass.{$row->route_class}")) ?></span>
                         <span class="bf-rows-meta"><?= number_format((int) $row->total) ?></span>
