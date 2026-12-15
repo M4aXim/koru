@@ -68,6 +68,18 @@ final class HomeTest extends TestCase
         $result->assertSeeElement('a[href=https://example.org/docs]');
     }
 
+    public function testIndexHomeLinksAForumWhoseSlugWasSavedWithUnsafeCharacters(): void
+    {
+        config('Koru')->home = 'index';
+
+        $forum = model(ForumModel::class)->insert(['type' => 'forum', 'title' => 'News', 'slug' => 'News/Updates?']);
+
+        $result = $this->get('forum');
+
+        $result->assertOK();
+        $result->assertSeeElement('a[href=' . site_url("forum/f/{$forum}-newsupdates") . ']');
+    }
+
     public function testIndexHomeHidesTheForumsOfADeletedCategory(): void
     {
         config('Koru')->home = 'index';
