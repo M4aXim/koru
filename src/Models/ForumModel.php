@@ -114,7 +114,7 @@ class ForumModel extends Model
     {
         Readable::forums($this->builder(), $this->table);
 
-        $forums = $this->viewable($this->orderBy('position')->orderBy('title')->orderBy('id')->findAll());
+        $forums = $this->findViewable();
         $byId   = [];
 
         foreach ($forums as $forum) {
@@ -165,7 +165,7 @@ class ForumModel extends Model
     {
         Readable::forums($this->builder(), $this->table)->where('parent_id', null)->where('type', 'category');
 
-        return $this->viewable($this->orderBy('position')->orderBy('title')->orderBy('id')->findAll());
+        return $this->findViewable();
     }
 
     /**
@@ -177,18 +177,20 @@ class ForumModel extends Model
         Readable::forums($this->builder(), $this->table)->where('type', 'forum');
         $forum = $this->find($id);
 
-        return $forum instanceof Forum && $this->viewable([$forum]) !== [] && Readable::inLiveLine($this->db, $forum) ? $forum : null;
+        return $forum instanceof Forum && service('koruPolicy')->can('forums.view', $forum) && Readable::inLiveLine($this->db, $forum)
+            ? $forum
+            : null;
     }
 
     /**
-     * The forums whose groups let the current user view them.
-     *
-     * @param list<Forum> $forums
+     * Runs the query being built, in the index's order, and keeps the forums the current user may view.
      *
      * @return list<Forum>
      */
-    private function viewable(array $forums): array
+    private function findViewable(): array
     {
+        $forums = $this->orderBy('position')->orderBy('title')->orderBy('id')->findAll();
+
         return array_values(array_filter($forums, static fn (Forum $forum): bool => service('koruPolicy')->can('forums.view', $forum)));
     }
 

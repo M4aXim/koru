@@ -6,10 +6,9 @@ use Koru\Policies\ForumAccess;
 /**
  * The Access tab of a forum: a switch that restricts it, and what each group may do when it's on.
  *
- * @var Forum                       $forum
- * @var bool                        $restricted
- * @var array<string, string>       $groups titles by group name
- * @var array<string, list<string>> $saved  abilities by group name
+ * @var Forum                            $forum
+ * @var array<string, string>            $groups titles by group name
+ * @var array<string, list<string>>|null $saved  abilities by group name, or null when the forum isn't restricted
  */
 $this->extend('master') ?>
 
@@ -30,7 +29,7 @@ $this->extend('master') ?>
 
     <x-admin-box>
         <x-setting-row label="<?= esc(lang('Koru.restrict'), 'attr') ?>" for="restricted" description="<?= esc(lang('Koru.restrictHint'), 'attr') ?>">
-            <x-switch name="restricted" id="restricted" checked="<?= $restricted ? '1' : '0' ?>" />
+            <x-switch name="restricted" id="restricted" checked="<?= $saved !== null ? '1' : '0' ?>" />
         </x-setting-row>
     </x-admin-box>
 

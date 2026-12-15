@@ -34,10 +34,9 @@ class ForumAccessController extends AdminController
         $saved = service('forumAccess')->groupsOf($forum->id);
 
         return $this->render('Koru\Views\admin\forum_access', [
-            'forum'      => $forum,
-            'restricted' => $saved !== null,
-            'groups'     => $this->groups($saved ?? []),
-            'saved'      => $saved ?? [],
+            'forum'  => $forum,
+            'groups' => $this->groups($saved ?? []),
+            'saved'  => $saved,
         ]);
     }
 

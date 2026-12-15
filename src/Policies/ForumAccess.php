@@ -196,7 +196,7 @@ class ForumAccess
             return [];
         }
 
-        // Deleted forums too, so that a restriction isn't lost with the forum between.
+        // By `parent_id`, since an import might leave `path` stale, and with deleted forums, so no restriction is lost.
         $parents = array_column($this->db->table('koru_forums')->select('id, parent_id')->get()->getResultArray(), 'parent_id', 'id');
         $lines   = [];
 
