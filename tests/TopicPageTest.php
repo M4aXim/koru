@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use CodeIgniter\Database\Query;
+use CodeIgniter\Events\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
@@ -38,6 +40,25 @@ final class TopicPageTest extends TestCase
         $result->assertSee('Post number 6');
         $result->assertDontSee('Post number 3');
         $result->assertDontSee('Post number 7');
+    }
+
+    public function testTopicPageStaysWithinItsQueryBudget(): void
+    {
+        $topic = $this->makeTopic($this->makeForum(), posts: 45);
+
+        $queries = [];
+        $count   = static function (Query $query) use (&$queries): void {
+            $queries[] = $query->getQuery();
+        };
+        Events::on('DBQuery', $count);
+
+        try {
+            $this->get("forum/t/{$topic}-a-topic/2")->assertOK();
+        } finally {
+            Events::removeListener('DBQuery', $count);
+        }
+
+        $this->assertLessThanOrEqual(8, count($queries), implode("\n", $queries));
     }
 
     public function testPostPermalinkRedirectsToThePageHoldingThePost(): void
