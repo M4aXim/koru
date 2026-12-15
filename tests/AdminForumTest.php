@@ -169,26 +169,30 @@ final class AdminForumTest extends TestCase
         yield 'a link with forums under it' => ['garret', ['type' => 'link', 'link_url' => 'https://example.org'], 'type', 'linkHasChildren'];
     }
 
-    public function testIssue42TheModelRefusesUpdatesItsRulesCantCheck(): void
+    public function testIssue42TheModelRefusesSavesItsRulesCantCheck(): void
     {
         $forums  = model(ForumModel::class);
         $garret  = $forums->insert(['type' => 'category', 'title' => 'Garret']);
         $plugins = $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'parent_id' => $garret]);
-        $before  = $this->db->table('koru_forums')->get()->getResultArray();
+        $looped  = $forums->insert(['type' => 'forum', 'title' => 'Looped']);
+        $this->db->table('koru_forums')->where('id', $looped)->update(['parent_id' => $looped]);
+        $before = $this->db->table('koru_forums')->get()->getResultArray();
 
-        $updates = [
-            'a type change by where()'           => static fn () => $forums->where('id', $garret)->set(['type' => 'link', 'link_url' => 'https://example.org'])->update(),
-            'a move to the top level by where()' => static fn () => $forums->where('id', $plugins)->set('parent_id', null)->update(),
-            'an emptied slug of two forums'      => static fn () => $forums->update([$garret, $plugins], ['slug' => '']),
-            'a loop saved without validation'    => static fn () => $forums->skipValidation()->update($garret, ['parent_id' => $plugins]),
+        // Each save gets a model of its own, so that one's refusal leaves nothing behind for the next.
+        $saves = [
+            'a type change by where()'                      => static fn (ForumModel $m) => $m->where('id', $garret)->set(['type' => 'link', 'link_url' => 'https://example.org'])->update(),
+            'a move to the top level by where()'            => static fn (ForumModel $m) => $m->where('id', $plugins)->set('parent_id', null)->update(),
+            'an emptied slug of two forums'                 => static fn (ForumModel $m) => $m->update([$garret, $plugins], ['slug' => '']),
+            'a loop saved without validation'               => static fn (ForumModel $m) => $m->skipValidation()->update($garret, ['parent_id' => $plugins]),
+            'a forum added without validation under a loop' => static fn (ForumModel $m) => $m->skipValidation()->insert(['type' => 'forum', 'title' => 'Wiki', 'slug' => 'wiki', 'parent_id' => $looped]),
         ];
 
-        foreach ($updates as $update => $run) {
+        foreach ($saves as $save => $run) {
             try {
-                $run();
-                $this->fail("The model saved {$update}.");
+                $run(new ForumModel());
+                $this->fail("The model saved {$save}.");
             } catch (LogicException) {
-                $forums->skipValidation(false);
+                // Refused, as it should be.
             }
         }
 

@@ -37,8 +37,8 @@ class ForumModel extends Model
         // The index puts it in an href, so only web addresses, whoever saves the forum.
         'link_url' => 'permit_empty|max_length[255]|valid_url_strict[http,https]',
     ];
-    protected $beforeInsert = ['fillDefaults', 'normalizeSlug'];
-    protected $beforeUpdate = ['refuseUncheckedChanges', 'fillDefaults', 'normalizeSlug'];
+    protected $beforeInsert = ['refuseUncheckedLoops', 'fillDefaults', 'normalizeSlug'];
+    protected $beforeUpdate = ['refuseUncheckedChanges', 'refuseUncheckedLoops', 'fillDefaults', 'normalizeSlug'];
     protected $afterInsert  = ['placeInTree'];
     protected $afterUpdate  = ['placeInTree'];
 
@@ -204,9 +204,8 @@ class ForumModel extends Model
 
     /**
      * Stops the updates that the tree rules can't check: one by where() that changes a parent, type or link address,
-     * since it names no forum to check or to move the path of; one that empties the slug of other than one forum,
-     * which would give them all one title's slug; and, when validation is skipped, a move that would make a loop,
-     * after which no path could be synced.
+     * since it names no forum to check or to move the path of, and one that empties the slug of other than one forum,
+     * which would give them all one title's slug.
      *
      * @param array{id: list<int|string>|null, data: array<string, mixed>} $event
      *
@@ -220,15 +219,34 @@ class ForumModel extends Model
         $data = $event['data'];
 
         if ($ids === [] && array_intersect_key($data, array_flip(['parent_id', 'type', 'link_url'])) !== []) {
-            throw new LogicException('Change the parent, type or link address of forums with update() and their IDs.');
+            throw new LogicException((string) lang('Koru.unnamedTreeChange'));
         }
 
         if (array_key_exists('slug', $data) && (string) $data['slug'] === '' && ! isset($data['title']) && count($ids) !== 1) {
-            throw new LogicException('Empty the slug of one forum at a time, so that it is made from its title.');
+            throw new LogicException((string) lang('Koru.slugOfManyEmptied'));
         }
 
-        foreach ($this->skipValidation && isset($data['parent_id']) ? $ids : [] as $id) {
-            if ($this->makesLoop((int) $id, (int) $data['parent_id'])) {
+        return $event;
+    }
+
+    /**
+     * Stops a save that skips validation from making a loop, after which no path could be synced.
+     *
+     * @param array{id?: list<int|string>|null, data: array<string, mixed>} $event
+     *
+     * @return array<string, mixed>
+     *
+     * @throws LogicException when the save would make a loop
+     */
+    protected function refuseUncheckedLoops(array $event): array
+    {
+        if (! $this->skipValidation || ! isset($event['data']['parent_id'])) {
+            return $event;
+        }
+
+        // An insert's event names no forum: a new one makes a loop only under a parent whose line already loops.
+        foreach ($event['id'] ?? [null] as $id) {
+            if ($this->makesLoop($id === null ? null : (int) $id, (int) $event['data']['parent_id'])) {
                 throw new LogicException((string) lang('Koru.parentIsDescendant'));
             }
         }

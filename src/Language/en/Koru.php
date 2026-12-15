@@ -48,6 +48,8 @@ return [
     'linkUrlHint'        => 'Only for link forums: where the forum links to.',
     'linkUrlRequired'    => 'A link forum needs an http or https address.',
     'linkHasChildren'    => 'A forum with forums under it can’t become a link. Move them first.',
+    'unnamedTreeChange'  => 'Change the parent, type or link address of forums with update() and their IDs.',
+    'slugOfManyEmptied'  => 'Empty the slug of one forum at a time, so that it is made from its title.',
     'isOpen'             => 'Open for new topics',
     'description'        => 'Description',
     'noTopicsTitle'      => 'No topics in this forum yet.',
