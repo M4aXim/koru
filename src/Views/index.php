@@ -31,7 +31,7 @@ if ($loose !== []) {
 
 <?php foreach ($groups as $group) : ?>
     <?php $category = $group['category'] ?>
-    <section class="koru-category"<?= $category === null ? '' : ' id="koru-category-' . (int) $category->id . '"' ?>>
+    <section class="koru-category"<?= $category === null ? '' : ' id="' . esc($category->anchor(), 'attr') . '"' ?>>
         <h2 class="koru-category__title"><?= esc($category === null ? lang('Koru.forums') : $category->title) ?></h2>
         <?php if ($category?->description) : ?>
             <p class="koru-category__description"><?= esc($category->description) ?></p>
@@ -45,13 +45,14 @@ if ($loose !== []) {
                     <li class="koru-forum<?= $forum->isLink() ? ' koru-forum--link' : '' ?>">
                         <div class="koru-forum__main">
                             <h3 class="koru-forum__title">
-                                <?php if ($forum->isLink()) : ?>
-                                    <a href="<?= esc($forum->link_url, 'attr') ?>" rel="noopener"><?= esc($forum->title) ?></a>
-                                    <span class="koru-forum__external"><?= esc(lang('Koru.externalLink')) ?></span>
-                                <?php elseif ($forum->isCategory()) : ?>
+                                <?php $link = $forum->link() ?>
+                                <?php if ($link === null) : ?>
                                     <?= esc($forum->title) ?>
                                 <?php else : ?>
-                                    <a href="<?= esc($forum->link(), 'attr') ?>"><?= esc($forum->title) ?></a>
+                                    <a href="<?= esc($link, 'attr') ?>"<?= $forum->isLink() ? ' rel="noopener"' : '' ?>><?= esc($forum->title) ?></a>
+                                <?php endif ?>
+                                <?php if ($forum->isLink()) : ?>
+                                    <span class="koru-forum__external"><?= esc(lang('Koru.externalLink')) ?></span>
                                 <?php endif ?>
                             </h3>
                             <?php if ($forum->description) : ?>
@@ -60,7 +61,7 @@ if ($loose !== []) {
                             <?php if ($forum->children !== []) : ?>
                                 <ul class="koru-subforums" role="list" aria-label="<?= esc(lang('Koru.subforums'), 'attr') ?>">
                                     <?php foreach ($forum->children as $child) : ?>
-                                        <li><?php if ($child->isCategory()) : ?><?= esc($child->title) ?><?php else : ?><a href="<?= esc($child->link(), 'attr') ?>"<?= $child->isLink() ? ' rel="noopener"' : '' ?>><?= esc($child->title) ?></a><?php endif ?></li>
+                                        <li><?php $link = $child->link() ?><?php if ($link === null) : ?><?= esc($child->title) ?><?php else : ?><a href="<?= esc($link, 'attr') ?>"<?= $child->isLink() ? ' rel="noopener"' : '' ?>><?= esc($child->title) ?></a><?php endif ?></li>
                                     <?php endforeach ?>
                                 </ul>
                             <?php endif ?>

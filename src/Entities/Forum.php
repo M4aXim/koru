@@ -53,16 +53,41 @@ class Forum extends Entity
     }
 
     /**
-     * Where the forum goes: its page, or a link forum's address. Page 1 has no page number.
+     * Where the forum goes: its page, or a link forum's address. A category has no page. Page 1 has no page number.
      */
-    public function link(int $page = 1): string
+    public function link(int $page = 1): ?string
     {
+        if ($this->isCategory()) {
+            return null;
+        }
+
         if ($this->isLink()) {
             return (string) $this->link_url;
         }
 
-        $url = url_to('koru-forum', $this->id . '-' . $this->slug);
+        $url = $this->pageUrl();
 
         return $page === 1 ? $url : $url . '?page=' . $page;
+    }
+
+    /**
+     * The ID of the category's section on the index, for a `#` link to it.
+     */
+    public function anchor(): string
+    {
+        return 'koru-category-' . $this->id;
+    }
+
+    /**
+     * The forum's topics after `$topic`, past the numbered pages.
+     */
+    public function linkBefore(Topic $topic): string
+    {
+        return $this->pageUrl() . '?before=' . $topic->id;
+    }
+
+    private function pageUrl(): string
+    {
+        return url_to('koru-forum', $this->id . '-' . $this->slug);
     }
 }
