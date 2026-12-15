@@ -32,7 +32,8 @@ class ForumModel extends Model
     protected $validationRules = [
         'type'  => 'required|in_list[category,forum,link]',
         'title' => 'required|max_length[255]',
-        'slug'  => 'required|max_length[255]',
+        // Left empty, it's made from the title.
+        'slug' => 'permit_empty|max_length[255]',
         // The index puts it in an href, so only web addresses, whoever saves the forum.
         'link_url' => 'permit_empty|max_length[255]|valid_url_strict[http,https]',
     ];
@@ -112,19 +113,30 @@ class ForumModel extends Model
 
     /**
      * Keeps slugs to what a forum address can hold, whoever saves the forum: `News/Updates?` becomes `newsupdates`.
-     * A slug with nothing left, such as one of only emoji, becomes `forum`.
+     * A new forum without a slug, or a save that empties it, gets one made from the title. A slug with nothing left,
+     * such as one of only emoji, becomes `forum`.
      *
-     * @param array{data: array<string, mixed>} $event
+     * @param array{id?: list<int|string>|null, data: array<string, mixed>} $event
      *
-     * @return array{data: array<string, mixed>}
+     * @return array{id?: list<int|string>|null, data: array<string, mixed>}
      */
     protected function normalizeSlug(array $event): array
     {
-        if (isset($event['data']['slug'])) {
-            helper('url');
-            $slug                  = url_title((string) $event['data']['slug'], '-', true);
-            $event['data']['slug'] = $slug === '' ? 'forum' : $slug;
+        // Only an update's event names forums.
+        if (array_key_exists('id', $event) && ! array_key_exists('slug', $event['data'])) {
+            return $event;
         }
+
+        $slug = (string) ($event['data']['slug'] ?? '');
+
+        if ($slug === '') {
+            $slug = (string) ($event['data']['title'] ?? $this->db->table($this->table)->select('title')
+                ->where('id', $event['id'][0] ?? 0)->get()->getRow('title'));
+        }
+
+        helper('url');
+        $slug                  = url_title($slug, '-', true);
+        $event['data']['slug'] = $slug === '' ? 'forum' : $slug;
 
         return $event;
     }

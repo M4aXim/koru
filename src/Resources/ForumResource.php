@@ -78,15 +78,4 @@ class ForumResource extends Resource
         return $model->select('koru_forums.*, parents.title AS parent_title')
             ->join('koru_forums parents', 'parents.id = koru_forums.parent_id', 'left');
     }
-
-    public function beforeSave(array $data, mixed $record): array
-    {
-        if (($data['slug'] ?? '') === '') {
-            $slug = url_title((string) ($data['title'] ?? ''), '-', true);
-            // A title with no letters or digits, such as an emoji, makes no slug of its own.
-            $data['slug'] = $slug === '' ? 'forum' : $slug;
-        }
-
-        return $data;
-    }
 }

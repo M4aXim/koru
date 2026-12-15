@@ -60,6 +60,21 @@ final class AdminForumTest extends TestCase
         $this->assertSame(0, (int) $forum['position']);
     }
 
+    public function testIssue42TheModelFillsInPositionAndSlug(): void
+    {
+        $forums = model(ForumModel::class);
+        $news   = $forums->insert(['type' => 'forum', 'title' => 'News & Updates', 'position' => null]);
+        $party  = $forums->insert(['type' => 'forum', 'title' => '🎉', 'slug' => '']);
+
+        $this->seeInDatabase('koru_forums', ['id' => $news, 'slug' => 'news-updates', 'position' => 0]);
+        $this->seeInDatabase('koru_forums', ['id' => $party, 'slug' => 'forum']);
+
+        // An edit that only clears the slug, as the admin form sends it, makes it from the stored title.
+        $forums->update($news, ['slug' => 'old']);
+        $forums->update($news, ['slug' => '']);
+        $this->seeInDatabase('koru_forums', ['id' => $news, 'slug' => 'news-updates']);
+    }
+
     public function testNestingAForumUnderACategoryRecordsItsPlaceInTheTree(): void
     {
         $category = $this->createForum(['type' => 'category', 'title' => 'Garret']);
