@@ -40,16 +40,20 @@ class Registrar
         return [
             'permissions' => [
                 'koru.moderate'        => 'Can moderate forum topics and posts',
-                'koru.manage'          => 'Can manage forums, tags and forum settings',
+                'koru.manage'          => 'Can manage forum settings',
                 'koru.bypass-throttle' => 'Is never rate-limited by the forum',
                 'koru.forums.list'     => 'Can see the forum tree in the admin',
                 'koru.forums.create'   => 'Can add forums, categories and link forums',
                 'koru.forums.edit'     => 'Can edit, reorder and nest forums',
+                'koru.tags.list'       => 'Can see the tags in the admin',
+                'koru.tags.create'     => 'Can add tags',
+                'koru.tags.edit'       => 'Can edit tags',
+                'koru.tags.delete'     => 'Can delete tags',
             ],
             'moduleGrants' => [
                 'koru' => [
                     'superadmin' => ['koru.*'],
-                    'admin'      => ['koru.moderate', 'koru.manage', 'koru.forums.*'],
+                    'admin'      => ['koru.moderate', 'koru.manage', 'koru.forums.*', 'koru.tags.*'],
                 ],
             ],
         ];

@@ -41,10 +41,14 @@ a package module from its own `Config\Registrar`.
 | Permission | Lets a user | superadmin | admin |
 |---|---|:-:|:-:|
 | `koru.moderate` | Moderate forum topics and posts | ✓ | ✓ |
-| `koru.manage` | Manage tags and forum settings | ✓ | ✓ |
+| `koru.manage` | Manage forum settings | ✓ | ✓ |
 | `koru.forums.list` | See the forum tree in the admin | ✓ | ✓ |
 | `koru.forums.create` | Add categories, forums and link forums | ✓ | ✓ |
 | `koru.forums.edit` | Edit, reorder and nest forums | ✓ | ✓ |
+| `koru.tags.list` | See the tags in the admin | ✓ | ✓ |
+| `koru.tags.create` | Add tags | ✓ | ✓ |
+| `koru.tags.edit` | Edit tags | ✓ | ✓ |
+| `koru.tags.delete` | Delete tags | ✓ | ✓ |
 | `koru.bypass-throttle` | Never be rate-limited by the forum | ✓ | |
 
 Bonfire has no moderator group. To have forum moderators who aren't admins, create a group in **Settings → Groups**

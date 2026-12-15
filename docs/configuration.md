@@ -20,7 +20,7 @@ class Koru extends \Koru\Config\Koru
 | `$theme` | `App` | The Bonfire theme the public forum renders in. |
 | `$layout` | `master` | The theme layout Koru's views extend. |
 | `$section` | `main` | The section of that layout Koru's views fill. |
-| `$topicsPerPage` | `25` | How many topics a forum page lists. |
+| `$topicsPerPage` | `25` | How many topics a page of the feed, a forum or a tag lists. |
 | `$postsPerPage` | `20` | How many posts a topic page shows. Changing it moves posts to other pages, so old links to page 3 land somewhere else. Post permalinks (`/forum/p/{id}`) still find the right page. |
 | `$maxTopicListPage` | `10` | How deep `?page=N` goes in a forum's topic list. Past it, an "Older topics" link pages on with a `?before=` cursor, which costs the same however deep it goes. A higher page number gets a 404. |
 

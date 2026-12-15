@@ -29,8 +29,25 @@ class TagModel extends Model
      */
     public const int MAX_PER_TOPIC = 5;
 
-    protected $table      = 'koru_tags';
-    protected $returnType = Tag::class;
+    protected $table           = 'koru_tags';
+    protected $returnType      = Tag::class;
+    protected $allowedFields   = ['name', 'slug', 'color'];
+    protected $validationRules = [
+        // For the `{id}` below.
+        'id'    => 'permit_empty|is_natural_no_zero',
+        'name'  => 'required|max_length[50]',
+        'slug'  => 'required|regex_match[/\A[a-z0-9-]{1,30}\z/]|is_unique[koru_tags.slug,id,{id}]',
+        'color' => 'permit_empty|regex_match[/\A#[0-9a-fA-F]{6}\z/]',
+    ];
+    protected $validationMessages = [
+        'slug' => [
+            'required'    => 'Koru.tagSlugInvalid',
+            'regex_match' => 'Koru.tagSlugInvalid',
+            'is_unique'   => 'Koru.tagSlugTaken',
+        ],
+        'color' => ['regex_match' => 'Koru.colorInvalid'],
+    ];
+    protected $afterDelete = ['untagTopics'];
 
     /**
      * Gives the topics their `tags`, in one query.
@@ -91,5 +108,21 @@ class TagModel extends Model
         if (! $this->db->transComplete()) {
             throw new DatabaseException("The tags of topic {$topicId} were not saved.");
         }
+    }
+
+    /**
+     * Takes deleted tags off their topics.
+     *
+     * @param array{id: list<int|string>|null} $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function untagTopics(array $event): array
+    {
+        if (($event['id'] ?? []) !== []) {
+            $this->db->table('koru_topic_tags')->whereIn('tag_id', $event['id'])->delete();
+        }
+
+        return $event;
     }
 }
