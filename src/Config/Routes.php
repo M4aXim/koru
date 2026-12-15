@@ -26,6 +26,9 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page']);
     $routes->get('p/(:num)', 'PostsController::show/$1', ['as' => 'koru-post']);
     $routes->get('tag/(:segment)', 'TagsController::show/$1', ['as' => 'koru-tag']);
+    $routes->get('sitemap.xml', 'CrawlersController::sitemap', ['as' => 'koru-sitemap']);
+    // At most nine digits, as no database has an ID for more.
+    $routes->get('sitemap-([1-9][0-9]{0,8}).xml', 'CrawlersController::sitemapPage/$1', ['as' => 'koru-sitemap-page']);
 });
 
 resource_routes($routes, ForumResource::class);

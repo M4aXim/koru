@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Koru\Models;
 
 use CodeIgniter\Database\BaseBuilder;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Model;
 use Koru\Entities\Forum;
 use Koru\Entities\Topic;
@@ -104,6 +105,61 @@ class TopicModel extends Model
         }
 
         return model('TagModel')->loadFor($this->orderBy('last_posted_at', 'DESC')->orderBy('id', 'DESC')->findAll($limit));
+    }
+
+    /**
+     * The latest activity among the published topics in `$forums`, by range of `$size` IDs. Range 1 starts at ID 1, and
+     * a range without such topics is left out. Reads every topic.
+     *
+     * @param list<int> $forums
+     *
+     * @return array<int, Time>
+     */
+    public function latestByRange(array $forums, int $size): array
+    {
+        if ($forums === []) {
+            return [];
+        }
+
+        // The last ID of the range before. Without a division, as only some databases round those down.
+        $before = "id - 1 - (id - 1) % {$size}";
+        $rows   = Readable::published($this->db->table($this->table), $this->table)
+            ->select("{$before} AS ids_before", false)
+            ->selectMax('last_posted_at')
+            ->whereIn('forum_id', $forums)
+            ->groupBy($before, false)
+            ->orderBy('ids_before')
+            ->get()->getResultArray();
+        $latest = [];
+
+        foreach ($rows as $row) {
+            $latest[intdiv((int) $row['ids_before'], $size) + 1] = Time::parse((string) $row['last_posted_at']);
+        }
+
+        return $latest;
+    }
+
+    /**
+     * The published topics in `$forums` whose IDs are in range `$range` of latestByRange(), with only what their
+     * address and latest activity need.
+     *
+     * @param list<int> $forums
+     *
+     * @return list<Topic>
+     */
+    public function inRange(array $forums, int $range, int $size): array
+    {
+        if ($forums === []) {
+            return [];
+        }
+
+        Readable::published($this->builder(), $this->table)->whereIn('forum_id', $forums);
+
+        return $this->select('id, slug, last_posted_at')
+            ->where('id >', ($range - 1) * $size)
+            ->where('id <=', $range * $size)
+            ->orderBy('id')
+            ->findAll();
     }
 
     /**

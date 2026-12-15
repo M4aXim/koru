@@ -15,6 +15,7 @@ namespace Koru\Models;
 
 use CodeIgniter\Model;
 use Koru\Entities\Forum;
+use Koru\Policies\ForumPolicy;
 use LogicException;
 
 /**
@@ -154,6 +155,22 @@ class ForumModel extends Model
         }
 
         return $forums;
+    }
+
+    /**
+     * The IDs of the forums that guests can read, whoever asks. What a guest may view everyone may, so the current
+     * user's own forums include them all.
+     *
+     * @return list<int>
+     */
+    public function guestForumIds(): array
+    {
+        $policy = new ForumPolicy(service('forumAccess'));
+        $forums = array_filter($this->readableForums($this->tree()), static fn (Forum $forum): bool => $policy->view(null, $forum));
+        $ids    = array_keys($forums);
+        sort($ids);
+
+        return $ids;
     }
 
     /**
