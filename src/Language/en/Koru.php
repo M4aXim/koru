@@ -67,6 +67,8 @@ return [
     'signIn'             => 'Sign in',
     'signInText'         => 'Sign in to start topics and reply.',
     'breadcrumbs'        => 'Breadcrumbs',
+    'newTopic'           => 'New topic',
+    'reply'              => 'Reply',
     'countersRebuilt'    => 'Counters rebuilt.',
     'seederNeedsFaker'   => 'The Koru seeder needs fakerphp/faker: composer require --dev fakerphp/faker',
 ];

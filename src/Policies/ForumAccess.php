@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Koru\Policies;
 
+use CodeIgniter\Cache\CacheInterface;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Shield\Entities\User;
 
@@ -28,7 +29,21 @@ class ForumAccess
      */
     public const EVERYONE = '*';
 
-    public function __construct(private readonly BaseConnection $db)
+    private const VERSION_KEY = 'koru_access_version';
+
+    /**
+     * Seconds that restrictions stay cached, so a change made behind Koru's back, such as by an import, still shows.
+     */
+    private const TTL = 300;
+
+    /**
+     * The restrictions this request has read. See restrictions().
+     *
+     * @var array<int, non-empty-list<array{view: list<string>, start: list<string>, reply: list<string>}>>|null
+     */
+    private ?array $lines = null;
+
+    public function __construct(private readonly BaseConnection $db, private readonly CacheInterface $cache)
     {
     }
 
@@ -82,6 +97,16 @@ class ForumAccess
         }
 
         $this->db->transComplete();
+        $this->clear();
+    }
+
+    /**
+     * Forgets the cached restrictions. Call it after access, or a forum's place in the tree, has changed.
+     */
+    public function clear(): void
+    {
+        $this->lines = null;
+        $this->cache->delete(self::VERSION_KEY);
     }
 
     /**
@@ -96,9 +121,38 @@ class ForumAccess
      * The restrictions on each forum that has any: its ancestors' from the top level down, then its own. Each is the
      * groups that may do each ability.
      *
+     * They're cached under a version that clear() drops. A request that read the rows just before a change caches them
+     * under the old version, which nothing reads again.
+     *
      * @return array<int, non-empty-list<array{view: list<string>, start: list<string>, reply: list<string>}>>
      */
     private function restrictions(): array
+    {
+        if ($this->lines !== null) {
+            return $this->lines;
+        }
+
+        $version = $this->cache->get(self::VERSION_KEY);
+
+        if (! is_string($version)) {
+            $version = bin2hex(random_bytes(8));
+            $this->cache->save(self::VERSION_KEY, $version, 0);
+        }
+
+        $lines = $this->cache->get("koru_access_{$version}");
+
+        if (! is_array($lines)) {
+            $lines = $this->load();
+            $this->cache->save("koru_access_{$version}", $lines, self::TTL);
+        }
+
+        return $this->lines = $lines;
+    }
+
+    /**
+     * @return array<int, non-empty-list<array{view: list<string>, start: list<string>, reply: list<string>}>>
+     */
+    private function load(): array
     {
         $own = [];
 

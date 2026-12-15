@@ -26,4 +26,12 @@ class ForumPolicy
     {
         return $this->access->allows($user, 'view', $forum->id);
     }
+
+    /**
+     * Whether the user may start a topic: only a member, in an open forum, not a category or link.
+     */
+    public function start(?User $user, Forum $forum): bool
+    {
+        return $user instanceof User && $forum->type === 'forum' && $forum->is_open && $this->access->allows($user, 'start', $forum->id);
+    }
 }

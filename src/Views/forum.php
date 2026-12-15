@@ -17,6 +17,10 @@ $this->extend($shell) ?>
 <?php if ($forum->description) : ?>
     <p class="koru-muted"><?= esc($forum->description) ?></p>
 <?php endif ?>
+<?php if (service('koruPolicy')->can('forums.start', $forum)) : ?>
+    <?php // Disabled until topics can be started (#15).?>
+    <p class="koru-actions"><button class="koru-button" type="button" disabled><?= esc(lang('Koru.newTopic')) ?></button></p>
+<?php endif ?>
 
 <?php if ($topics === []) : ?>
     <section class="koru-empty">

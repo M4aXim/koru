@@ -28,7 +28,7 @@ class Policy
 
     public function __construct(ForumAccess $access)
     {
-        $this->policies = ['forums' => new ForumPolicy($access)];
+        $this->policies = ['forums' => new ForumPolicy($access), 'topics' => new TopicPolicy($access)];
     }
 
     /**

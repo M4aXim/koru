@@ -241,6 +241,26 @@
         margin-block-end: calc(var(--koru-space) * 1.5);
     }
 
+    .koru-actions {
+        margin-block: var(--koru-space);
+    }
+
+    .koru-button {
+        padding: 0.5em 1em;
+        border: 0;
+        border-radius: var(--koru-radius);
+        background: var(--koru-accent-strong);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    }
+
     .koru-category {
         margin-block-end: calc(var(--koru-space) * 2);
     }

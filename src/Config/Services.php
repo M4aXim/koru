@@ -25,7 +25,7 @@ class Services extends BaseService
             return static::getSharedInstance('forumAccess');
         }
 
-        return new ForumAccess(db_connect());
+        return new ForumAccess(db_connect(), service('cache'));
     }
 
     public static function koruPolicy(bool $getShared = true): Policy

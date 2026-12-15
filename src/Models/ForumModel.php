@@ -39,8 +39,9 @@ class ForumModel extends Model
     ];
     protected $beforeInsert = ['refuseUncheckedLoops', 'fillDefaults', 'normalizeSlug'];
     protected $beforeUpdate = ['refuseUncheckedChanges', 'refuseUncheckedLoops', 'fillDefaults', 'normalizeSlug'];
-    protected $afterInsert  = ['placeInTree'];
-    protected $afterUpdate  = ['placeInTree'];
+    protected $afterInsert  = ['placeInTree', 'clearAccess'];
+    protected $afterUpdate  = ['placeInTree', 'clearAccess'];
+    protected $afterDelete  = ['clearAccess'];
 
     /**
      * The forums the running update() saves, so that validate() can check the rules that depend on them.
@@ -384,6 +385,20 @@ class ForumModel extends Model
         foreach ((array) ($event['id'] ?? []) as $id) {
             $this->syncPath((int) $id);
         }
+
+        return $event;
+    }
+
+    /**
+     * A forum inherits access from its parents, so a change to the tree can change who sees what.
+     *
+     * @param array<string, mixed> $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function clearAccess(array $event): array
+    {
+        service('forumAccess')->clear();
 
         return $event;
     }

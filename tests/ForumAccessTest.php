@@ -17,6 +17,9 @@ use Bonfire\Users\Models\UserModel;
 use Bonfire\Users\User;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
+use Config\Services;
+use Koru\Models\ForumModel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
 
@@ -68,6 +71,104 @@ final class ForumAccessTest extends TestCase
         $this->actingAs($tester);
         $this->assertSame([200, 200, 302, 200], array_map($this->statusOf(...), $pages));
         $this->assertStringContainsString(lang('Koru.topicCount', [1234]), $this->body('forum'));
+    }
+
+    /**
+     * @param array<string, array<string, list<string>>> $restrictions by forum of the fixture, then by group
+     * @param array<string, list<string>>                $buttons      the buttons each reader sees
+     * @param array<string, int|string>                  $forum
+     * @param array<string, int|string>                  $topic
+     */
+    #[DataProvider('providePagesOfferOnlyWhatTheReaderMayDo')]
+    public function testPagesOfferOnlyWhatTheReaderMayDo(array $restrictions, array $buttons, array $forum = [], array $topic = []): void
+    {
+        $users    = ['guest' => null, 'member' => fake(UserModel::class), 'beta' => $this->userIn('beta')];
+        $ids      = ['category' => $this->makeForum(['type' => 'category', 'title' => 'News', 'slug' => 'news'])];
+        $ids['forum'] = $this->makeForum($forum + ['parent_id' => $ids['category']]);
+        $topicId  = $this->makeTopic($ids['forum'], $topic);
+
+        foreach ($restrictions as $name => $groups) {
+            service('forumAccess')->save($ids[$name], $groups);
+        }
+
+        $shown = [];
+
+        foreach ($users as $name => $user) {
+            if ($user !== null) {
+                $this->actingAs($user);
+            }
+
+            $html = $this->body("forum/f/{$ids['forum']}-general") . $this->body("forum/t/{$topicId}-a-topic");
+            preg_match_all('#<button class="koru-button"[^>]*>([^<]+)</button>#', $html, $matches);
+            $shown[$name] = $matches[1];
+        }
+
+        $this->assertSame($buttons, $shown);
+    }
+
+    /**
+     * @return iterable<string, list<array<string, array<string, list<string>>|int|list<string>|string>>>
+     */
+    public static function providePagesOfferOnlyWhatTheReaderMayDo(): iterable
+    {
+        $all  = ['view', 'start', 'reply'];
+        $both = ['New topic', 'Reply'];
+
+        yield 'no restriction' => [[], ['guest' => [], 'member' => $both, 'beta' => $both]];
+
+        yield 'everyone reads and replies, a group starts topics' => [
+            ['forum' => ['*' => ['view', 'reply'], 'beta' => $all]],
+            ['guest' => [], 'member' => ['Reply'], 'beta' => $both],
+        ];
+
+        yield 'inherited from the category' => [
+            ['category' => ['*' => ['view'], 'beta' => $all]],
+            ['guest' => [], 'member' => [], 'beta' => $both],
+        ];
+
+        yield 'the forum overrides its category' => [
+            ['category' => ['*' => ['view'], 'beta' => $all], 'forum' => ['*' => $all]],
+            ['guest' => [], 'member' => $both, 'beta' => $both],
+        ];
+
+        yield 'closed for new topics' => [[], ['guest' => [], 'member' => ['Reply'], 'beta' => ['Reply']], ['is_open' => 0]];
+
+        yield 'locked topic' => [[], ['guest' => [], 'member' => ['New topic'], 'beta' => ['New topic']], [], ['status' => 'locked']];
+    }
+
+    public function testAccessIsCachedUntilItChangesOrAForumMoves(): void
+    {
+        $secret = $this->makeForum(['type' => 'category', 'title' => 'Beta', 'slug' => 'beta']);
+        $forum  = $this->makeForum();
+        $page   = "forum/f/{$forum}-general";
+
+        $this->assertSame(200, $this->statusOf($page));
+
+        // Only a change made through Koru clears the cache, so one made behind its back shows the cache is used.
+        $this->db->table('koru_forum_access')->insert(['forum_id' => $forum, 'group' => 'beta']);
+        $this->startNewRequest();
+        $this->assertSame(200, $this->statusOf($page));
+
+        service('forumAccess')->save($secret, ['beta' => ['view']]);
+        $this->startNewRequest();
+        $this->assertSame(404, $this->statusOf($page));
+
+        service('forumAccess')->save($forum, null);
+        $this->startNewRequest();
+        $this->assertSame(200, $this->statusOf($page));
+
+        model(ForumModel::class)->update($forum, ['parent_id' => $secret]);
+        $this->startNewRequest();
+        $this->assertSame(404, $this->statusOf($page));
+    }
+
+    /**
+     * Drops what the services hold in memory, as the end of a request does, and keeps the cache.
+     */
+    private function startNewRequest(): void
+    {
+        Services::resetSingle('koruPolicy');
+        Services::resetSingle('forumAccess');
     }
 
     private function userIn(string $group): User
