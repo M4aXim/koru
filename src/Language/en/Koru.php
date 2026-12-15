@@ -71,6 +71,7 @@ return [
     'noUnanswered'       => 'Every topic has a reply.',
     'tabMine'            => 'My topics',
     'noMine'             => 'You have no published topics yet.',
+    'noTopicsWithTag'    => 'No topics with this tag yet.',
     'noOlderTopics'      => 'No older topics.',
     'signIn'             => 'Sign in',
     'signInText'         => 'Sign in to start topics and reply.',
