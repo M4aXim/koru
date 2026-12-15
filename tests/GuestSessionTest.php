@@ -70,7 +70,9 @@ final class GuestSessionTest extends TestCase
         $topic = $this->makeTopic($forum);
         $post  = $this->makePost($topic, $forum, ['position' => 2]);
 
-        foreach (['forum', 'forum?tab=unanswered', "forum/f/{$forum}-general", "forum/t/{$topic}-a-topic", "forum/p/{$post}"] as $page) {
+        $this->makeTag('News', [$topic]);
+
+        foreach (['forum', 'forum?tab=unanswered', "forum/f/{$forum}-general", "forum/t/{$topic}-a-topic", "forum/p/{$post}", 'forum/tag/news'] as $page) {
             $cookies = $this->get($page)->response()->getCookies();
 
             $this->assertFalse(isset($_SESSION), $page);

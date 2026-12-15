@@ -22,6 +22,20 @@ use Config\Services;
  */
 class LazySession extends Session
 {
+    public function start()
+    {
+        $this->startOnce();
+
+        return $this;
+    }
+
+    public function destroy(): void
+    {
+        if (isset($_SESSION)) {
+            parent::destroy();
+        }
+    }
+
     public function set($data, $value = null): void
     {
         $this->startOnce();

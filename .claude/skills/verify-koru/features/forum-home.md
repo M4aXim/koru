@@ -69,6 +69,8 @@ Preconditions:
   then `outline --role navigation --name Forum`. The rail now shows. Take
   `screenshot --path build/verify-evidence/<run>/home-drawer.png` as visual proof.
 - **Restore.** Run `scripts/site-env.sh <run> koru.home` and `scripts/browser <run> viewport --width 1280 --height 720`.
+  After the cookie check, also run `scripts/site-env.sh <run> CI_ENVIRONMENT development` and restart the server the
+  same way.
 
 ## Gotchas
 

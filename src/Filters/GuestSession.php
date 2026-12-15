@@ -31,14 +31,13 @@ class GuestSession implements FilterInterface
     {
         $config = config(Session::class);
 
-        // Someone with a session keeps it, and so does a request that something has started one for already.
+        // Someone with a session keeps it, and so does a request that something has started one for already. A worker may
+        // also still hold the last visitor's $_SESSION: starting a real session clears it, a lazy one would read it.
         if (isset($_SESSION) || service('request')->getCookie($config->cookieName) !== null) {
             return null;
         }
 
-        $session = new LazySession(new ArrayHandler($config, $request->getIPAddress()), $config);
-        $session->setLogger(service('logger'));
-        Services::override('session', $session);
+        Services::override('session', new LazySession(new ArrayHandler($config, $request->getIPAddress()), $config));
 
         return null;
     }

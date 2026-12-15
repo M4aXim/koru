@@ -53,9 +53,14 @@ These still start a session on a guest's page, and with it the cookie:
 
 - **A form with `csrf_field()`** in your theme, such as a sign-in form in the header. Link to the sign-in page instead.
 - **Bonfire's consent banner**, whose form has one too, until the visitor has answered it.
-- **The `csrf` filter in `$globals`** of `app/Config/Filters.php`, which runs before Koru's. Use
-  `public array $methods = ['POST' => ['csrf']];` instead: only requests that change something need the check.
+- **Anything that reads the session before Koru's filter runs**: a filter in `$globals` of `app/Config/Filters.php`, or
+  a module's `initFront()`. The global `csrf` filter is one. To run it only on requests that change something, move it
+  to `$methods`, and list all four, or forms that spoof a method lose their protection:
+  `['POST' => ['csrf'], 'PUT' => ['csrf'], 'PATCH' => ['csrf'], 'DELETE' => ['csrf']]`.
 - **CodeIgniter's debug toolbar.** Look at the headers with `CI_ENVIRONMENT = production`.
+
+Without a session, `redirect()->back()` sends a guest to the page in the `Referer` header, or to the site's home page
+if the browser sends none.
 
 To check your site, ask for a page without cookies. There should be no `Set-Cookie` line:
 
