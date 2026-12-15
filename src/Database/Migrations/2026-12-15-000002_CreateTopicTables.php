@@ -67,6 +67,8 @@ class CreateTopicTables extends Migration
         $this->forge->addKey(['visibility', 'last_posted_at', 'id']);
         $this->forge->addKey(['visibility', 'hot_score', 'id']);
         $this->forge->addKey(['visibility', 'answer_post_id', 'reply_count', 'last_posted_at']);
+        // For counting a member's topics.
+        $this->forge->addKey('user_id');
         $this->forge->createTable('koru_topics');
     }
 
