@@ -54,4 +54,9 @@ final class AddressesTest extends TestCase
 
         $this->assertSame('http://example.com/index.php/forum/f/12-plugins?before=40', $forum->linkBefore(new Topic(['id' => 40])));
     }
+
+    public function testCategoryHasAnAnchorOnTheIndex(): void
+    {
+        $this->assertSame('koru-category-14', (new Forum(['id' => 14, 'type' => 'category', 'slug' => 'garret']))->anchor());
+    }
 }

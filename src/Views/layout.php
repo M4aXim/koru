@@ -29,7 +29,7 @@ $this->extend($layout) ?>
                 <h2 class="koru-rail__heading"><?= esc(lang('Koru.categories')) ?></h2>
                 <ul class="koru-nav" role="list">
                     <?php foreach ($categories as $category) : ?>
-                        <li><a href="<?= $home ?>#koru-category-<?= (int) $category->id ?>"><?= esc($category->title) ?></a></li>
+                        <li><a href="<?= $home ?>#<?= esc($category->anchor(), 'attr') ?>"><?= esc($category->title) ?></a></li>
                     <?php endforeach ?>
                 </ul>
             <?php endif ?>

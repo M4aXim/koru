@@ -71,6 +71,14 @@ class Forum extends Entity
     }
 
     /**
+     * The ID of the category's section on the index, for a `#` link to it.
+     */
+    public function anchor(): string
+    {
+        return 'koru-category-' . $this->id;
+    }
+
+    /**
      * The forum's topics after `$topic`, past the numbered pages.
      */
     public function linkBefore(Topic $topic): string

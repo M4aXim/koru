@@ -31,7 +31,7 @@ if ($loose !== []) {
 
 <?php foreach ($groups as $group) : ?>
     <?php $category = $group['category'] ?>
-    <section class="koru-category"<?= $category === null ? '' : ' id="koru-category-' . (int) $category->id . '"' ?>>
+    <section class="koru-category"<?= $category === null ? '' : ' id="' . esc($category->anchor(), 'attr') . '"' ?>>
         <h2 class="koru-category__title"><?= esc($category === null ? lang('Koru.forums') : $category->title) ?></h2>
         <?php if ($category?->description) : ?>
             <p class="koru-category__description"><?= esc($category->description) ?></p>
