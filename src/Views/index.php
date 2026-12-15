@@ -48,9 +48,10 @@ if ($loose !== []) {
                                 <?php if ($forum->isLink()) : ?>
                                     <a href="<?= esc($forum->link_url, 'attr') ?>" rel="noopener"><?= esc($forum->title) ?></a>
                                     <span class="koru-forum__external"><?= esc(lang('Koru.externalLink')) ?></span>
-                                <?php else : ?>
-                                    <?php // Links to the forum's page once forum pages exist (#7).?>
+                                <?php elseif ($forum->isCategory()) : ?>
                                     <?= esc($forum->title) ?>
+                                <?php else : ?>
+                                    <a href="<?= esc($forum->link(), 'attr') ?>"><?= esc($forum->title) ?></a>
                                 <?php endif ?>
                             </h3>
                             <?php if ($forum->description) : ?>
@@ -59,13 +60,13 @@ if ($loose !== []) {
                             <?php if ($forum->children !== []) : ?>
                                 <ul class="koru-subforums" role="list" aria-label="<?= esc(lang('Koru.subforums'), 'attr') ?>">
                                     <?php foreach ($forum->children as $child) : ?>
-                                        <li><?= $child->isLink() ? '<a href="' . esc($child->link_url, 'attr') . '" rel="noopener">' . esc($child->title) . '</a>' : esc($child->title) ?></li>
+                                        <li><?php if ($child->isCategory()) : ?><?= esc($child->title) ?><?php else : ?><a href="<?= esc($child->link(), 'attr') ?>"<?= $child->isLink() ? ' rel="noopener"' : '' ?>><?= esc($child->title) ?></a><?php endif ?></li>
                                     <?php endforeach ?>
                                 </ul>
                             <?php endif ?>
                         </div>
 
-                        <?php if (! $forum->isLink()) : ?>
+                        <?php if (! $forum->isLink() && ! $forum->isCategory()) : ?>
                             <p class="koru-forum__stats">
                                 <span><?= esc(lang('Koru.topicCount', [$forum->topic_count])) ?></span>
                                 <span><?= esc(lang('Koru.postCount', [$forum->post_count])) ?></span>

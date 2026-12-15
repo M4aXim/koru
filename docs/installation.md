@@ -5,6 +5,7 @@
 - PHP 8.4+
 - CodeIgniter 4.7+
 - Bonfire 2, installed and set up (Koru tracks Bonfire's `develop` branch until its first release)
+- On SQLite, version 3.33 or later, which `php spark koru:recount` needs
 
 ## Install
 

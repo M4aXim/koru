@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of Koru.
+ *
+ * (c) Lonnie Ezell <lonnieje@gmail.com>
+ *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ */
+
+namespace Koru\Entities;
+
+use CodeIgniter\Entity\Entity;
+
+/**
+ * @property int      $forum_id
+ * @property int      $id
+ * @property bool     $is_pinned
+ * @property int|null $last_position the last post's position, when loaded by TopicModel::findForReading()
+ * @property string   $slug
+ */
+class Topic extends Entity
+{
+    protected $casts = [
+        'id'            => 'int',
+        'forum_id'      => 'int',
+        'user_id'       => '?int',
+        'is_pinned'     => 'bool',
+        'reply_count'   => 'int',
+        'view_count'    => 'int',
+        'last_position' => '?int',
+    ];
+    protected $dates = ['last_posted_at', 'created_at', 'updated_at', 'deleted_at'];
+
+    /**
+     * The topic's canonical address. Page 1 has no page number.
+     */
+    public function link(int $page = 1): string
+    {
+        $key = $this->id . '-' . $this->slug;
+
+        return $page === 1 ? url_to('koru-topic', $key) : url_to('koru-topic-page', $key, $page);
+    }
+
+    /**
+     * The page of a topic that the post at `$position` falls on.
+     */
+    public static function pageOf(int $position, int $perPage): int
+    {
+        return max(1, (int) ceil($position / $perPage));
+    }
+}

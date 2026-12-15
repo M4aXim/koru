@@ -36,7 +36,8 @@ class ForumModel extends Model
         // The index puts it in an href, so only web addresses, whoever saves the forum.
         'link_url' => 'permit_empty|max_length[255]|valid_url_strict[http,https]',
     ];
-    protected $beforeUpdate = ['refuseLoops'];
+    protected $beforeInsert = ['normalizeSlug'];
+    protected $beforeUpdate = ['normalizeSlug', 'refuseLoops'];
     protected $afterInsert  = ['placeInTree'];
     protected $afterUpdate  = ['placeInTree'];
 
@@ -68,6 +69,47 @@ class ForumModel extends Model
         }
 
         return $roots;
+    }
+
+    /**
+     * A forum, as opposed to a category or link, that isn't deleted and doesn't sit under a deleted forum, so its page
+     * opens exactly when the index lists it. Checking ancestors costs a query only for nested forums.
+     */
+    public function findReadable(int $id): ?Forum
+    {
+        $forum = $this->where('type', 'forum')->find($id);
+
+        if (! $forum instanceof Forum) {
+            return null;
+        }
+
+        $ancestors = array_values(array_diff(array_filter(explode('/', (string) $forum->path)), [(string) $id]));
+
+        // Every ancestor must still be there and not deleted; a purged one counts as hidden too.
+        if ($ancestors !== [] && $this->whereIn('id', $ancestors)->countAllResults() !== count($ancestors)) {
+            return null;
+        }
+
+        return $forum;
+    }
+
+    /**
+     * Keeps slugs to what a forum address can hold, whoever saves the forum: `News/Updates?` becomes `newsupdates`.
+     * A slug with nothing left, such as one of only emoji, becomes `forum`.
+     *
+     * @param array{data: array<string, mixed>} $event
+     *
+     * @return array{data: array<string, mixed>}
+     */
+    protected function normalizeSlug(array $event): array
+    {
+        if (isset($event['data']['slug'])) {
+            helper('url');
+            $slug                  = url_title((string) $event['data']['slug'], '-', true);
+            $event['data']['slug'] = $slug === '' ? 'forum' : $slug;
+        }
+
+        return $event;
     }
 
     /**

@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of Koru.
+ *
+ * (c) Lonnie Ezell <lonnieje@gmail.com>
+ *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ */
+
+namespace Koru\Models;
+
+use CodeIgniter\Model;
+use Koru\Entities\Topic;
+
+class TopicModel extends Model
+{
+    protected $table          = 'koru_topics';
+    protected $returnType     = Topic::class;
+    protected $useTimestamps  = true;
+    protected $useSoftDeletes = true;
+
+    /**
+     * A published topic, with its last post's position as `last_position`, so its page count needs no more queries.
+     */
+    public function findForReading(int $id): ?Topic
+    {
+        return $this->select("{$this->table}.*, last.position AS last_position")
+            ->join('koru_posts last', "last.id = {$this->table}.last_post_id", 'left')
+            ->where("{$this->table}.visibility", 'published')
+            ->find($id);
+    }
+
+    /**
+     * A forum's published topics, pinned ones first, then by latest activity. Reads the
+     * (forum_id, visibility, is_pinned, last_posted_at, id) index in order. With `$before`, starts after that topic
+     * instead of skipping `$offset` rows, so a deep page costs the same as the first.
+     *
+     * @return list<Topic>
+     */
+    public function listForForum(int $forumId, int $limit, int $offset = 0, ?Topic $before = null): array
+    {
+        $this->where('forum_id', $forumId)->where('visibility', 'published');
+
+        if ($before instanceof Topic) {
+            $this->after($before);
+        }
+
+        return $this->orderBy('is_pinned', 'DESC')
+            ->orderBy('last_posted_at', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->findAll($limit, $offset);
+    }
+
+    /**
+     * Topics that sort after `$topic` in a topic list: (is_pinned, last_posted_at, id) less than its own, spelled out
+     * because not every driver compares row values. Within the topic's own pinned group, the equality on `is_pinned`
+     * and the `<=` bound on `last_posted_at` let the index seek straight to the cursor. After a pinned topic, every
+     * unpinned one follows too.
+     */
+    private function after(Topic $topic): void
+    {
+        $raw    = $topic->toRawArray();
+        $pinned = (int) $raw['is_pinned'];
+
+        $this->groupStart();
+
+        if ($pinned === 1) {
+            $this->where('is_pinned', 0)->orGroupStart();
+        }
+
+        $this->where('is_pinned', $pinned)
+            ->where('last_posted_at <=', $raw['last_posted_at'])
+            ->groupStart()
+            ->where('last_posted_at <', $raw['last_posted_at'])
+            ->orWhere('id <', $topic->id)
+            ->groupEnd();
+
+        if ($pinned === 1) {
+            $this->groupEnd();
+        }
+
+        $this->groupEnd();
+    }
+}

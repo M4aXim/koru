@@ -51,4 +51,18 @@ class Forum extends Entity
     {
         return $this->type === 'link';
     }
+
+    /**
+     * Where the forum goes: its page, or a link forum's address. Page 1 has no page number.
+     */
+    public function link(int $page = 1): string
+    {
+        if ($this->isLink()) {
+            return (string) $this->link_url;
+        }
+
+        $url = url_to('koru-forum', $this->id . '-' . $this->slug);
+
+        return $page === 1 ? $url : $url . '?page=' . $page;
+    }
 }

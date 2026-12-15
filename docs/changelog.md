@@ -10,4 +10,9 @@
   `koru.manage` no longer opens it.
 - `$home = 'index'` shows the categories and their forums, with counts and a last-post slot, inside the forum's layout
   shell. `koru.css` styles it.
+- Forum pages at `/forum/f/{id}-{slug}` list topics, pinned first, then by latest activity. Topic pages at
+  `/forum/t/{id}-{slug}/{page}` show posts page by page, and `/forum/p/{id}` links to a single post. A wrong slug
+  redirects to the right address. Forums on the category index link to their pages.
+- New tables for topics, posts and member stats, `php spark koru:recount` to rebuild every counter, and a seeder with
+  about 50,000 fake posts.
 - Requires PHP 8.4+.
