@@ -191,16 +191,6 @@ final class HomeTest extends TestCase
     }
 
     /**
-     * @return list<string>
-     */
-    private function topicTitles(string $html): array
-    {
-        preg_match_all('#<a class="koru-topic__title"[^>]*>([^<]+)</a>#', $html, $matches);
-
-        return $matches[1];
-    }
-
-    /**
      * The current tab's label, `href`, `hx-get` and `hx-push-url`.
      *
      * @return list<string>
@@ -216,20 +206,5 @@ final class HomeTest extends TestCase
         }
 
         return [$tab->textContent, $tab->getAttribute('href'), $tab->getAttribute('hx-get'), $tab->getAttribute('hx-push-url')];
-    }
-
-    /**
-     * The query of the page's "Older topics" link.
-     *
-     * @return array<string, string>
-     */
-    private function olderLink(string $html): array
-    {
-        preg_match('#<a class="koru-pager__older" href="([^"]+)"#', $html, $older);
-
-        $query = [];
-        parse_str((string) parse_url(html_entity_decode($older[1] ?? ''), PHP_URL_QUERY), $query);
-
-        return $query;
     }
 }

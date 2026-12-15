@@ -57,6 +57,33 @@ trait ForumFixtures
         return $topicId;
     }
 
+    /**
+     * The titles of a topic list's rows, in order.
+     *
+     * @return list<string>
+     */
+    protected function topicTitles(string $html): array
+    {
+        preg_match_all('#<a class="koru-topic__title"[^>]*>([^<]+)</a>#', $html, $matches);
+
+        return $matches[1];
+    }
+
+    /**
+     * The query of a topic list's "Older topics" link.
+     *
+     * @return array<string, string>
+     */
+    protected function olderLink(string $html): array
+    {
+        preg_match('#<a class="koru-pager__older" href="([^"]+)"#', $html, $older);
+
+        $query = [];
+        parse_str((string) parse_url(html_entity_decode($older[1] ?? ''), PHP_URL_QUERY), $query);
+
+        return $query;
+    }
+
     protected function makePost(int $topicId, int $forumId, array $data): int
     {
         $body = $data['body_source'] ?? 'Post number ' . $data['position'];

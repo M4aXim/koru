@@ -55,18 +55,9 @@ class HomeController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $forums = model('ForumModel')->readableForums();
-        $before = $this->request->getGet('before');
-        $cursor = null;
-
-        if ($before !== null) {
-            $cursor = model('TopicModel')->findForReading((int) $before);
-
-            if (! $cursor instanceof Topic) {
-                throw PageNotFoundException::forPageNotFound();
-            }
-        }
-
+        $tree    = model('ForumModel')->tree();
+        $forums  = model('ForumModel')->readableForums($tree);
+        $cursor  = $this->cursor();
         $perPage = $this->config->topicsPerPage;
         $only    = match ($tab) {
             'unanswered' => ['unanswered' => true],
@@ -96,13 +87,36 @@ class HomeController extends BaseController
         }
 
         return $this->view('home', [
-            'topics'   => $topics,
-            'tab'      => $tab,
-            'tabs'     => $nav,
-            'page'     => $cursor === null ? 1 : null,
-            'pages'    => 1,
-            'pageLink' => static fn (): string => $link($tab),
-            'older'    => $older instanceof Topic ? $link($tab, $older) : null,
+            // The rail's categories, from the tree already loaded.
+            'categories' => array_values(array_filter($tree, static fn ($forum): bool => $forum->isCategory())),
+            'topics'     => $topics,
+            'tab'        => $tab,
+            'tabs'       => $nav,
+            'page'       => $cursor === null ? 1 : null,
+            'pages'      => 1,
+            'pageLink'   => static fn (): string => $link($tab),
+            'older'      => $older instanceof Topic ? $link($tab, $older) : null,
         ]);
+    }
+
+    /**
+     * The topic `?before=` names, or null without one. A topic the reader can't see is no cursor, or paging from it
+     * would show that it exists.
+     */
+    private function cursor(): ?Topic
+    {
+        $before = $this->request->getGet('before');
+
+        if ($before === null) {
+            return null;
+        }
+
+        $cursor = model('TopicModel')->findForReading((int) $before);
+
+        if (! $cursor instanceof Topic) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $cursor;
     }
 }

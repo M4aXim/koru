@@ -136,23 +136,23 @@ class ForumModel extends Model
     }
 
     /**
-     * The forums, as opposed to categories and links, that a reader can see, by ID: what tree() lists.
+     * The forums, as opposed to categories and links, in a tree() a reader can see, by ID.
+     *
+     * @param list<Forum> $tree
      *
      * @return array<int, Forum>
      */
-    public function readableForums(): array
+    public function readableForums(array $tree): array
     {
         $forums = [];
-        $walk   = static function (array $level) use (&$walk, &$forums): void {
-            foreach ($level as $forum) {
-                if ($forum->type === 'forum') {
-                    $forums[$forum->id] = $forum;
-                }
 
-                $walk($forum->children);
+        while (($forum = array_pop($tree)) !== null) {
+            if ($forum->type === 'forum') {
+                $forums[$forum->id] = $forum;
             }
-        };
-        $walk($this->tree());
+
+            array_push($tree, ...$forum->children);
+        }
 
         return $forums;
     }

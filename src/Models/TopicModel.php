@@ -93,9 +93,7 @@ class TopicModel extends Model
         }
 
         if ($before instanceof Topic) {
-            $this->groupStart();
             $this->olderThan($before);
-            $this->groupEnd();
         }
 
         return $this->orderBy('last_posted_at', 'DESC')->orderBy('id', 'DESC')->findAll($limit);
