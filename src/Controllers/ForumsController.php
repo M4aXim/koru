@@ -41,14 +41,16 @@ class ForumsController extends BaseController
         $perPage = $this->config->topicsPerPage;
         $hasMore = count($topics) > $perPage;
         $topics  = array_slice($topics, 0, $perPage);
+        // Past the numbered pages, the cursor takes over.
+        $older = $hasMore && ($page === null || $page === $this->config->maxTopicListPage) ? end($topics) : null;
 
         return $this->view('forum', [
-            'forum'  => $forum,
-            'topics' => $topics,
-            'page'   => $page,
-            'pages'  => $this->numberedPages($forum, $page, $hasMore),
-            // Past the numbered pages, the cursor takes over.
-            'older' => $hasMore && ($page === null || $page === $this->config->maxTopicListPage) ? end($topics) : null,
+            'forum'    => $forum,
+            'topics'   => $topics,
+            'page'     => $page,
+            'pages'    => $this->numberedPages($forum, $page, $hasMore),
+            'pageLink' => $forum->link(...),
+            'older'    => $older instanceof Topic ? $forum->link() . '?before=' . $older->id : null,
         ]);
     }
 
@@ -101,6 +103,6 @@ class ForumsController extends BaseController
             $pages = max($pages, $page + ($hasMore ? 1 : 0));
         }
 
-        return min($pages, $this->config->maxTopicListPage);
+        return max(1, min($pages, $this->config->maxTopicListPage));
     }
 }

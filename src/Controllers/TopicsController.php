@@ -37,7 +37,7 @@ class TopicsController extends BaseController
         }
 
         $perPage = $this->config->postsPerPage;
-        $pages   = max(1, (int) ceil((int) $topic->last_position / $perPage));
+        $pages   = Topic::pageOf($topic->last_position ?? 1, $perPage);
 
         if ($page < 1 || $page > $pages) {
             throw PageNotFoundException::forPageNotFound();
@@ -50,11 +50,12 @@ class TopicsController extends BaseController
         }
 
         return $this->view('topic', [
-            'forum' => $forum,
-            'topic' => $topic,
-            'posts' => model('PostModel')->onPage($topic->id, $page, $perPage),
-            'page'  => $page,
-            'pages' => $pages,
+            'forum'    => $forum,
+            'topic'    => $topic,
+            'posts'    => model('PostModel')->onPage($topic->id, $page, $perPage),
+            'page'     => $page,
+            'pages'    => $pages,
+            'pageLink' => $topic->link(...),
         ]);
     }
 }

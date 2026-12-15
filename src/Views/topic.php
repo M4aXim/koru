@@ -10,8 +10,7 @@ use Koru\Entities\Topic;
  * @var Forum      $forum
  * @var Topic      $topic
  * @var list<Post> $posts
- * @var int        $page
- * @var int        $pages
+ * @var string     $pager the pager view, given `$page`, `$pages` and `$pageLink`
  */
 $this->extend($shell) ?>
 
@@ -39,15 +38,5 @@ $this->extend($shell) ?>
     <?php endforeach ?>
 </ol>
 
-<?php if ($pages > 1) : ?>
-    <nav class="koru-pager" aria-label="<?= esc(lang('Koru.pages'), 'attr') ?>">
-        <?php for ($n = 1; $n <= $pages; $n++) : ?>
-            <?php if ($n === $page) : ?>
-                <span aria-current="page"><?= $n ?></span>
-            <?php else : ?>
-                <a href="<?= esc($topic->link($n), 'attr') ?>"><?= $n ?></a>
-            <?php endif ?>
-        <?php endfor ?>
-    </nav>
-<?php endif ?>
+<?= $this->include($pager) ?>
 <?php $this->endSection() ?>

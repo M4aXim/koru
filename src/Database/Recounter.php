@@ -23,21 +23,20 @@ use CodeIgniter\Database\BaseConnection;
 class Recounter
 {
     /**
-     * A published, undeleted row of the given table alias.
+     * The placeholders the statements use, and the prefixed table names they stand for.
+     *
+     * @var array<string, string>
      */
-    private const string LIVE = "%1\$s.visibility = 'published' AND %1\$s.deleted_at IS NULL";
-
-    private readonly string $topics;
-    private readonly string $posts;
-    private readonly string $forums;
-    private readonly string $stats;
+    private readonly array $tables;
 
     public function __construct(private readonly BaseConnection $db)
     {
-        $this->topics = $db->prefixTable('koru_topics');
-        $this->posts  = $db->prefixTable('koru_posts');
-        $this->forums = $db->prefixTable('koru_forums');
-        $this->stats  = $db->prefixTable('koru_user_stats');
+        $this->tables = [
+            '{topics}' => $db->prefixTable('koru_topics'),
+            '{posts}'  => $db->prefixTable('koru_posts'),
+            '{forums}' => $db->prefixTable('koru_forums'),
+            '{stats}'  => $db->prefixTable('koru_user_stats'),
+        ];
     }
 
     public function run(): void
@@ -93,9 +92,12 @@ class Recounter
             . "last_posted_at = (SELECT MAX(p.created_at) {$theirPosts})");
     }
 
+    /**
+     * A published, undeleted row of the given table alias.
+     */
     private static function live(string $alias): string
     {
-        return sprintf(self::LIVE, $alias);
+        return "{$alias}.visibility = 'published' AND {$alias}.deleted_at IS NULL";
     }
 
     /**
@@ -103,11 +105,6 @@ class Recounter
      */
     private function update(string $sql): void
     {
-        $this->db->query(strtr($sql, [
-            '{topics}' => $this->topics,
-            '{posts}'  => $this->posts,
-            '{forums}' => $this->forums,
-            '{stats}'  => $this->stats,
-        ]));
+        $this->db->query(strtr($sql, $this->tables));
     }
 }

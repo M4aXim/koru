@@ -138,14 +138,15 @@ class KoruSeeder extends Seeder
     private function fakePost(int $position, array $author, int $time): array
     {
         $paragraphs = (array) $this->faker->paragraphs($this->faker->numberBetween(1, 4));
+        $text       = implode("\n\n", $paragraphs);
 
         return [
             'user_id'     => $author['id'],
             'author_name' => $author['name'],
             'position'    => $position,
-            'body_source' => implode("\n\n", $paragraphs),
+            'body_source' => $text,
             'body_html'   => implode('', array_map(static fn (string $p): string => '<p>' . esc($p) . '</p>', $paragraphs)),
-            'body_text'   => implode("\n\n", $paragraphs),
+            'body_text'   => $text,
             'ip_address'  => $this->faker->ipv4(),
             'created_at'  => date('Y-m-d H:i:s', $time),
         ];

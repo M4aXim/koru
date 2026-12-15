@@ -33,7 +33,7 @@ class PostsController extends BaseController
         }
 
         $topic = new Topic(['id' => $post->topic_id, 'slug' => $post->topic_slug]);
-        $page  = (int) ceil($post->position / $this->config->postsPerPage);
+        $page  = Topic::pageOf($post->position, $this->config->postsPerPage);
 
         return redirect()->to($topic->link($page) . '#p' . $post->id);
     }

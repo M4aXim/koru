@@ -28,10 +28,8 @@ class TopicModel extends Model
      */
     public function findForReading(int $id): ?Topic
     {
-        $posts = $this->db->prefixTable('koru_posts');
-
         return $this->select("{$this->table}.*, last.position AS last_position")
-            ->join("{$posts} last", "last.id = {$this->table}.last_post_id", 'left')
+            ->join('koru_posts last', "last.id = {$this->table}.last_post_id", 'left')
             ->where("{$this->table}.visibility", 'published')
             ->find($id);
     }
@@ -59,24 +57,32 @@ class TopicModel extends Model
 
     /**
      * Topics that sort after `$topic` in a topic list: (is_pinned, last_posted_at, id) less than its own, spelled out
-     * because not every driver compares row values.
+     * because not every driver compares row values. Within the topic's own pinned group, the equality on `is_pinned`
+     * and the `<=` bound on `last_posted_at` let the index seek straight to the cursor. After a pinned topic, every
+     * unpinned one follows too.
      */
     private function after(Topic $topic): void
     {
-        $raw = $topic->toRawArray();
+        $raw    = $topic->toRawArray();
+        $pinned = (int) $raw['is_pinned'];
 
-        $this->groupStart()
-            ->where('is_pinned <', (int) $raw['is_pinned'])
-            ->orGroupStart()
-            ->where('is_pinned', (int) $raw['is_pinned'])
+        $this->groupStart();
+
+        if ($pinned === 1) {
+            $this->where('is_pinned', 0)->orGroupStart();
+        }
+
+        $this->where('is_pinned', $pinned)
+            ->where('last_posted_at <=', $raw['last_posted_at'])
             ->groupStart()
             ->where('last_posted_at <', $raw['last_posted_at'])
-            ->orGroupStart()
-            ->where('last_posted_at', $raw['last_posted_at'])
-            ->where('id <', $topic->id)
-            ->groupEnd()
-            ->groupEnd()
-            ->groupEnd()
+            ->orWhere('id <', $topic->id)
             ->groupEnd();
+
+        if ($pinned === 1) {
+            $this->groupEnd();
+        }
+
+        $this->groupEnd();
     }
 }

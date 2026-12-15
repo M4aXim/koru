@@ -44,14 +44,14 @@ trait ForumFixtures
         ]);
         $topicId = (int) $this->db->insertID();
 
+        $ids = [];
+
         for ($position = 1; $position <= $posts; $position++) {
-            $this->makePost($topicId, $forumId, ['position' => $position]);
+            $ids[] = $this->makePost($topicId, $forumId, ['position' => $position]);
         }
 
-        if ($posts > 0) {
-            $first = $this->db->table('koru_posts')->select('id')->where(['topic_id' => $topicId, 'position' => 1])->get()->getRow('id');
-            $last  = $this->db->table('koru_posts')->select('id')->where(['topic_id' => $topicId, 'position' => $posts])->get()->getRow('id');
-            $this->db->table('koru_topics')->where('id', $topicId)->update(['first_post_id' => $first, 'last_post_id' => $last]);
+        if ($ids !== []) {
+            $this->db->table('koru_topics')->where('id', $topicId)->update(['first_post_id' => $ids[0], 'last_post_id' => end($ids)]);
         }
 
         return $topicId;
