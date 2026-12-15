@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
+use Koru\Models\ForumModel;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
 
@@ -78,6 +79,23 @@ final class ForumPageTest extends TestCase
 
         $this->assertSame(301, $result->response()->getStatusCode());
         $this->assertSame(site_url("forum/f/{$forum}-plugins") . '?page=2', $result->getRedirectUrl());
+    }
+
+    public function testForumAndTopicsUnderADeletedCategoryAreNotFound(): void
+    {
+        $category = $this->makeForum(['type' => 'category', 'title' => 'Staff', 'slug' => 'staff']);
+        $forum    = $this->makeForum(['title' => 'Internal', 'slug' => 'internal', 'parent_id' => $category]);
+        $topic    = $this->makeTopic($forum);
+        model(ForumModel::class)->delete($category);
+
+        foreach (["forum/f/{$forum}-internal", "forum/t/{$topic}-a-topic"] as $path) {
+            try {
+                $this->get($path);
+                $this->fail("{$path} was served");
+            } catch (PageNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     /**

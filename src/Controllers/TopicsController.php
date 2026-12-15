@@ -29,7 +29,7 @@ class TopicsController extends BaseController
     public function show(string $key, string $page = '1'): RedirectResponse|string
     {
         $topic = model('TopicModel')->findForReading((int) $key);
-        $forum = $topic instanceof Topic ? model('ForumModel')->find($topic->forum_id) : null;
+        $forum = $topic instanceof Topic ? model('ForumModel')->findReadable($topic->forum_id) : null;
         $page  = (int) $page;
 
         if (! $forum instanceof Forum) {

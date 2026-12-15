@@ -28,9 +28,9 @@ class ForumsController extends BaseController
      */
     public function show(string $key): RedirectResponse|string
     {
-        $forum = model('ForumModel')->find((int) $key);
+        $forum = model('ForumModel')->findReadable((int) $key);
 
-        if (! $forum instanceof Forum || $forum->isCategory() || $forum->isLink()) {
+        if (! $forum instanceof Forum) {
             throw PageNotFoundException::forPageNotFound();
         }
 
