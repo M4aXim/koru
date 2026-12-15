@@ -196,7 +196,7 @@ final class ThrottleTest extends TestCase
         preg_match_all('#<span class="bf-rows-text">([^<]+)</span>.*?>(\d+)</span>\s*</li>#s', $html, $rows);
 
         // A member's ID tells them from a guest, as a username can look like an address.
-        $this->assertSame(['203.0.113.7', '2001:db8:1:2::/64', "Ada Lovelace (user:{$ada->id})"], $rows[1]);
+        $this->assertSame(['203.0.113.7', '2001:db8:1:2::/64', "user:{$ada->id} Ada Lovelace"], $rows[1]);
         $this->assertSame(['4', '3'], array_slice($rows[2], 1));
         // The count can lag a fifth behind the 100 refusals.
         $this->assertGreaterThanOrEqual(80, (int) $rows[2][0]);

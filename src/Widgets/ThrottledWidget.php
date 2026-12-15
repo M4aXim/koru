@@ -79,7 +79,7 @@ class ThrottledWidget implements DashboardWidget
     }
 
     /**
-     * What to call each bucket: a guest's address, or a member's name and ID, as a username can look like an address.
+     * What to call each bucket: a guest's address, or a member's ID and name, as a username can look like an address.
      * A deleted member is left out.
      *
      * @param list<string> $buckets
@@ -103,7 +103,7 @@ class ThrottledWidget implements DashboardWidget
 
         if ($members !== []) {
             foreach ((new UserModel())->whereIn('users.id', $members)->findAll() as $user) {
-                $names["user:{$user->id}"] = trim("{$user->displayName()} (user:{$user->id})");
+                $names["user:{$user->id}"] = trim("user:{$user->id} {$user->displayName()}");
             }
         }
 
