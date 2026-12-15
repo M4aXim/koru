@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Koru\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\RedirectResponse;
 use Koru\Entities\Forum;
 use Koru\Entities\Topic;
 
@@ -25,12 +26,18 @@ class ForumsController extends BaseController
      *
      * @param string $key the forum's ID and slug, such as `12-plugins`
      */
-    public function show(string $key): string
+    public function show(string $key): RedirectResponse|string
     {
         $forum = model('ForumModel')->find((int) $key);
 
         if (! $forum instanceof Forum || $forum->isCategory() || $forum->isLink()) {
             throw PageNotFoundException::forPageNotFound();
+        }
+
+        $redirect = $this->redirectToCanonical($forum->link());
+
+        if ($redirect instanceof RedirectResponse) {
+            return $redirect;
         }
 
         $before = $this->request->getGet('before');

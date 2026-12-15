@@ -15,6 +15,7 @@ namespace Koru\Controllers;
 
 use Bonfire\Core\BaseController as BonfireController;
 use Bonfire\View\Theme;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Koru\Config\Koru;
@@ -47,6 +48,21 @@ abstract class BaseController extends BonfireController
             'layout'  => $this->config->layout,
             'section' => $this->config->section,
         ]);
+    }
+
+    /**
+     * A permanent redirect to `$url`, keeping the query string, when the request used another spelling of the
+     * address, such as an old slug. Null when it already used `$url`.
+     */
+    protected function redirectToCanonical(string $url): ?RedirectResponse
+    {
+        if (current_url() === $url) {
+            return null;
+        }
+
+        $query = http_build_query((array) $this->request->getGet());
+
+        return redirect()->to($query === '' ? $url : "{$url}?{$query}", 301);
     }
 
     /**

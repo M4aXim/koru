@@ -43,13 +43,7 @@ class TopicsController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $canonical = $topic->link($page);
-
-        if (current_url() !== $canonical) {
-            return redirect()->to($canonical, 301);
-        }
-
-        return $this->view('topic', [
+        return $this->redirectToCanonical($topic->link($page)) ?? $this->view('topic', [
             'forum'    => $forum,
             'topic'    => $topic,
             'posts'    => model('PostModel')->onPage($topic->id, $page, $perPage),

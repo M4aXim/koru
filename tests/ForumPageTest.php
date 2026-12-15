@@ -70,6 +70,16 @@ final class ForumPageTest extends TestCase
         $this->get("forum/f/{$forum}-plugins", ['page' => 3]);
     }
 
+    public function testWrongSlugRedirectsToTheCanonicalForumAddressKeepingThePage(): void
+    {
+        $forum = $this->makeForum(['title' => 'Plugins', 'slug' => 'plugins']);
+
+        $result = $this->get("forum/f/{$forum}-old-name", ['page' => 2]);
+
+        $this->assertSame(301, $result->response()->getStatusCode());
+        $this->assertSame(site_url("forum/f/{$forum}-plugins") . '?page=2', $result->getRedirectUrl());
+    }
+
     /**
      * @return list<string>
      */
