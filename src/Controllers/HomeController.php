@@ -23,10 +23,14 @@ class HomeController extends BaseController
      */
     public function index(): string
     {
-        if ($this->config->home !== 'index') {
-            return $this->feed();
-        }
+        return $this->config->home === 'index' ? $this->categoryIndex() : $this->feed();
+    }
 
+    /**
+     * The category index also has its own address when the home is the feed.
+     */
+    public function categoryIndex(): string
+    {
         $tree = model('ForumModel')->tree();
 
         return $this->view('index', [
