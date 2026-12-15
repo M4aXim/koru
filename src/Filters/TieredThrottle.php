@@ -37,6 +37,11 @@ class TieredThrottle implements FilterInterface
 
         $user = auth()->loggedIn() ? auth()->user() : null;
 
+        // Shield leaves someone banned signed in until they next need to sign in. They get what a guest gets.
+        if ($user?->isBanned() === true) {
+            $user = null;
+        }
+
         if ($user?->can('koru.bypass-throttle') === true) {
             return null;
         }
@@ -61,10 +66,11 @@ class TieredThrottle implements FilterInterface
             ->setBody(lang('Koru.throttled'));
 
         if ($request->hasHeader('HX-Request')) {
-            // koru.js shows the toast. The page stays as it is, with whatever the visitor wrote.
+            // koru.js shows the toast. The page and its address stay as they are, with whatever the visitor wrote.
             $response
                 ->setHeader('HX-Trigger', json_encode(['koru:toast' => ['message' => lang('Koru.slowDown', [$wait])]], JSON_THROW_ON_ERROR))
-                ->setHeader('HX-Reswap', 'none');
+                ->setHeader('HX-Reswap', 'none')
+                ->setHeader('HX-Push-Url', 'false');
         }
 
         return $response;

@@ -63,7 +63,8 @@ class ThrottleLog
     }
 
     /**
-     * The buckets refused most often in the last 24 hours. The counts can be up to a fifth too low.
+     * The buckets refused most often in the last 24 hours. The counts are estimates, as requests that arrive together
+     * can overwrite each other's count, and the last ones wait in the cache.
      *
      * @return list<object{bucket: string, route_class: string, total: int|string}>
      */

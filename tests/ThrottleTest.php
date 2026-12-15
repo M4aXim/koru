@@ -139,6 +139,10 @@ final class ThrottleTest extends TestCase
 
         // Another address doesn't get a member more.
         $this->assertSame(0, $this->from('203.0.113.9')->actingAs($ada)->allowed());
+
+        // Someone banned is still signed in on the public pages, but counts as a guest.
+        $exempt->ban();
+        $this->assertSame(2, $this->actingAs($exempt)->allowed());
     }
 
     public function testAnHtmxRequestOverTheLimitShowsAToast(): void
@@ -154,6 +158,8 @@ final class ThrottleTest extends TestCase
         );
         // htmx 4 puts the body of an error in the page, where it would replace what the visitor wrote.
         $this->assertSame('none', $refused->getHeaderLine('HX-Reswap'));
+        // The feed's tabs would still change the address.
+        $this->assertSame('false', $refused->getHeaderLine('HX-Push-Url'));
     }
 
     public function testTheDashboardListsWhoWasThrottledMostInTheLastDay(): void
@@ -189,7 +195,8 @@ final class ThrottleTest extends TestCase
         $html = (string) $this->actingAs($admin)->get(ADMIN_AREA)->response()->getBody();
         preg_match_all('#<span class="bf-rows-text">([^<]+)</span>.*?>(\d+)</span>\s*</li>#s', $html, $rows);
 
-        $this->assertSame(['203.0.113.7', '2001:db8:1:2::/64', 'Ada Lovelace'], $rows[1]);
+        // A member's ID tells them from a guest, as a username can look like an address.
+        $this->assertSame(['203.0.113.7', '2001:db8:1:2::/64', "Ada Lovelace (user:{$ada->id})"], $rows[1]);
         $this->assertSame(['4', '3'], array_slice($rows[2], 1));
         // The count can lag a fifth behind the 100 refusals.
         $this->assertGreaterThanOrEqual(80, (int) $rows[2][0]);

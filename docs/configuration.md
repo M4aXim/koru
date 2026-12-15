@@ -85,6 +85,7 @@ public routes applies `$throttle`, which has these defaults:
 - `expensive` is the "Older topics" pages (`?before=`), and search once it arrives. `write` is any request that changes
   something, and `read` is the rest. Each has its own budget, which refills steadily over the minute.
 - Guests share a budget per IPv4 address or IPv6 /64 network. A member has one budget, whatever address they use.
+  A banned member counts as a guest.
 - Users with the `koru.bypass-throttle` permission have no limits.
 
 To change the limits, copy the whole array to your `app/Config/Koru.php`, with every tier and class. A limit must be at
@@ -94,8 +95,13 @@ least 1.
     Set `$proxyIPs` in `app/Config/App.php`. Without it, CodeIgniter sees the proxy's address for every visitor, and all
     your guests share one budget.
 
-The budgets live in CodeIgniter's cache. The file cache is fine for a small site; use Redis or Memcached on a busy one,
-or when you have more than one web server. The `dummy` handler turns the limits off.
+The budgets live in CodeIgniter's cache, so the `dummy` handler turns the limits off. The file cache will do for a small
+site. Use Redis or Memcached on a busy one, or when you have more than one web server:
+
+- Requests that arrive at the same moment can get past a limit, as CodeIgniter's throttler doesn't lock the budget. With
+  the file cache, a visitor with many parallel connections can get several times their limit.
+- The file cache keeps a few small files for every visitor, also after they expire. `php spark cache:clear` removes them,
+  with everything else in the cache.
 
 Over the limit, a visitor gets a `429` with a `Retry-After` header and one line of text. If htmx made the request, the
 page stays as it is and shows "Slow down — try again in N s." for a few seconds. `koru.js` does that, in the element with
@@ -105,8 +111,8 @@ the class `koru-toast`, so keep both if your theme replaces Koru's `layout` view
 
 Add the **Throttled visitors** widget to your admin dashboard. It lists the addresses and members who went over the
 limits most in the last 24 hours, and needs the `koru.manage` permission. To keep a flood cheap, refusals are counted in
-the cache and written to `koru_throttled` in batches, so a count can be up to a fifth too low. Rows older than 24 hours
-are deleted the next time someone is throttled.
+the cache and written to `koru_throttled` in batches, so take the counts as estimates. Rows older than 24 hours are
+deleted as other visitors are throttled.
 
 Each refusal is also logged as a `warning`, such as `Koru throttled guest:203.0.113.7 (read)`. In production,
 CodeIgniter only logs errors and worse: raise `$threshold` in `app/Config/Logger.php` to 5 to see these.
