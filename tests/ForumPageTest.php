@@ -108,6 +108,26 @@ final class ForumPageTest extends TestCase
         $this->assertSame([], $served);
     }
 
+    public function testIssue45ForumPageNavigationListsTheCategories(): void
+    {
+        $community = $this->makeForum(['type' => 'category', 'title' => 'Community', 'slug' => 'community']);
+        $archive   = $this->makeForum(['type' => 'category', 'title' => 'Archive', 'slug' => 'archive']);
+        $forum     = $this->makeForum(['title' => 'Plugins', 'slug' => 'plugins', 'parent_id' => $community]);
+        model(ForumModel::class)->delete($archive);
+
+        $html = $this->get("forum/f/{$forum}-plugins")->response()->getBody();
+
+        // The DOM assertions read any `#` in a selector as an ID, so the links come from the markup.
+        preg_match('#<nav class="koru-rail koru-rail--nav".*?</nav>#s', $html, $nav);
+        preg_match_all('#<a href="([^"]+)">([^<]+)</a>#', $nav[0] ?? '', $links);
+
+        $hrefs = array_map(html_entity_decode(...), $links[1]);
+        // The first link is Home.
+        $categories = array_slice(array_combine($hrefs, $links[2]), 1);
+
+        $this->assertSame([site_url('forum') . "#koru-category-{$community}" => 'Community'], $categories);
+    }
+
     /**
      * @return list<string>
      */

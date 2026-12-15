@@ -136,6 +136,18 @@ class ForumModel extends Model
     }
 
     /**
+     * The top-level categories a reader can see, in the index's order, without their forums.
+     *
+     * @return list<Forum>
+     */
+    public function categories(): array
+    {
+        Readable::forums($this->builder(), $this->table)->where('parent_id', null)->where('type', 'category');
+
+        return $this->orderBy('position')->orderBy('title')->orderBy('id')->findAll();
+    }
+
+    /**
      * A forum, as opposed to a category or link, that a reader can see, so its page opens exactly when the index
      * lists it.
      */
