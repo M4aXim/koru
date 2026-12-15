@@ -32,12 +32,18 @@ final class SeederTest extends TestCase
         $this->assertSame(120, $this->db->table('koru_posts')->countAllResults());
 
         // Every topic's posts are numbered 1 to n with no gaps, and its reply count is n - 1.
-        $topics = $this->db->query('SELECT t.id, t.reply_count, COUNT(p.id) AS posts, MIN(p.position) AS first, MAX(p.position) AS last '
-            . 'FROM ' . $this->db->prefixTable('koru_topics') . ' t JOIN ' . $this->db->prefixTable('koru_posts') . ' p ON p.topic_id = t.id GROUP BY t.id, t.reply_count')->getResultArray();
+        $topics = $this->db->table('koru_topics t')
+            ->select('t.id, t.reply_count, COUNT(p.id) AS posts, MIN(p.position) AS first_position, MAX(p.position) AS last_position')
+            ->join('koru_posts p', 'p.topic_id = t.id')
+            ->groupBy(['t.id', 't.reply_count'])
+            ->get()->getResultArray();
         $this->assertNotSame([], $topics);
 
         foreach ($topics as $topic) {
-            $this->assertSame([1, (int) $topic['posts'], (int) $topic['posts'] - 1], [(int) $topic['first'], (int) $topic['last'], (int) $topic['reply_count']]);
+            $this->assertSame(
+                [1, (int) $topic['posts'], (int) $topic['posts'] - 1],
+                [(int) $topic['first_position'], (int) $topic['last_position'], (int) $topic['reply_count']],
+            );
         }
 
         $forumPosts = (int) $this->db->table('koru_forums')->selectSum('post_count')->get()->getRow('post_count');

@@ -13,30 +13,19 @@ declare(strict_types=1);
 
 namespace Koru\Database;
 
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\BaseConnection;
 
 /**
  * Rebuilds the counters and `last_*` pointers on topics, forums and member stats from the posts themselves.
- * Only published posts in published topics count. Each step is one UPDATE with correlated subqueries, which every
- * driver runs, so nothing is loaded into PHP.
+ * Only published posts count; forums and members count them only in published topics. Each step resets the columns, then fills them from one grouped
+ * query through the query builder's update-from-query, so every driver gets its own SQL and nothing is loaded
+ * into PHP.
  */
 class Recounter
 {
-    /**
-     * The placeholders the statements use, and the prefixed table names they stand for.
-     *
-     * @var array<string, string>
-     */
-    private readonly array $tables;
-
     public function __construct(private readonly BaseConnection $db)
     {
-        $this->tables = [
-            '{topics}' => $db->prefixTable('koru_topics'),
-            '{posts}'  => $db->prefixTable('koru_posts'),
-            '{forums}' => $db->prefixTable('koru_forums'),
-            '{stats}'  => $db->prefixTable('koru_user_stats'),
-        ];
     }
 
     public function run(): void
@@ -50,28 +39,40 @@ class Recounter
 
     private function recountTopics(): void
     {
-        $post = static fn (string $column): string => "(SELECT p.{$column} FROM {posts} p WHERE p.topic_id = {topics}.id AND "
-            . self::live('p') . ' ORDER BY p.position DESC LIMIT 1)';
+        $this->db->table('koru_topics')->update(['reply_count' => 0, 'first_post_id' => null, 'last_post_id' => null, 'last_poster_id' => null]);
 
-        $this->update('UPDATE {topics} SET '
-            . 'reply_count = (SELECT COUNT(*) FROM {posts} p WHERE p.topic_id = {topics}.id AND p.position > 1 AND ' . self::live('p') . '), '
-            . 'first_post_id = (SELECT p.id FROM {posts} p WHERE p.topic_id = {topics}.id AND p.position = 1), '
-            . 'last_post_id = ' . $post('id') . ', '
-            . 'last_poster_id = ' . $post('user_id') . ', '
-            . 'last_posted_at = COALESCE(' . $post('created_at') . ', last_posted_at)');
+        $this->fill('koru_topics', 'id', $this->livePosts('p')->select('p.topic_id AS id, COUNT(*) AS reply_count')
+            ->where('p.position >', 1)->groupBy('p.topic_id'));
+
+        $this->fill('koru_topics', 'id', $this->db->table('koru_posts p')->select('p.topic_id AS id, p.id AS first_post_id')
+            ->where('p.position', 1));
+
+        $lastPositions = $this->livePosts('lp')->select('lp.topic_id, MAX(lp.position) AS position')->groupBy('lp.topic_id');
+
+        $this->fill('koru_topics', 'id', $this->db->newQuery()->fromSubquery($lastPositions, 'last')
+            ->join('koru_posts p', 'p.topic_id = last.topic_id AND p.position = last.position')
+            ->select('p.topic_id AS id, p.id AS last_post_id, p.user_id AS last_poster_id, p.created_at AS last_posted_at'));
     }
 
     private function recountForums(): void
     {
-        $latest = static fn (string $column): string => "(SELECT t.{$column} FROM {topics} t WHERE t.forum_id = {forums}.id AND "
-            . self::live('t') . ' ORDER BY t.last_posted_at DESC, t.id DESC LIMIT 1)';
+        $this->db->table('koru_forums')->update(['topic_count' => 0, 'post_count' => 0, 'last_post_id' => null, 'last_posted_at' => null]);
 
-        $this->update('UPDATE {forums} SET '
-            . 'topic_count = (SELECT COUNT(*) FROM {topics} t WHERE t.forum_id = {forums}.id AND ' . self::live('t') . '), '
-            . 'post_count = (SELECT COUNT(*) FROM {posts} p JOIN {topics} t ON t.id = p.topic_id WHERE t.forum_id = {forums}.id AND '
-            . self::live('t') . ' AND ' . self::live('p') . '), '
-            . 'last_post_id = ' . $latest('last_post_id') . ', '
-            . 'last_posted_at = ' . $latest('last_posted_at'));
+        $this->fill('koru_forums', 'id', $this->liveTopics('t')->select('t.forum_id AS id, COUNT(*) AS topic_count')->groupBy('t.forum_id'));
+
+        $this->fill('koru_forums', 'id', $this->liveTopics('t')->select('t.forum_id AS id, COUNT(*) AS post_count')
+            ->join('koru_posts p', 'p.topic_id = t.id')
+            ->where('p.visibility', 'published')->where('p.deleted_at', null)
+            ->groupBy('t.forum_id'));
+
+        // The latest topic in each forum; among topics last posted to at the same moment, the latest post wins.
+        $latest = $this->liveTopics('lt')->select('lt.forum_id, MAX(lt.last_posted_at) AS last_posted_at')->groupBy('lt.forum_id');
+
+        $this->fill('koru_forums', 'id', $this->db->newQuery()->fromSubquery($latest, 'latest')
+            ->join('koru_topics t', 't.forum_id = latest.forum_id AND t.last_posted_at = latest.last_posted_at')
+            ->where('t.visibility', 'published')->where('t.deleted_at', null)
+            ->select('t.forum_id AS id, MAX(t.last_post_id) AS last_post_id, MAX(t.last_posted_at) AS last_posted_at')
+            ->groupBy('t.forum_id'));
     }
 
     /**
@@ -80,31 +81,46 @@ class Recounter
      */
     private function recountMembers(): void
     {
-        $this->update('INSERT INTO {stats} (user_id) SELECT DISTINCT p.user_id FROM {posts} p '
-            . 'WHERE p.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {stats} s WHERE s.user_id = p.user_id)');
+        $existing = $this->db->table('koru_user_stats')->select('user_id');
 
-        $theirPosts = 'FROM {posts} p JOIN {topics} t ON t.id = p.topic_id WHERE p.user_id = {stats}.user_id AND '
-            . self::live('t') . ' AND ' . self::live('p');
+        $this->db->table('koru_user_stats')->setQueryAsData(
+            $this->db->table('koru_posts')->distinct()->select('user_id')->where('user_id IS NOT NULL')->whereNotIn('user_id', $existing),
+        )->insertBatch();
 
-        $this->update('UPDATE {stats} SET '
-            . 'topic_count = (SELECT COUNT(*) FROM {topics} t WHERE t.user_id = {stats}.user_id AND ' . self::live('t') . '), '
-            . "post_count = (SELECT COUNT(*) {$theirPosts}), "
-            . "last_posted_at = (SELECT MAX(p.created_at) {$theirPosts})");
+        $this->db->table('koru_user_stats')->update(['topic_count' => 0, 'post_count' => 0, 'last_posted_at' => null]);
+
+        $this->fill('koru_user_stats', 'user_id', $this->liveTopics('t')->select('t.user_id, COUNT(*) AS topic_count')
+            ->where('t.user_id IS NOT NULL')->groupBy('t.user_id'));
+
+        $this->fill('koru_user_stats', 'user_id', $this->livePosts('p')
+            ->select('p.user_id, COUNT(*) AS post_count, MAX(p.created_at) AS last_posted_at')
+            ->join('koru_topics t', 't.id = p.topic_id')
+            ->where('t.visibility', 'published')->where('t.deleted_at', null)
+            ->where('p.user_id IS NOT NULL')
+            ->groupBy('p.user_id'));
     }
 
     /**
-     * A published, undeleted row of the given table alias.
+     * Published, undeleted posts, as `$alias`.
      */
-    private static function live(string $alias): string
+    private function livePosts(string $alias): BaseBuilder
     {
-        return "{$alias}.visibility = 'published' AND {$alias}.deleted_at IS NULL";
+        return $this->db->table("koru_posts {$alias}")->where("{$alias}.visibility", 'published')->where("{$alias}.deleted_at", null);
     }
 
     /**
-     * Runs a statement written with `{topics}`, `{posts}`, `{forums}` and `{stats}` for the prefixed table names.
+     * Published, undeleted topics, as `$alias`.
      */
-    private function update(string $sql): void
+    private function liveTopics(string $alias): BaseBuilder
     {
-        $this->db->query(strtr($sql, $this->tables));
+        return $this->db->table("koru_topics {$alias}")->where("{$alias}.visibility", 'published')->where("{$alias}.deleted_at", null);
+    }
+
+    /**
+     * Sets the columns `$query` selects on the rows of `$table` whose `$key` matches.
+     */
+    private function fill(string $table, string $key, BaseBuilder $query): void
+    {
+        $this->db->table($table)->setQueryAsData($query)->onConstraint($key)->updateBatch();
     }
 }
