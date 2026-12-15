@@ -74,4 +74,40 @@ class Koru extends BaseConfig
      * The trust level a member needs for the `trusted` budgets. Staff are those with the `koru.moderate` permission.
      */
     public int $trustedLevel = 2;
+
+    /**
+     * What to do with bots, by a part of their user agent in any letter case. The first match counts. `block` refuses
+     * them, and tells them so in robots.txt. `throttle` gives all requests of that bot together the `throttle` budget of
+     * `$botLimits`. `allow` treats them as any guest, like the bots not named here.
+     *
+     * @var array<string, 'allow'|'block'|'throttle'>
+     */
+    public array $bots = [
+        // Search engines, and fetchers that bring a person who asked an assistant.
+        'Googlebot'        => 'allow',
+        'bingbot'          => 'allow',
+        'OAI-SearchBot'    => 'allow',
+        'ChatGPT-User'     => 'allow',
+        'Claude-SearchBot' => 'allow',
+        'Claude-User'      => 'allow',
+        'PerplexityBot'    => 'allow',
+        'Perplexity-User'  => 'allow',
+        // Crawlers that collect text to train AI models or to sell.
+        'GPTBot'              => 'throttle',
+        'ClaudeBot'           => 'throttle',
+        'anthropic-ai'        => 'throttle',
+        'CCBot'               => 'throttle',
+        'Amazonbot'           => 'throttle',
+        'meta-externalagent'  => 'throttle',
+        'meta-webindexer'     => 'throttle',
+        'FacebookBot'         => 'throttle',
+        'cohere-ai'           => 'throttle',
+        'AI2Bot'              => 'throttle',
+        'Diffbot'             => 'throttle',
+        'ImagesiftBot'        => 'throttle',
+        'omgili'              => 'throttle',
+        'Timpibot'            => 'throttle',
+        // Known for ignoring robots.txt.
+        'Bytespider' => 'block',
+    ];
 }

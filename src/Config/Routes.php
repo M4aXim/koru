@@ -31,6 +31,9 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     $routes->get('sitemap-([1-9][0-9]{0,8}).xml', 'CrawlersController::sitemapPage/$1', ['as' => 'koru-sitemap-page']);
 });
 
+// Outside the group: crawlers look for it at the site's root, and one that gets an error may stop crawling or ignore it.
+$routes->get('robots.txt', '\Koru\Controllers\CrawlersController::robots');
+
 resource_routes($routes, ForumResource::class);
 resource_routes($routes, TagResource::class);
 

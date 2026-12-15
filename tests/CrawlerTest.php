@@ -70,6 +70,33 @@ final class CrawlerTest extends TestCase
         $this->get('forum/sitemap-1.xml');
     }
 
+    public function testRobotsTxtClosesTheCrawlerTrapsAndLinksTheSitemap(): void
+    {
+        config('Koru')->bots = ['GoodBot' => 'allow', 'SlowBot' => 'throttle', 'BadBot' => 'block', 'WorseBot' => 'block'];
+
+        $response = $this->get('robots.txt')->response();
+
+        $this->assertStringStartsWith('text/plain', $response->getHeaderLine('Content-Type'));
+        $this->assertSame(
+            <<<'TXT'
+                User-agent: BadBot
+                User-agent: WorseBot
+                Disallow: /index.php/forum
+
+                User-agent: *
+                Disallow: /index.php/forum/search
+                Disallow: /index.php/forum/p/
+                Disallow: /index.php/forum*?*before=
+                Disallow: /index.php/forum*?*sort=
+                Disallow: /index.php/forum*?*tab=
+
+                Sitemap: http://example.com/index.php/forum/sitemap.xml
+
+                TXT,
+            $response->getBody(),
+        );
+    }
+
     /**
      * The addresses a sitemap lists, with when each last changed.
      *
