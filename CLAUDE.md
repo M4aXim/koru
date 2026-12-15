@@ -28,6 +28,10 @@ docker compose run --rm --entrypoint vendor/bin/php-cs-fixer app fix
   `src/Config/Routes.php`.
 - **Permissions** are declared in the Registrar's `AuthGroups()`, with default grants under `moduleGrants`. Grants
   are applied by `php spark bonfire:permissions`, not on each request.
+- **Policies** in `src/Policies/` decide what a user, or a guest (null), may do with a forum or topic. Ask
+  `service('koruPolicy')->can('forums.start', $forum)`, in views too. `ForumAccess` resolves and caches the group access
+  behind them: call its `save()` to change it, and never write to `koru_forum_access` directly. Load forums and topics for
+  a reader only through the models' reader methods (`tree()`, `findReadable()`, `findForReading()`…), which apply it.
 - **Public pages** extend `Koru\Controllers\BaseController`, which renders inside the site theme set by
   `Config\Koru::$theme`. Call `$this->view('name')`: it uses the theme's `koru/name.php` if there is one, otherwise
   `src/Views/name.php`. Pages extend `$shell` (Koru's `layout` view, overridable the same way) and fill its `koru`

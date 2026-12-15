@@ -17,6 +17,9 @@ use Bonfire\Users\Models\UserModel;
 use Bonfire\Users\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\TestResponse;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Koru\Models\ForumModel;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -51,6 +54,36 @@ final class AdminForumTest extends TestCase
 
         $this->actingAs($admin)->get(ADMIN_AREA)->assertDontSee(site_url(ADMIN_AREA . '/forums'));
         $this->actingAs($admin)->get(ADMIN_AREA . '/forums')->assertRedirectTo(site_url(ADMIN_AREA));
+    }
+
+    public function testManagersRestrictAForumToGroupsOnItsAccessTab(): void
+    {
+        $forum = $this->createForum(['type' => 'forum', 'title' => 'Testing']);
+        $tab   = ADMIN_AREA . "/forums/{$forum['id']}/access";
+
+        $this->actingAs($this->manager)->get(ADMIN_AREA . "/forums/{$forum['id']}")->assertSee(site_url($tab));
+        $this->assertSame([], $this->checkedBoxes($tab));
+
+        $this->post($tab, ['restricted' => '1', 'groups' => ['beta' => ['view', 'reply'], 'made-up' => ['view'], '*' => 'view']])
+            ->assertRedirectTo(site_url($tab));
+        $this->assertSame(['restricted', 'groups[beta][] view', 'groups[beta][] reply'], $this->checkedBoxes($tab));
+
+        // Restricted to nobody is not the same as unrestricted.
+        $this->post($tab, ['restricted' => '1']);
+        $this->assertSame(['restricted'], $this->checkedBoxes($tab));
+
+        // A group that no longer exists keeps its row, so that saving the tab can't widen access by dropping it.
+        service('forumAccess')->save((int) $forum['id'], ['retired' => ['view']]);
+        $this->assertSame(['restricted', 'groups[retired][] view'], $this->checkedBoxes($tab));
+
+        $stranger = fake(UserModel::class);
+        $stranger->addGroup('admin');
+        $this->actingAs($stranger)->post($tab, ['restricted' => '0'])->assertRedirectTo(site_url(ADMIN_AREA));
+        $this->actingAs($this->manager);
+        $this->assertSame(['restricted', 'groups[retired][] view'], $this->checkedBoxes($tab));
+
+        $this->post($tab, ['restricted' => '0', 'groups' => ['beta' => ['view']]]);
+        $this->assertSame([], $this->checkedBoxes($tab));
     }
 
     public function testIssue42SavesAForumWithPositionLeftEmptyAtPositionZero(): void
@@ -214,6 +247,30 @@ final class AdminForumTest extends TestCase
 
         $this->saveForum($garret, ['type' => 'link', 'link_url' => 'https://example.org'])->assertSee(lang('Koru.linkHasChildren'));
         $this->seeInDatabase('koru_forums', ['id' => $garret['id'], 'type' => 'category']);
+    }
+
+    /**
+     * The name of each checked box on the page, with its value for a group's abilities.
+     *
+     * @return list<string>
+     */
+    private function checkedBoxes(string $path): array
+    {
+        $result = $this->get($path);
+        $result->assertOK();
+
+        $document = new DOMDocument();
+        @$document->loadHTML((string) $result->response()->getBody());
+        $boxes = [];
+
+        foreach ((new DOMXPath($document))->query('//main//input[@type="checkbox"][@checked]') as $box) {
+            if ($box instanceof DOMElement) {
+                $name    = $box->getAttribute('name');
+                $boxes[] = $name === 'restricted' ? $name : $name . ' ' . $box->getAttribute('value');
+            }
+        }
+
+        return $boxes;
     }
 
     /**

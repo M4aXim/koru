@@ -40,6 +40,9 @@ abstract class TestCase extends CIUnitTestCase
 
         // The session is reset for each test, but Shield's shared auth service keeps the user signed in by actingAs().
         Services::resetSingle('auth');
+        // Holds the access it last read, for a database that each test starts over.
+        Services::resetSingle('forumAccess');
+        Services::resetSingle('koruPolicy');
 
         helper(['bonfire', 'auth', 'setting']);
     }

@@ -50,7 +50,7 @@ class CreateForumTables extends Migration
         $this->forge->addKey('path');
         $this->forge->createTable('koru_forums');
 
-        // No row for a forum and group means the forum inherits from its parent, then the defaults.
+        // A forum with no rows inherits from its parent, then the defaults. With any, a group without one has no access.
         $this->forge->addField([
             'forum_id'  => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
             'group'     => ['type' => 'varchar', 'constraint' => 255],

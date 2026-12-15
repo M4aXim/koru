@@ -21,6 +21,7 @@ use CodeIgniter\Entity\Entity;
  * @property bool     $is_pinned
  * @property int|null $last_position the last post's position, when loaded by TopicModel::findForReading()
  * @property string   $slug
+ * @property string   $status        `open` or `locked`
  */
 class Topic extends Entity
 {

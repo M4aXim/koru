@@ -62,4 +62,6 @@ observable proof.
 - [Read a topic](./topic-read.md) covers topic pages, breadcrumbs, post pages and post permalinks.
 - [Manage forums in the admin](./admin-forums.md) covers the Bonfire admin's Forums list, create, edit and
   validation.
+- [Restrict a forum to groups](./forum-access.md) covers the admin's Access tab, and what people outside and inside the
+  groups see.
 - [Rebuild counters](./recount.md) covers the `koru:recount` command.

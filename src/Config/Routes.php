@@ -25,3 +25,8 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
 });
 
 resource_routes($routes, ForumResource::class);
+
+$routes->group(ADMIN_AREA, ['namespace' => 'Koru\Controllers\Admin'], static function (RouteCollection $routes): void {
+    $routes->get('forums/(:num)/access', 'ForumAccessController::edit/$1', ['as' => 'forums-access']);
+    $routes->post('forums/(:num)/access', 'ForumAccessController::save/$1');
+});

@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace Koru;
 
+use Bonfire\Config\Services;
 use Bonfire\Core\BaseModule;
+use Bonfire\Resources\ResourceTab;
 use Koru\Resources\ForumResource;
 
 class Module extends BaseModule
@@ -21,5 +23,11 @@ class Module extends BaseModule
     public function initAdmin(): void
     {
         service('resources')->register(ForumResource::class, icon: 'fas fa-comments');
+
+        Services::resourceTabs()->addTabFor('forums', new ResourceTab([
+            'title'      => lang('Koru.access'),
+            'url'        => 'forums/(id)/access',
+            'permission' => 'koru.forums.edit',
+        ]));
     }
 }
