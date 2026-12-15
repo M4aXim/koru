@@ -18,6 +18,7 @@ use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
+use Koru\ThrottleLog;
 
 /**
  * Limits how many requests a minute a visitor makes, by `Config\Koru::$throttle`. Over the limit they get a 429 that
@@ -50,6 +51,8 @@ class TieredThrottle implements FilterInterface
         if ($throttler->check('koru_' . md5("{$bucket} {$class}"), $limit, MINUTE)) {
             return null;
         }
+
+        (new ThrottleLog(db_connect(), service('cache')))->record($bucket, $class);
 
         $wait     = $throttler->getTokenTime();
         $response = service('response')

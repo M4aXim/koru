@@ -50,7 +50,7 @@ final class ThrottleTest extends TestCase
     protected function tearDown(): void
     {
         Time::setTestNow();
-        service('superglobals')->unsetServer('REMOTE_ADDR');
+        service('request')->setGlobal('server', array_diff_key($_SERVER, ['REMOTE_ADDR' => '']));
 
         parent::tearDown();
     }
@@ -155,6 +155,46 @@ final class ThrottleTest extends TestCase
         $this->assertSame('none', $refused->getHeaderLine('HX-Reswap'));
     }
 
+    public function testTheDashboardListsWhoWasThrottledMostInTheLastDay(): void
+    {
+        $ada   = fake(UserModel::class, ['username' => 'ada']);
+        $admin = fake(UserModel::class);
+        $admin->addGroup('admin');
+        $admin->addPermission('admin.access', 'koru.manage');
+        setting()->set('Dashboard.layout', [
+            'version'  => 1,
+            'sections' => [['title' => '', 'widgets' => [['id' => 'koru:throttled']]]],
+        ], "user:{$admin->id}");
+
+        Time::setTestNow('2026-12-15 11:59:00');
+        $this->from('198.51.100.1')->allowed();
+
+        Time::setTestNow('2026-12-16 12:00:00');
+        $this->from('2001:db8:1:2::1')->allowed();
+        $this->assertLogged('warning', 'Koru throttled guest:2001:db8:1:2::/64 (read)');
+        $this->actingAs($ada)->allowed();
+        $this->assertLogged('warning', "Koru throttled user:{$ada->id} (read)");
+        $written = $this->db->table('koru_throttled')->countAllResults();
+
+        // A flood adds few rows.
+        auth()->logout();
+        $this->from('203.0.113.7');
+
+        for ($i = 0; $i < 102; $i++) {
+            $this->get('forum');
+        }
+        $this->assertLessThan(25, $this->db->table('koru_throttled')->countAllResults() - $written);
+
+        $html = (string) $this->actingAs($admin)->get(ADMIN_AREA)->response()->getBody();
+        preg_match_all('#<span class="bf-rows-text">([^<]+)</span>.*?>(\d+)</span>\s*</li>#s', $html, $rows);
+
+        $this->assertSame(['203.0.113.7', '2001:db8:1:2::/64', 'ada'], $rows[1]);
+        $this->assertSame(['4', '3'], array_slice($rows[2], 1));
+        // The count can lag a fifth behind the 100 refusals.
+        $this->assertGreaterThanOrEqual(80, (int) $rows[2][0]);
+        $this->assertLessThanOrEqual(100, (int) $rows[2][0]);
+    }
+
     /**
      * How many of six page views in a row get through.
      */
@@ -167,7 +207,7 @@ final class ThrottleTest extends TestCase
 
     private function from(string $address): self
     {
-        service('superglobals')->setServer('REMOTE_ADDR', $address);
+        service('request')->setGlobal('server', ['REMOTE_ADDR' => $address] + $_SERVER);
 
         return $this;
     }

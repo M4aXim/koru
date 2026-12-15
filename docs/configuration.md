@@ -23,6 +23,8 @@ class Koru extends \Koru\Config\Koru
 | `$topicsPerPage` | `25` | How many topics a page of the feed, a forum or a tag lists. |
 | `$postsPerPage` | `20` | How many posts a topic page shows. Changing it moves posts to other pages, so old links to page 3 land somewhere else. Post permalinks (`/forum/p/{id}`) still find the right page. |
 | `$maxTopicListPage` | `10` | How deep `?page=N` goes in a forum's topic list. Past it, an "Older topics" link pages on with a `?before=` cursor, which costs the same however deep it goes. A higher page number gets a 404. |
+| `$throttle` | see [Request limits](#request-limits) | How many requests a minute guests, members, trusted members and staff get. |
+| `$trustedLevel` | `2` | The trust level a member needs for the `trusted` limits. Nothing raises trust levels yet. |
 
 ## Restricting forums to groups
 
@@ -67,6 +69,47 @@ To check your site, ask for a page without cookies. There should be no `Set-Cook
 ```console
 curl -s -D - -o /dev/null https://example.com/forum
 ```
+
+## Request limits
+
+Every request to the public forum counts towards a limit per minute. The `Koru\Filters\TieredThrottle` filter on Koru's
+public routes applies `$throttle`, which has these defaults:
+
+| Tier | Who | `read` | `expensive` | `write` |
+|---|---|--:|--:|--:|
+| `guest` | Visitors who aren't signed in | 120 | 20 | 10 |
+| `member` | Signed-in members | 240 | 40 | 20 |
+| `trusted` | Members whose trust level is `$trustedLevel` or higher | 360 | 60 | 40 |
+| `staff` | Anyone with `koru.moderate` | 600 | 120 | 120 |
+
+- `expensive` is the "Older topics" pages (`?before=`), and search once it arrives. `write` is any request that changes
+  something, and `read` is the rest. Each has its own budget, which refills steadily over the minute.
+- Guests share a budget per IPv4 address or IPv6 /64 network. A member has one budget, whatever address they use.
+- Users with the `koru.bypass-throttle` permission have no limits.
+
+To change the limits, copy the whole array to your `app/Config/Koru.php`, with every tier and class. A limit must be at
+least 1.
+
+!!! warning "Behind a proxy, load balancer or CDN"
+    Set `$proxyIPs` in `app/Config/App.php`. Without it, CodeIgniter sees the proxy's address for every visitor, and all
+    your guests share one budget.
+
+The budgets live in CodeIgniter's cache. The file cache is fine for a small site; use Redis or Memcached on a busy one,
+or when you have more than one web server. The `dummy` handler turns the limits off.
+
+Over the limit, a visitor gets a `429` with a `Retry-After` header and one line of text. If htmx made the request, the
+page stays as it is and shows "Slow down — try again in N s." for a few seconds. `koru.js` does that, in the element with
+the class `koru-toast`, so keep both if your theme replaces Koru's `layout` view.
+
+### See who is throttled
+
+Add the **Throttled visitors** widget to your admin dashboard. It lists the addresses and members who went over the
+limits most in the last 24 hours, and needs the `koru.manage` permission. To keep a flood cheap, refusals are counted in
+the cache and written to `koru_throttled` in batches, so a count can be up to a fifth too low. Rows older than 24 hours
+are deleted the next time someone is throttled.
+
+Each refusal is also logged as a `warning`, such as `Koru throttled guest:203.0.113.7 (read)`. In production,
+CodeIgniter only logs errors and worse: raise `$threshold` in `app/Config/Logger.php` to 5 to see these.
 
 ## Counters and test data
 

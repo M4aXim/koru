@@ -89,6 +89,11 @@ return [
     'reply'              => 'Reply',
     'throttled'          => 'Too many requests. Slow down and try again in a moment.',
     'slowDown'           => 'Slow down — try again in {0} s.',
+    'throttledVisitors'  => 'Throttled visitors',
+    'throttledCard'      => 'The guests and members who went over the forum’s request limits most in the last 24 hours.',
+    'throttledCount'     => 'Visitors to show',
+    'noneThrottled'      => 'Nobody went over the limits in the last 24 hours.',
+    'routeClass'         => ['read' => 'Pages', 'expensive' => 'Search and deep pages', 'write' => 'Changes'],
     'countersRebuilt'    => 'Counters rebuilt.',
     'seederNeedsFaker'   => 'The Koru seeder needs fakerphp/faker: composer require --dev fakerphp/faker',
 ];
