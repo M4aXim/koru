@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Koru\Models;
 
 use CodeIgniter\Model;
-use CodeIgniter\Validation\FormatRules;
 use Koru\Entities\Forum;
 use LogicException;
 
@@ -77,17 +76,19 @@ class ForumModel extends Model
             return true;
         }
 
-        $valid = parent::validate($row);
-
         // The parent's check returns early when no rule applies, without clearing an earlier save's errors.
         $this->ensureValidation();
+        $this->validation->reset();
 
-        if ($valid) {
-            $this->validation->reset();
+        $valid = parent::validate($row);
+        $row   = (array) $row;
+
+        if ($this->updating !== []) {
+            $ids = $this->updating;
+        } else {
+            // A new forum has no ID.
+            $ids = [isset($row[$this->primaryKey]) ? (int) $row[$this->primaryKey] : null];
         }
-
-        $row = (array) $row;
-        $ids = $this->updating !== [] ? $this->updating : (isset($row[$this->primaryKey]) ? [(int) $row[$this->primaryKey]] : [null]);
 
         $errors = [];
 
@@ -96,10 +97,7 @@ class ForumModel extends Model
         }
 
         foreach ($errors as $field => $error) {
-            // A field's own rule, such as the address's format, speaks first.
-            if (! $this->validation->hasError($field)) {
-                $this->validation->setError($field, $error);
-            }
+            $this->validation->setError($field, $error);
         }
 
         return $valid && $errors === [];
@@ -250,14 +248,14 @@ class ForumModel extends Model
             return null;
         }
 
-        $stored = $id === null ? null : $this->db->table($this->table)->select('type, link_url')->where('id', $id)->get()->getRowArray();
-        $forum  = $row + ($stored ?? []);
+        $forum = $row;
 
-        if (($forum['type'] ?? null) !== 'link' || (new FormatRules())->valid_url_strict((string) ($forum['link_url'] ?? ''), 'http,https')) {
-            return null;
+        if ($id !== null && (! array_key_exists('type', $row) || ! array_key_exists('link_url', $row))) {
+            $forum += $this->db->table($this->table)->select('type, link_url')->where('id', $id)->get()->getRowArray() ?? [];
         }
 
-        return (string) lang('Koru.linkUrlRequired');
+        // The model's rule on `link_url` checks the address's format; this one that a link has one.
+        return ($forum['type'] ?? null) === 'link' && (string) ($forum['link_url'] ?? '') === '' ? (string) lang('Koru.linkUrlRequired') : null;
     }
 
     /**
