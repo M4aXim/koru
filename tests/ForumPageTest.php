@@ -88,14 +88,18 @@ final class ForumPageTest extends TestCase
         $topic    = $this->makeTopic($forum);
         model(ForumModel::class)->delete($category);
 
+        $served = [];
+
         foreach (["forum/f/{$forum}-internal", "forum/t/{$topic}-a-topic"] as $path) {
             try {
                 $this->get($path);
-                $this->fail("{$path} was served");
+                $served[] = $path;
             } catch (PageNotFoundException) {
-                $this->addToAssertionCount(1);
+                // Not found, as it should be.
             }
         }
+
+        $this->assertSame([], $served);
     }
 
     /**

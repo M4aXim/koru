@@ -27,7 +27,7 @@ class Recount extends BaseCommand
     {
         (new Recounter(db_connect()))->run();
 
-        CLI::write('Counters rebuilt.', 'green');
+        CLI::write((string) lang('Koru.countersRebuilt'), 'green');
 
         return EXIT_SUCCESS;
     }

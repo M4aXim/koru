@@ -39,7 +39,7 @@ class KoruSeeder extends Seeder
     public function run(): void
     {
         if (! class_exists(Factory::class)) {
-            throw new RuntimeException('The Koru seeder needs fakerphp/faker: composer require --dev fakerphp/faker');
+            throw new RuntimeException((string) lang('Koru.seederNeedsFaker'));
         }
 
         $this->faker = Factory::create();
@@ -105,7 +105,8 @@ class KoruSeeder extends Seeder
     {
         $author = $this->faker->randomElement($members);
         $title  = rtrim($this->faker->sentence(6), '.');
-        $time   = time() - $this->faker->numberBetween(0, 365 * 86400);
+        // Far enough back that the last post, up to two days after the one before, is still in the past.
+        $time = time() - $count * 2 * 86400 - $this->faker->numberBetween(0, 365 * 86400);
 
         $this->db->table('koru_topics')->insert([
             'forum_id'       => $forumId,

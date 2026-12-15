@@ -56,4 +56,6 @@ return [
     'pages'              => 'Pages',
     'olderTopics'        => 'Older topics',
     'breadcrumbs'        => 'Breadcrumbs',
+    'countersRebuilt'    => 'Counters rebuilt.',
+    'seederNeedsFaker'   => 'The Koru seeder needs fakerphp/faker: composer require --dev fakerphp/faker',
 ];

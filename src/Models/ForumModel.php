@@ -104,7 +104,7 @@ class ForumModel extends Model
     {
         if (isset($event['data']['slug'])) {
             helper('url');
-            $slug                = url_title((string) $event['data']['slug'], '-', true);
+            $slug                  = url_title((string) $event['data']['slug'], '-', true);
             $event['data']['slug'] = $slug === '' ? 'forum' : $slug;
         }
 
