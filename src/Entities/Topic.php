@@ -24,6 +24,11 @@ use CodeIgniter\Entity\Entity;
  */
 class Topic extends Entity
 {
+    /**
+     * The topic's forum, when loaded by TopicModel::findForReading().
+     */
+    public ?Forum $forum = null;
+
     protected $casts = [
         'id'            => 'int',
         'forum_id'      => 'int',

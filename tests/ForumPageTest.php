@@ -81,16 +81,18 @@ final class ForumPageTest extends TestCase
         $this->assertSame(site_url("forum/f/{$forum}-plugins") . '?page=2', $result->getRedirectUrl());
     }
 
-    public function testForumAndTopicsUnderADeletedCategoryAreNotFound(): void
+    public function testForumTopicsAndPostsUnderADeletedCategoryAreNotFound(): void
     {
         $category = $this->makeForum(['type' => 'category', 'title' => 'Staff', 'slug' => 'staff']);
         $forum    = $this->makeForum(['title' => 'Internal', 'slug' => 'internal', 'parent_id' => $category]);
         $topic    = $this->makeTopic($forum);
+        $post     = $this->makePost($topic, $forum, ['position' => 2]);
         model(ForumModel::class)->delete($category);
 
         $served = [];
 
-        foreach (["forum/f/{$forum}-internal", "forum/t/{$topic}-a-topic"] as $path) {
+        // A permalink that redirected would leak the topic's slug before its page said not found.
+        foreach (["forum/f/{$forum}-internal", "forum/t/{$topic}-a-topic", "forum/p/{$post}"] as $path) {
             try {
                 $this->get($path);
                 $served[] = $path;
