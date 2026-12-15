@@ -44,17 +44,17 @@ class ForumResource extends Resource
     public function fields(): array
     {
         return [
-            Select::make('type')->label(lang('Koru.type'))->validate('required|koru_forum_type[{id}]')->options([
+            Select::make('type')->label(lang('Koru.type'))->options([
                 'category' => lang('Koru.typeCategory'),
                 'forum'    => lang('Koru.typeForum'),
                 'link'     => lang('Koru.typeLink'),
             ]),
-            Text::make('title')->label(lang('Koru.title'))->validate('required|max_length[255]'),
-            Text::make('slug')->label(lang('Koru.slug'))->validate('max_length[255]')->instructions(lang('Koru.slugHint')),
+            Text::make('title')->label(lang('Koru.title')),
+            Text::make('slug')->label(lang('Koru.slug'))->instructions(lang('Koru.slugHint')),
             BelongsTo::make('parent_id')->label(lang('Koru.parent'))->model(ForumModel::class)->title('title')
-                ->validate('koru_forum_parent[{id}]')->instructions(lang('Koru.parentHint')),
+                ->instructions(lang('Koru.parentHint')),
             Integer::make('position')->label(lang('Koru.position'))->instructions(lang('Koru.positionHint')),
-            Text::make('link_url')->label(lang('Koru.linkUrl'))->validate('max_length[255]|koru_link_url[fields.type]')->instructions(lang('Koru.linkUrlHint')),
+            Text::make('link_url')->label(lang('Koru.linkUrl'))->instructions(lang('Koru.linkUrlHint')),
             Toggle::make('is_open')->label(lang('Koru.isOpen')),
             Textarea::make('description')->label(lang('Koru.description')),
         ];

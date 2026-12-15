@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace Koru\Config;
 
-use Koru\Validation\ForumRules;
-
 class Registrar
 {
     /**
@@ -31,11 +29,6 @@ class Registrar
     public static function Assets(): array
     {
         return ['folders' => ['koru' => realpath(__DIR__ . '/../../resources')]];
-    }
-
-    public static function Validation(): array
-    {
-        return ['ruleSets' => [ForumRules::class]];
     }
 
     /**
