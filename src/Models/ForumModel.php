@@ -68,6 +68,8 @@ class ForumModel extends Model
      * one of its fields; the forum's other values are read from its stored row.
      *
      * The forum is the one update() saves or, as Bonfire's form validates, the one whose ID the row holds.
+     *
+     * @param mixed $row
      */
     public function validate($row): bool
     {

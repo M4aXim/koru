@@ -118,7 +118,7 @@ final class AdminForumTest extends TestCase
     /**
      * @param array<string, int|string> $data a `parent_id` names a forum of the fixture, or is an ID
      */
-    #[DataProvider('brokenRules')]
+    #[DataProvider('provideIssue42TheModelRefusesABrokenRuleWithAnError')]
     public function testIssue42TheModelRefusesABrokenRuleWithAnError(?string $target, array $data, string $field, string $error): void
     {
         $forums = model(ForumModel::class);
@@ -145,15 +145,22 @@ final class AdminForumTest extends TestCase
     /**
      * @return iterable<string, array{string|null, array<string, int|string>, string, string}>
      */
-    public static function brokenRules(): iterable
+    public static function provideIssue42TheModelRefusesABrokenRuleWithAnError(): iterable
     {
         yield 'a new link without an address' => [null, ['type' => 'link', 'title' => 'Wiki'], 'link_url', 'linkUrlRequired'];
+
         yield 'a forum turned into a link without an address' => ['plugins', ['type' => 'link'], 'link_url', 'linkUrlRequired'];
+
         yield 'a link whose address is cleared' => ['docs', ['link_url' => ''], 'link_url', 'linkUrlRequired'];
+
         yield 'a parent that is a link' => [null, ['type' => 'forum', 'title' => 'Wiki', 'parent_id' => 'docs'], 'parent_id', 'parentInvalid'];
+
         yield 'a parent that does not exist' => [null, ['type' => 'forum', 'title' => 'Wiki', 'parent_id' => 999], 'parent_id', 'parentInvalid'];
+
         yield 'a forum under itself' => ['garret', ['parent_id' => 'garret'], 'parent_id', 'parentIsDescendant'];
+
         yield 'a forum under one inside it' => ['garret', ['parent_id' => 'plugins'], 'parent_id', 'parentIsDescendant'];
+
         yield 'a link with forums under it' => ['garret', ['type' => 'link', 'link_url' => 'https://example.org'], 'type', 'linkHasChildren'];
     }
 
