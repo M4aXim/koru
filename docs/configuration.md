@@ -24,6 +24,21 @@ class Koru extends \Koru\Config\Koru
 | `$postsPerPage` | `20` | How many posts a topic page shows. Changing it moves posts to other pages, so old links to page 3 land somewhere else. Post permalinks (`/forum/p/{id}`) still find the right page. |
 | `$maxTopicListPage` | `10` | How deep `?page=N` goes in a forum's topic list. Past it, an "Older topics" link pages on with a `?before=` cursor, which costs the same however deep it goes. A higher page number gets a 404. |
 
+## Restricting forums to groups
+
+Forums are open by default: guests read, and members start topics and reply. To restrict one, edit it at **Forums** in
+the admin, open its **Access** tab, turn on **Restrict this forum to groups** and tick what each group may do.
+
+- Only the ticked groups get in. A group with nothing ticked, or one you add to the site later, has no access.
+- **Everyone, guests included** covers all visitors. For an announcements forum, tick only View for everyone and all
+  three for your staff's group. Guests never start topics or reply, whatever is ticked.
+- The forums under it inherit the restriction until they get one of their own, which replaces it. Viewing a forum also
+  takes View on every forum above it.
+- No group is exempt, not even superadmins. Tick their group if they should see the forum on the public site. They can
+  always change the forum in the admin.
+- A change through the admin applies at once. After editing `koru_forum_access` by hand, it can take five minutes, or run
+  `php spark cache:clear`.
+
 ## Counters and test data
 
 Forums, topics and members keep counts, such as a topic's replies and a forum's latest post, so pages never count rows.

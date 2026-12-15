@@ -15,4 +15,9 @@
   redirects to the right address. Forums on the category index link to their pages.
 - New tables for topics, posts and member stats, `php spark koru:recount` to rebuild every counter, and a seeder with
   about 50,000 fake posts.
+- A forum can be restricted to groups for viewing, starting topics and replying, on the **Access** tab of its edit page
+  in the admin. To everyone else a forum they can't view, its topics and the forums under it don't exist. See
+  [Restricting forums to groups](configuration.md#restricting-forums-to-groups).
+- Forum and topic pages show **New topic** and **Reply** buttons to members who may use them. They are disabled until
+  posting arrives.
 - Requires PHP 8.4+.

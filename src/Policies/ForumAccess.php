@@ -68,6 +68,22 @@ class ForumAccess
     }
 
     /**
+     * The forum's own restriction, as save() takes it, or null when it has none and inherits.
+     *
+     * @return array<string, list<string>>|null abilities by group name
+     */
+    public function groupsOf(int $forumId): ?array
+    {
+        $groups = [];
+
+        foreach ($this->db->table('koru_forum_access')->where('forum_id', $forumId)->get()->getResultArray() as $row) {
+            $groups[$row['group']] = self::abilitiesIn($row);
+        }
+
+        return $groups === [] ? null : $groups;
+    }
+
+    /**
      * Restricts a forum to the groups named, each with what it may do, or with null removes its own restriction so
      * that it inherits again.
      *
@@ -107,6 +123,18 @@ class ForumAccess
     {
         $this->lines = null;
         $this->cache->delete(self::VERSION_KEY);
+    }
+
+    /**
+     * What a row of `koru_forum_access` grants its group.
+     *
+     * @param array<string, int|string> $row
+     *
+     * @return list<string>
+     */
+    private static function abilitiesIn(array $row): array
+    {
+        return array_values(array_filter(self::ABILITIES, static fn (string $ability): bool => (int) $row["can_{$ability}"] === 1));
     }
 
     /**
@@ -159,10 +187,8 @@ class ForumAccess
         foreach ($this->db->table('koru_forum_access')->get()->getResultArray() as $row) {
             $own[$row['forum_id']] ??= ['view' => [], 'start' => [], 'reply' => []];
 
-            foreach (self::ABILITIES as $ability) {
-                if ((int) $row["can_{$ability}"] === 1) {
-                    $own[$row['forum_id']][$ability][] = (string) $row['group'];
-                }
+            foreach (self::abilitiesIn($row) as $ability) {
+                $own[$row['forum_id']][$ability][] = (string) $row['group'];
             }
         }
 
