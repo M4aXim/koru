@@ -53,10 +53,14 @@ class Forum extends Entity
     }
 
     /**
-     * Where the forum goes: its page, or a link forum's address. Page 1 has no page number.
+     * Where the forum goes: its page, or a link forum's address. A category has no page. Page 1 has no page number.
      */
-    public function link(int $page = 1): string
+    public function link(int $page = 1): ?string
     {
+        if ($this->isCategory()) {
+            return null;
+        }
+
         if ($this->isLink()) {
             return (string) $this->link_url;
         }
