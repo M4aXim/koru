@@ -25,6 +25,8 @@ parameters:
 		additionalConfigNamespaces:
 			- Koru\Config
 			- Bonfire\Config
+		additionalModelNamespaces:
+			- Koru\Models
 		additionalServices:
 			- Koru\Config\Services
 			- Bonfire\Config\Services

@@ -53,7 +53,7 @@ php spark koru:install
 
 `bonfire:permissions` gives Bonfire's admin groups Koru's moderation and management permissions.
 
-`koru:install` copies Koru's CSS and JavaScript into your public folder. Then sign in to the Bonfire admin, open **Forum** to create your first categories and forums, and visit `/forum`.
+`koru:install` copies Koru's CSS and JavaScript into your public folder. Then sign in to the Bonfire admin, open **Forums** to create your first categories and forums, and visit `/forum`.
 
 ## Development
 

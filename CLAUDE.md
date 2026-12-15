@@ -30,7 +30,8 @@ docker compose run --rm --entrypoint vendor/bin/php-cs-fixer app fix
   are applied by `php spark bonfire:permissions`, not on each request.
 - **Public pages** extend `Koru\Controllers\BaseController`, which renders inside the site theme set by
   `Config\Koru::$theme`. Call `$this->view('name')`: it uses the theme's `koru/name.php` if there is one, otherwise
-  `src/Views/name.php`, and passes `$layout` and `$section` for the view to extend.
+  `src/Views/name.php`. Pages extend `$shell` (Koru's `layout` view, overridable the same way) and fill its `koru`
+  section; the shell extends the site theme's `$layout` and fills `$section`.
 - **Admin pages** extend `Bonfire\Core\AdminController` and use the admin theme's `<x-…>` components. Check the
   Koru permission at the top of each action, the way Bonfire's own controllers do.
 - **Strings** go in `src/Language/en/Koru.php`.

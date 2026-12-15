@@ -15,8 +15,21 @@ namespace Koru\Controllers;
 
 class HomeController extends BaseController
 {
+    /**
+     * The feed of recent discussions, or the category index, as `Config\Koru::$home` says.
+     */
     public function index(): string
     {
-        return $this->view('home');
+        if ($this->config->home !== 'index') {
+            return $this->view('home');
+        }
+
+        $tree = model('ForumModel')->tree();
+
+        return $this->view('index', [
+            'categories' => array_values(array_filter($tree, static fn ($forum): bool => $forum->isCategory())),
+            // Forums at the top level, outside any category.
+            'loose' => array_values(array_filter($tree, static fn ($forum): bool => ! $forum->isCategory())),
+        ]);
     }
 }

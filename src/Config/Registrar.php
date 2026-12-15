@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Koru\Config;
 
+use Koru\Validation\ForumRules;
+
 class Registrar
 {
     /**
@@ -21,6 +23,19 @@ class Registrar
     public static function Bonfire(): array
     {
         return ['packageModules' => ['Koru' => realpath(__DIR__ . '/..')]];
+    }
+
+    /**
+     * Serves Koru's stylesheet from the package, as `asset_link('koru/css/koru.css', 'css')`.
+     */
+    public static function Assets(): array
+    {
+        return ['folders' => ['koru' => realpath(__DIR__ . '/../../resources')]];
+    }
+
+    public static function Validation(): array
+    {
+        return ['ruleSets' => [ForumRules::class]];
     }
 
     /**
@@ -34,11 +49,14 @@ class Registrar
                 'koru.moderate'        => 'Can moderate forum topics and posts',
                 'koru.manage'          => 'Can manage forums, tags and forum settings',
                 'koru.bypass-throttle' => 'Is never rate-limited by the forum',
+                'koru.forums.list'     => 'Can see the forum tree in the admin',
+                'koru.forums.create'   => 'Can add forums, categories and link forums',
+                'koru.forums.edit'     => 'Can edit, reorder and nest forums',
             ],
             'moduleGrants' => [
                 'koru' => [
                     'superadmin' => ['koru.*'],
-                    'admin'      => ['koru.moderate', 'koru.manage'],
+                    'admin'      => ['koru.moderate', 'koru.manage', 'koru.forums.*'],
                 ],
             ],
         ];

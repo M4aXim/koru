@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use Bonfire\View\Theme;
+use Koru\Models\ForumModel;
 use Tests\Support\TestCase;
 
 /**
@@ -37,6 +38,45 @@ final class HomeTest extends TestCase
         $result->assertSee(lang('Koru.emptyTitle'));
         // Rendered inside Bonfire's App theme layout, not on its own
         $result->assertSeeElement('footer');
+    }
+
+    public function testIndexHomeListsCategoriesWithTheirForums(): void
+    {
+        config('Koru')->home = 'index';
+
+        $forums = model(ForumModel::class);
+        $garret = $forums->insert(['type' => 'category', 'title' => 'Garret', 'slug' => 'garret', 'position' => 2]);
+        $forums->insert(['type' => 'category', 'title' => 'Meta', 'slug' => 'meta', 'position' => 1]);
+        $plugins = $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'slug' => 'plugins', 'parent_id' => $garret]);
+        $forums->insert(['type' => 'link', 'title' => 'Docs', 'slug' => 'docs', 'parent_id' => $garret, 'link_url' => 'https://example.org/docs']);
+        $this->db->table('koru_forums')->where('id', $plugins)->update(['topic_count' => 1200, 'post_count' => 3400]);
+
+        $result = $this->get('forum');
+        $body   = (string) $result->response()->getBody();
+
+        $result->assertOK();
+        $result->assertSee('assets/koru/css/koru');
+        $result->assertSee('Meta', 'h2');
+        $result->assertSee('Garret', 'h2');
+        $this->assertLessThan(strpos($body, 'Garret'), strpos($body, 'Meta'), 'Categories are in position order');
+        $result->assertSee('Plugins', 'h3');
+        $result->assertSee(lang('Koru.topicCount', [1200]));
+        $result->assertSee(lang('Koru.postCount', [3400]));
+        $result->assertSee(lang('Koru.noPostsYet'));
+        $result->assertSeeLink('Docs');
+        $result->assertSeeElement('a[href=https://example.org/docs]');
+    }
+
+    public function testIndexHomeHidesTheForumsOfADeletedCategory(): void
+    {
+        config('Koru')->home = 'index';
+
+        $forums  = model(ForumModel::class);
+        $archive = $forums->insert(['type' => 'category', 'title' => 'Archive', 'slug' => 'archive']);
+        $forums->insert(['type' => 'forum', 'title' => 'Old stuff', 'slug' => 'old-stuff', 'parent_id' => $archive]);
+        $forums->delete($archive);
+
+        $this->get('forum')->assertDontSee('Old stuff');
     }
 
     public function testThemeCanOverrideAKoruView(): void

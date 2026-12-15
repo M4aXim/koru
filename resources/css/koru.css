@@ -1,0 +1,333 @@
+/*
+ * Koru: the forum's styles. One file, no build step.
+ *
+ * Everything sits in koru.* cascade layers, so the host theme's unlayered styles always win.
+ * Every --koru-* token reads the matching --site-* variable first, then falls back to Koru's own value,
+ * so a theme restyles the forum by setting --site-accent and friends.
+ */
+@layer koru.reset, koru.tokens, koru.base, koru.layout, koru.components, koru.utilities;
+
+@layer koru.tokens {
+    .koru {
+        --koru-color-scheme: var(--site-color-scheme, light dark);
+
+        --koru-bg: var(--site-bg, light-dark(#ffffff, #12161a));
+        --koru-surface: var(--site-surface, light-dark(#f5f7f6, #1a2026));
+        --koru-text: var(--site-text, light-dark(#1b1f23, #e6edf3));
+        --koru-muted: var(--site-muted, light-dark(#565e66, #a1abb5));
+        --koru-border: var(--site-border, light-dark(#d5dbe0, #343c45));
+        --koru-accent: var(--site-accent, #2fa568);
+        --koru-accent-strong: var(--site-accent-strong, #1e7a4b);
+        --koru-link: var(--site-link, light-dark(#1e7a4b, #5fd39a));
+        --koru-focus: var(--site-focus, light-dark(#1e7a4b, #5fd39a));
+
+        --koru-font: var(--site-font, Inter, system-ui, sans-serif);
+        --koru-font-heading: var(--site-font-heading, var(--koru-font));
+        --koru-size-h1: var(--site-size-h1, clamp(2rem, 1.4rem + 2.6vw, 3rem));
+        --koru-size-h2: var(--site-size-h2, clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem));
+        --koru-size-h3: var(--site-size-h3, clamp(1.125rem, 1rem + 0.6vw, 1.625rem));
+        --koru-size-body: var(--site-size-body, clamp(1rem, 0.95rem + 0.25vw, 1.125rem));
+        --koru-size-small: var(--site-size-small, 0.875rem);
+        --koru-line-height: var(--site-line-height, 1.6);
+
+        --koru-space: var(--site-space, 1rem);
+        --koru-radius: var(--site-radius, 0.5rem);
+        --koru-rail-width: var(--site-rail-width, 15rem);
+        --koru-side-width: var(--site-side-width, 18rem);
+        --koru-max-width: var(--site-max-width, 80rem);
+    }
+}
+
+@layer koru.reset {
+    .koru {
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        :where(h1, h2, h3, p, ul) {
+            margin: 0;
+        }
+
+        :where(ul[role="list"]) {
+            list-style: none;
+            padding: 0;
+        }
+    }
+}
+
+@layer koru.base {
+    .koru {
+        color-scheme: var(--koru-color-scheme);
+        container: koru / inline-size;
+        background: var(--koru-bg);
+        color: var(--koru-text);
+        font-family: var(--koru-font);
+        font-size: var(--koru-size-body);
+        line-height: var(--koru-line-height);
+        overflow-wrap: anywhere;
+
+        :where(h1, h2, h3) {
+            font-family: var(--koru-font-heading);
+            line-height: 1.2;
+            text-wrap: balance;
+        }
+
+        h1 {
+            font-size: var(--koru-size-h1);
+        }
+
+        h2 {
+            font-size: var(--koru-size-h2);
+        }
+
+        h3 {
+            font-size: var(--koru-size-h3);
+        }
+
+        a {
+            color: var(--koru-link);
+            text-underline-offset: 0.2em;
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--koru-focus);
+            outline-offset: 2px;
+        }
+    }
+}
+
+@layer koru.layout {
+    .koru-header {
+        display: flex;
+        align-items: center;
+        gap: var(--koru-space);
+        padding-block: calc(var(--koru-space) * 0.75);
+        padding-inline: var(--koru-space);
+        border-block-end: 1px solid var(--koru-border);
+    }
+
+    .koru-header__title {
+        font-weight: 700;
+        font-size: var(--koru-size-h3);
+        text-decoration: none;
+        color: var(--koru-text);
+    }
+
+    .koru-header__menu {
+        margin-inline-start: auto;
+    }
+
+    .koru-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: calc(var(--koru-space) * 1.5);
+        max-inline-size: var(--koru-max-width);
+        margin-inline: auto;
+        padding: var(--koru-space);
+    }
+
+    .koru-main {
+        min-inline-size: 0;
+    }
+
+    /* Narrow: the navigation is a drawer that the header's Menu button opens, and the side rail follows the page. */
+    .koru-rail--nav:popover-open {
+        inset: 0 auto 0 0;
+        block-size: 100dvb;
+        max-block-size: none;
+        inline-size: min(85vw, var(--koru-rail-width));
+        margin: 0;
+        padding: calc(var(--koru-space) * 1.5) var(--koru-space);
+        border: 0;
+        border-inline-end: 1px solid var(--koru-border);
+        background: var(--koru-bg);
+        color: var(--koru-text);
+        overflow-y: auto;
+    }
+
+    .koru-rail--nav::backdrop {
+        background: rgb(0 0 0 / 0.4);
+    }
+
+    /* Medium: the side rail sits beside the page. */
+    @container koru (inline-size >= 48rem) {
+        .koru-shell {
+            grid-template-columns: minmax(0, 1fr) var(--koru-side-width);
+        }
+    }
+
+    /* Wide: all three columns, and the navigation is always shown in place. */
+    @container koru (inline-size >= 64rem) {
+        .koru-header__menu {
+            display: none;
+        }
+
+        .koru-shell {
+            grid-template-columns: var(--koru-rail-width) minmax(0, 1fr) var(--koru-side-width);
+        }
+
+        .koru-rail--nav,
+        .koru-rail--nav:popover-open {
+            display: block;
+            position: static;
+            inset: auto;
+            inline-size: auto;
+            block-size: auto;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+            overflow: visible;
+        }
+    }
+}
+
+@layer koru.components {
+    .koru-header__menu {
+        font: inherit;
+        font-size: var(--koru-size-small);
+        padding: 0.4em 0.9em;
+        border: 1px solid var(--koru-border);
+        border-radius: var(--koru-radius);
+        background: var(--koru-surface);
+        color: var(--koru-text);
+        cursor: pointer;
+    }
+
+    .koru-rail__heading {
+        margin-block: calc(var(--koru-space) * 1.25) calc(var(--koru-space) * 0.5);
+        font-size: var(--koru-size-small);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--koru-muted);
+    }
+
+    .koru-nav {
+        display: grid;
+        gap: 0.25rem;
+
+        a {
+            display: block;
+            padding: 0.35rem 0.5rem;
+            border-radius: var(--koru-radius);
+            color: var(--koru-text);
+            text-decoration: none;
+        }
+
+        a:hover {
+            background: var(--koru-surface);
+        }
+    }
+
+    .koru-card {
+        padding: var(--koru-space);
+        border: 1px solid var(--koru-border);
+        border-radius: var(--koru-radius);
+        background: var(--koru-surface);
+
+        p {
+            margin-block-start: 0.5rem;
+            color: var(--koru-muted);
+        }
+    }
+
+    .koru-card__title {
+        font-size: var(--koru-size-body);
+    }
+
+    .koru-title {
+        margin-block-end: calc(var(--koru-space) * 1.5);
+    }
+
+    .koru-category {
+        margin-block-end: calc(var(--koru-space) * 2);
+    }
+
+    .koru-category__title {
+        font-size: var(--koru-size-h3);
+        padding-block-end: 0.5rem;
+        border-block-end: 2px solid var(--koru-accent);
+    }
+
+    .koru-category__description {
+        margin-block-start: 0.5rem;
+        color: var(--koru-muted);
+    }
+
+    .koru-forums {
+        container: koru-forums / inline-size;
+    }
+
+    .koru-forum {
+        display: grid;
+        gap: 0.25rem 1rem;
+        padding-block: 0.875rem;
+        border-block-end: 1px solid var(--koru-border);
+    }
+
+    .koru-forum__title {
+        font-size: var(--koru-size-body);
+
+        a {
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .koru-forum__external,
+    .koru-forum__description,
+    .koru-forum__stats,
+    .koru-forum__last,
+    .koru-muted {
+        font-size: var(--koru-size-small);
+        color: var(--koru-muted);
+    }
+
+    .koru-forum__stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 0.75rem;
+    }
+
+    .koru-subforums {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.75rem;
+        margin-block-start: 0.25rem;
+        font-size: var(--koru-size-small);
+    }
+
+    /* A wide list puts the counts and the latest post in columns of their own. */
+    @container koru-forums (inline-size >= 36rem) {
+        .koru-forum {
+            grid-template-columns: minmax(0, 1fr) 8rem 10rem;
+            align-items: start;
+        }
+
+        .koru-forum--link {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .koru-forum__stats {
+            flex-direction: column;
+        }
+    }
+
+    .koru-empty {
+        padding: calc(var(--koru-space) * 2);
+        border: 1px dashed var(--koru-border);
+        border-radius: var(--koru-radius);
+        text-align: center;
+        color: var(--koru-muted);
+
+        h1 {
+            color: var(--koru-text);
+            margin-block-end: 0.5rem;
+        }
+    }
+}

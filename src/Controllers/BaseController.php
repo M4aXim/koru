@@ -36,17 +36,25 @@ abstract class BaseController extends BonfireController
     }
 
     /**
-     * Renders a Koru view. A theme overrides one by providing `koru/{name}.php`.
+     * Renders a Koru view. A theme overrides one by providing `koru/{name}.php`, and the forum's shell
+     * by providing `koru/layout.php`. Pages extend `$shell`, which extends the site's `$layout`.
      */
     protected function view(string $name, array $data = []): string
     {
-        $view = is_file(Theme::path($this->theme) . "koru/{$name}.php")
-            ? "koru/{$name}"
-            : "Koru\\Views\\{$name}";
-
-        return $this->render($view, $data + [
+        return $this->render($this->locate($name), $data + [
+            'shell'   => $this->locate('layout'),
             'layout'  => $this->config->layout,
             'section' => $this->config->section,
         ]);
+    }
+
+    /**
+     * The theme's `koru/{name}` view if it has one, otherwise Koru's own.
+     */
+    private function locate(string $name): string
+    {
+        return is_file(Theme::path($this->theme) . "koru/{$name}.php")
+            ? "koru/{$name}"
+            : "Koru\\Views\\{$name}";
     }
 }
