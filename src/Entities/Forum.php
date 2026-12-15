@@ -65,7 +65,7 @@ class Forum extends Entity
             return (string) $this->link_url;
         }
 
-        $url = url_to('koru-forum', $this->id . '-' . $this->slug);
+        $url = $this->pageUrl();
 
         return $page === 1 ? $url : $url . '?page=' . $page;
     }
@@ -83,6 +83,11 @@ class Forum extends Entity
      */
     public function linkBefore(Topic $topic): string
     {
-        return $this->link() . '?before=' . $topic->id;
+        return $this->pageUrl() . '?before=' . $topic->id;
+    }
+
+    private function pageUrl(): string
+    {
+        return url_to('koru-forum', $this->id . '-' . $this->slug);
     }
 }

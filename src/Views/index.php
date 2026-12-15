@@ -45,10 +45,11 @@ if ($loose !== []) {
                     <li class="koru-forum<?= $forum->isLink() ? ' koru-forum--link' : '' ?>">
                         <div class="koru-forum__main">
                             <h3 class="koru-forum__title">
-                                <?php if ($forum->link() === null) : ?>
+                                <?php $link = $forum->link() ?>
+                                <?php if ($link === null) : ?>
                                     <?= esc($forum->title) ?>
                                 <?php else : ?>
-                                    <a href="<?= esc($forum->link(), 'attr') ?>"<?= $forum->isLink() ? ' rel="noopener"' : '' ?>><?= esc($forum->title) ?></a>
+                                    <a href="<?= esc($link, 'attr') ?>"<?= $forum->isLink() ? ' rel="noopener"' : '' ?>><?= esc($forum->title) ?></a>
                                 <?php endif ?>
                                 <?php if ($forum->isLink()) : ?>
                                     <span class="koru-forum__external"><?= esc(lang('Koru.externalLink')) ?></span>
@@ -60,7 +61,7 @@ if ($loose !== []) {
                             <?php if ($forum->children !== []) : ?>
                                 <ul class="koru-subforums" role="list" aria-label="<?= esc(lang('Koru.subforums'), 'attr') ?>">
                                     <?php foreach ($forum->children as $child) : ?>
-                                        <li><?php if ($child->link() === null) : ?><?= esc($child->title) ?><?php else : ?><a href="<?= esc($child->link(), 'attr') ?>"<?= $child->isLink() ? ' rel="noopener"' : '' ?>><?= esc($child->title) ?></a><?php endif ?></li>
+                                        <li><?php $link = $child->link() ?><?php if ($link === null) : ?><?= esc($child->title) ?><?php else : ?><a href="<?= esc($link, 'attr') ?>"<?= $child->isLink() ? ' rel="noopener"' : '' ?>><?= esc($child->title) ?></a><?php endif ?></li>
                                     <?php endforeach ?>
                                 </ul>
                             <?php endif ?>
