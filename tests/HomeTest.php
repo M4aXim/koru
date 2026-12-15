@@ -15,6 +15,7 @@ namespace Tests;
 
 use Bonfire\View\Theme;
 use Koru\Models\ForumModel;
+use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
 
 /**
@@ -22,6 +23,8 @@ use Tests\Support\TestCase;
  */
 final class HomeTest extends TestCase
 {
+    use ForumFixtures;
+
     protected function tearDown(): void
     {
         // Theme caches the theme list statically; clear the test theme for the next test
@@ -38,6 +41,35 @@ final class HomeTest extends TestCase
         $result->assertSee(lang('Koru.emptyTitle'));
         // Rendered inside Bonfire's App theme layout, not on its own
         $result->assertSeeElement('footer');
+    }
+
+    public function testFeedListsRecentTopicsFromEveryReadableForumThenPagesOnByCursor(): void
+    {
+        config('Koru')->topicsPerPage = 2;
+
+        $plugins  = $this->makeForum(['title' => 'Plugins', 'slug' => 'plugins']);
+        $help     = $this->makeForum(['title' => 'Help', 'slug' => 'help']);
+        $staff    = $this->makeForum(['type' => 'category', 'title' => 'Staff', 'slug' => 'staff']);
+        $internal = $this->makeForum(['title' => 'Internal', 'slug' => 'internal', 'parent_id' => $staff]);
+        model(ForumModel::class)->delete($staff);
+
+        $this->makeTopic($plugins, ['title' => 'Oldest', 'last_posted_at' => '2026-12-01 10:00:00']);
+        $this->makeTopic($help, ['title' => 'Middle', 'last_posted_at' => '2026-12-02 10:00:00']);
+        // Same last activity: the higher ID is newer.
+        $this->makeTopic($plugins, ['title' => 'Tied first', 'last_posted_at' => '2026-12-03 10:00:00']);
+        $this->makeTopic($help, ['title' => 'Tied second', 'last_posted_at' => '2026-12-03 10:00:00']);
+        $this->makeTopic($help, ['title' => 'Pending', 'visibility' => 'pending', 'last_posted_at' => '2026-12-04 10:00:00']);
+        $this->makeTopic($internal, ['title' => 'Staff only', 'last_posted_at' => '2026-12-05 10:00:00']);
+
+        $result = $this->get('forum');
+        $html   = $result->response()->getBody();
+
+        $result->assertOK();
+        $this->assertSame(['Tied second', 'Tied first'], $this->topicTitles($html));
+        $result->assertSeeLink('Help');
+
+        $older = $this->olderLink($html);
+        $this->assertSame(['Middle', 'Oldest'], $this->topicTitles($this->get('forum', $older)->response()->getBody()));
     }
 
     public function testIndexHomeListsCategoriesWithTheirForums(): void
@@ -108,5 +140,30 @@ final class HomeTest extends TestCase
         $result->assertOK();
         $result->assertSee("The theme's own forum home.");
         $result->assertDontSee(lang('Koru.emptyTitle'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function topicTitles(string $html): array
+    {
+        preg_match_all('#<a class="koru-topic__title"[^>]*>([^<]+)</a>#', $html, $matches);
+
+        return $matches[1];
+    }
+
+    /**
+     * The query of the page's "Older topics" link.
+     *
+     * @return array<string, string>
+     */
+    private function olderLink(string $html): array
+    {
+        preg_match('#<a class="koru-pager__older" href="([^"]+)"#', $html, $older);
+
+        $query = [];
+        parse_str((string) parse_url(html_entity_decode($older[1] ?? ''), PHP_URL_QUERY), $query);
+
+        return $query;
     }
 }
