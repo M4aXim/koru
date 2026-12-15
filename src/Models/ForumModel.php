@@ -38,7 +38,7 @@ class ForumModel extends Model
         'link_url' => 'permit_empty|max_length[255]|valid_url_strict[http,https]',
     ];
     protected $beforeInsert = ['fillDefaults', 'normalizeSlug'];
-    protected $beforeUpdate = ['fillDefaults', 'normalizeSlug', 'refuseUnnamedMoves'];
+    protected $beforeUpdate = ['refuseUncheckedChanges', 'fillDefaults', 'normalizeSlug'];
     protected $afterInsert  = ['placeInTree'];
     protected $afterUpdate  = ['placeInTree'];
 
@@ -203,19 +203,34 @@ class ForumModel extends Model
     }
 
     /**
-     * Stops an update by where() from moving forums: it names no forum, so validate() couldn't check the move for a
-     * loop and the paths couldn't follow it.
+     * Stops the updates that the tree rules can't check: one by where() that changes a parent, type or link address,
+     * since it names no forum to check or to move the path of; one that empties the slug of other than one forum,
+     * which would give them all one title's slug; and, when validation is skipped, a move that would make a loop,
+     * after which no path could be synced.
      *
      * @param array{id: list<int|string>|null, data: array<string, mixed>} $event
      *
      * @return array<string, mixed>
      *
-     * @throws LogicException when a move names no forum
+     * @throws LogicException when the update is one of those
      */
-    protected function refuseUnnamedMoves(array $event): array
+    protected function refuseUncheckedChanges(array $event): array
     {
-        if (($event['data']['parent_id'] ?? null) !== null && ($event['id'] ?? []) === []) {
-            throw new LogicException('Move forums with update() and their IDs, so their paths follow.');
+        $ids  = $event['id'] ?? [];
+        $data = $event['data'];
+
+        if ($ids === [] && array_intersect_key($data, array_flip(['parent_id', 'type', 'link_url'])) !== []) {
+            throw new LogicException('Change the parent, type or link address of forums with update() and their IDs.');
+        }
+
+        if (array_key_exists('slug', $data) && (string) $data['slug'] === '' && ! isset($data['title']) && count($ids) !== 1) {
+            throw new LogicException('Empty the slug of one forum at a time, so that it is made from its title.');
+        }
+
+        foreach ($this->skipValidation && isset($data['parent_id']) ? $ids : [] as $id) {
+            if ($this->makesLoop((int) $id, (int) $data['parent_id'])) {
+                throw new LogicException((string) lang('Koru.parentIsDescendant'));
+            }
         }
 
         return $event;
@@ -274,12 +289,22 @@ class ForumModel extends Model
             return (string) lang('Koru.parentInvalid');
         }
 
-        // Read from `parent_id`, so a stale `path` can't hide the loop.
-        if ($id !== null && in_array($id, [...$this->ancestorsOf($parentId), $parentId], true)) {
-            return (string) lang('Koru.parentIsDescendant');
-        }
+        return $this->makesLoop($id, $parentId) ? (string) lang('Koru.parentIsDescendant') : null;
+    }
 
-        return null;
+    /**
+     * Whether putting the forum under the parent would make a loop: the parent is the forum or lies under it, or the
+     * parent's own line already loops. Read from `parent_id`, so a stale `path` can't hide one.
+     *
+     * @param int|null $id the forum, or null for a new one
+     */
+    private function makesLoop(?int $id, int $parentId): bool
+    {
+        try {
+            return in_array($id, [...$this->ancestorsOf($parentId), $parentId], true);
+        } catch (LogicException) {
+            return true;
+        }
     }
 
     /**

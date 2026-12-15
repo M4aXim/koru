@@ -18,6 +18,7 @@ use Bonfire\Users\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\TestResponse;
 use Koru\Models\ForumModel;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestCase;
 
@@ -126,9 +127,11 @@ final class AdminForumTest extends TestCase
         $ids += [
             'plugins' => $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'parent_id' => $ids['garret']]),
             'docs'    => $forums->insert(['type' => 'link', 'title' => 'Docs', 'link_url' => 'https://example.org']),
+            'looped'  => $forums->insert(['type' => 'forum', 'title' => 'Looped']),
         ];
-        // Rows saved without their paths, as an import might leave them, mustn't hide a broken rule.
+        // Rows saved without their paths, or in a loop, as an import might leave them, mustn't hide a broken rule.
         $this->db->table('koru_forums')->update(['path' => '']);
+        $this->db->table('koru_forums')->where('id', $ids['looped'])->update(['parent_id' => $ids['looped']]);
         $before = $this->db->table('koru_forums')->get()->getResultArray();
 
         if (isset($data['parent_id'])) {
@@ -161,7 +164,35 @@ final class AdminForumTest extends TestCase
 
         yield 'a forum under one inside it' => ['garret', ['parent_id' => 'plugins'], 'parent_id', 'parentIsDescendant'];
 
+        yield 'a parent whose line already loops' => [null, ['type' => 'forum', 'title' => 'Wiki', 'parent_id' => 'looped'], 'parent_id', 'parentIsDescendant'];
+
         yield 'a link with forums under it' => ['garret', ['type' => 'link', 'link_url' => 'https://example.org'], 'type', 'linkHasChildren'];
+    }
+
+    public function testIssue42TheModelRefusesUpdatesItsRulesCantCheck(): void
+    {
+        $forums  = model(ForumModel::class);
+        $garret  = $forums->insert(['type' => 'category', 'title' => 'Garret']);
+        $plugins = $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'parent_id' => $garret]);
+        $before  = $this->db->table('koru_forums')->get()->getResultArray();
+
+        $updates = [
+            'a type change by where()'           => static fn () => $forums->where('id', $garret)->set(['type' => 'link', 'link_url' => 'https://example.org'])->update(),
+            'a move to the top level by where()' => static fn () => $forums->where('id', $plugins)->set('parent_id', null)->update(),
+            'an emptied slug of two forums'      => static fn () => $forums->update([$garret, $plugins], ['slug' => '']),
+            'a loop saved without validation'    => static fn () => $forums->skipValidation()->update($garret, ['parent_id' => $plugins]),
+        ];
+
+        foreach ($updates as $update => $run) {
+            try {
+                $run();
+                $this->fail("The model saved {$update}.");
+            } catch (LogicException) {
+                $forums->skipValidation(false);
+            }
+        }
+
+        $this->assertSame($before, $this->db->table('koru_forums')->get()->getResultArray());
     }
 
     public function testTheModelOnlyStoresWebAddressesForLinkForums(): void
