@@ -10,6 +10,7 @@ use Koru\Entities\Topic;
  * @var list<Topic>                                             $topics each with its `forum`
  * @var string                                                  $tab    the tab shown: '' (Recent), `unanswered` or `mine`
  * @var list<array{label: string, link: string, current: bool}> $tabs
+ * @var int|null                                                $page   1, or null on a page after the `?before=` cursor
  * @var string                                                  $pager  the pager view, given `$page`, `$pages`, `$pageLink` and `$older`
  */
 $this->extend($shell) ?>
@@ -22,13 +23,16 @@ $this->extend($shell) ?>
 <nav class="koru-tabs" aria-label="<?= esc(lang('Koru.topicLists'), 'attr') ?>">
     <?php foreach ($tabs as $item) : ?>
         <?php $href = esc($item['link'], 'attr') ?>
-        <a href="<?= $href ?>" hx-get="<?= $href ?>" hx-target="#koru-feed" hx-select="#koru-feed" hx-swap="outerHTML" hx-push-url="true"<?= $item['current'] ? ' aria-current="page"' : '' ?>><?= esc($item['label']) ?></a>
+        <?php // htmx 4 swaps error pages too; one has no #koru-feed, so it would empty the feed.?>
+        <a href="<?= $href ?>" hx-get="<?= $href ?>" hx-target="#koru-feed" hx-select="#koru-feed" hx-swap="outerHTML" hx-push-url="true" hx-status:4xx="swap:none" hx-status:5xx="swap:none"<?= $item['current'] ? ' aria-current="page"' : '' ?>><?= esc($item['label']) ?></a>
     <?php endforeach ?>
 </nav>
 
 <?php if ($topics === []) : ?>
     <section class="koru-empty">
-        <?php if ($tab === 'unanswered') : ?>
+        <?php if ($page === null) : ?>
+            <p><?= esc(lang('Koru.noOlderTopics')) ?></p>
+        <?php elseif ($tab === 'unanswered') : ?>
             <p><?= esc(lang('Koru.noUnanswered')) ?></p>
         <?php elseif ($tab === 'mine') : ?>
             <p><?= esc(lang('Koru.noMine')) ?></p>
