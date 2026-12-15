@@ -66,7 +66,7 @@ if ($loose !== []) {
                             <?php endif ?>
                         </div>
 
-                        <?php if (! $forum->isLink()) : ?>
+                        <?php if (! $forum->isLink() && ! $forum->isCategory()) : ?>
                             <p class="koru-forum__stats">
                                 <span><?= esc(lang('Koru.topicCount', [$forum->topic_count])) ?></span>
                                 <span><?= esc(lang('Koru.postCount', [$forum->post_count])) ?></span>

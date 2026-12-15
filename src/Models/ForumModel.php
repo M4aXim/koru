@@ -85,7 +85,8 @@ class ForumModel extends Model
 
         $ancestors = array_values(array_diff(array_filter(explode('/', (string) $forum->path)), [(string) $id]));
 
-        if ($ancestors !== [] && $this->onlyDeleted()->whereIn('id', $ancestors)->countAllResults() > 0) {
+        // Every ancestor must still be there and not deleted; a purged one counts as hidden too.
+        if ($ancestors !== [] && $this->whereIn('id', $ancestors)->countAllResults() !== count($ancestors)) {
             return null;
         }
 

@@ -41,15 +41,15 @@ class Recounter
     {
         $this->db->table('koru_topics')->update(['reply_count' => 0, 'first_post_id' => null, 'last_post_id' => null, 'last_poster_id' => null]);
 
-        $this->fill('koru_topics', 'id', $this->livePosts('p')->select('p.topic_id AS id, COUNT(*) AS reply_count')
+        $this->fill('koru_topics', ['id', 'reply_count'], $this->livePosts('p')->select('p.topic_id AS id, COUNT(*) AS reply_count')
             ->where('p.position >', 1)->groupBy('p.topic_id'));
 
-        $this->fill('koru_topics', 'id', $this->db->table('koru_posts p')->select('p.topic_id AS id, p.id AS first_post_id')
+        $this->fill('koru_topics', ['id', 'first_post_id'], $this->db->table('koru_posts p')->select('p.topic_id AS id, p.id AS first_post_id')
             ->where('p.position', 1));
 
         $lastPositions = $this->livePosts('lp')->select('lp.topic_id, MAX(lp.position) AS position')->groupBy('lp.topic_id');
 
-        $this->fill('koru_topics', 'id', $this->db->newQuery()->fromSubquery($lastPositions, 'last')
+        $this->fill('koru_topics', ['id', 'last_post_id', 'last_poster_id', 'last_posted_at'], $this->db->newQuery()->fromSubquery($lastPositions, 'last')
             ->join('koru_posts p', 'p.topic_id = last.topic_id AND p.position = last.position')
             ->select('p.topic_id AS id, p.id AS last_post_id, p.user_id AS last_poster_id, p.created_at AS last_posted_at'));
     }
@@ -58,9 +58,9 @@ class Recounter
     {
         $this->db->table('koru_forums')->update(['topic_count' => 0, 'post_count' => 0, 'last_post_id' => null, 'last_posted_at' => null]);
 
-        $this->fill('koru_forums', 'id', $this->liveTopics('t')->select('t.forum_id AS id, COUNT(*) AS topic_count')->groupBy('t.forum_id'));
+        $this->fill('koru_forums', ['id', 'topic_count'], $this->liveTopics('t')->select('t.forum_id AS id, COUNT(*) AS topic_count')->groupBy('t.forum_id'));
 
-        $this->fill('koru_forums', 'id', $this->liveTopics('t')->select('t.forum_id AS id, COUNT(*) AS post_count')
+        $this->fill('koru_forums', ['id', 'post_count'], $this->liveTopics('t')->select('t.forum_id AS id, COUNT(*) AS post_count')
             ->join('koru_posts p', 'p.topic_id = t.id')
             ->where('p.visibility', 'published')->where('p.deleted_at', null)
             ->groupBy('t.forum_id'));
@@ -68,7 +68,7 @@ class Recounter
         // The latest topic in each forum; among topics last posted to at the same moment, the latest post wins.
         $latest = $this->liveTopics('lt')->select('lt.forum_id, MAX(lt.last_posted_at) AS last_posted_at')->groupBy('lt.forum_id');
 
-        $this->fill('koru_forums', 'id', $this->db->newQuery()->fromSubquery($latest, 'latest')
+        $this->fill('koru_forums', ['id', 'last_post_id', 'last_posted_at'], $this->db->newQuery()->fromSubquery($latest, 'latest')
             ->join('koru_topics t', 't.forum_id = latest.forum_id AND t.last_posted_at = latest.last_posted_at')
             ->where('t.visibility', 'published')->where('t.deleted_at', null)
             ->select('t.forum_id AS id, MAX(t.last_post_id) AS last_post_id, MAX(t.last_posted_at) AS last_posted_at')
@@ -85,14 +85,16 @@ class Recounter
 
         $this->db->table('koru_user_stats')->setQueryAsData(
             $this->db->table('koru_posts')->distinct()->select('user_id')->where('user_id IS NOT NULL')->whereNotIn('user_id', $existing),
+            null,
+            'user_id',
         )->insertBatch();
 
         $this->db->table('koru_user_stats')->update(['topic_count' => 0, 'post_count' => 0, 'last_posted_at' => null]);
 
-        $this->fill('koru_user_stats', 'user_id', $this->liveTopics('t')->select('t.user_id, COUNT(*) AS topic_count')
+        $this->fill('koru_user_stats', ['user_id', 'topic_count'], $this->liveTopics('t')->select('t.user_id, COUNT(*) AS topic_count')
             ->where('t.user_id IS NOT NULL')->groupBy('t.user_id'));
 
-        $this->fill('koru_user_stats', 'user_id', $this->livePosts('p')
+        $this->fill('koru_user_stats', ['user_id', 'post_count', 'last_posted_at'], $this->livePosts('p')
             ->select('p.user_id, COUNT(*) AS post_count, MAX(p.created_at) AS last_posted_at')
             ->join('koru_topics t', 't.id = p.topic_id')
             ->where('t.visibility', 'published')->where('t.deleted_at', null)
@@ -117,10 +119,13 @@ class Recounter
     }
 
     /**
-     * Sets the columns `$query` selects on the rows of `$table` whose `$key` matches.
+     * Sets the `$columns` that `$query` selects on the rows of `$table` whose first column matches. Naming the
+     * columns spares the builder running the query once more just to learn them.
+     *
+     * @param non-empty-list<string> $columns the key column first, then the columns to set
      */
-    private function fill(string $table, string $key, BaseBuilder $query): void
+    private function fill(string $table, array $columns, BaseBuilder $query): void
     {
-        $this->db->table($table)->setQueryAsData($query)->onConstraint($key)->updateBatch();
+        $this->db->table($table)->setQueryAsData($query, null, $columns)->onConstraint($columns[0])->updateBatch();
     }
 }

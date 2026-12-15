@@ -56,11 +56,12 @@ class CreateTopicTables extends Migration
             'view_count'     => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'default' => 0],
             'reaction_count' => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'default' => 0],
             'answer_post_id' => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'null' => true],
-            'hot_score'      => ['type' => 'float', 'default' => 0],
-            'has_poll'       => ['type' => 'tinyint', 'constraint' => 1, 'default' => 0],
-            'created_at'     => ['type' => 'datetime', 'null' => true],
-            'updated_at'     => ['type' => 'datetime', 'null' => true],
-            'deleted_at'     => ['type' => 'datetime', 'null' => true],
+            // Every driver knows `double precision`; MySQL's FLOAT is single precision.
+            'hot_score'  => ['type' => 'double precision', 'default' => 0],
+            'has_poll'   => ['type' => 'tinyint', 'constraint' => 1, 'default' => 0],
+            'created_at' => ['type' => 'datetime', 'null' => true],
+            'updated_at' => ['type' => 'datetime', 'null' => true],
+            'deleted_at' => ['type' => 'datetime', 'null' => true],
         ]);
         $this->forge->addPrimaryKey('id');
         $this->forge->addKey(['forum_id', 'visibility', 'is_pinned', 'last_posted_at', 'id']);
@@ -74,6 +75,9 @@ class CreateTopicTables extends Migration
 
     private function createPosts(): void
     {
+        // MySQL's TEXT holds only 64 KB, too little for a long post's HTML; other drivers have no MEDIUMTEXT.
+        $body = $this->db->getPlatform() === 'MySQLi' ? 'mediumtext' : 'text';
+
         $this->forge->addField([
             'id'          => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
             'topic_id'    => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
@@ -83,10 +87,10 @@ class CreateTopicTables extends Migration
             // The post's number within its topic. The opening post is 1. A page of the topic is a range of these.
             'position'         => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
             'reply_to_post_id' => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'null' => true],
-            'body_source'      => ['type' => 'text'],
+            'body_source'      => ['type' => $body],
             'body_format'      => ['type' => 'varchar', 'constraint' => 20, 'default' => 'markdown'],
-            'body_html'        => ['type' => 'text'],
-            'body_text'        => ['type' => 'text'],
+            'body_html'        => ['type' => $body],
+            'body_text'        => ['type' => $body],
             'render_version'   => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'default' => 0],
             'reactions'        => ['type' => 'text', 'null' => true],
             // Long enough for any IPv6 address in text form.
