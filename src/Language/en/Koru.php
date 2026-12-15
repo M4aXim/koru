@@ -50,4 +50,7 @@ return [
     'linkHasChildren'    => 'A forum with forums under it can’t become a link. Move them first.',
     'isOpen'             => 'Open for new topics',
     'description'        => 'Description',
+    'noTopicsTitle'      => 'No topics in this forum yet.',
+    'pinned'             => 'Pinned',
+    'replyCount'         => '{0, plural, =1{# reply} other{# replies}}',
 ];

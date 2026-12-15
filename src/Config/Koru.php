@@ -39,4 +39,20 @@ class Koru extends BaseConfig
     public string $layout = 'master';
 
     public string $section = 'main';
+
+    /**
+     * How many topics a forum page lists.
+     */
+    public int $topicsPerPage = 25;
+
+    /**
+     * How many posts a topic page shows. Changing it moves posts to other pages, so old page links land elsewhere.
+     */
+    public int $postsPerPage = 20;
+
+    /**
+     * How deep `?page=N` goes in a topic list. Past it, an "Older topics" link pages on with a `?before=` cursor,
+     * so a crawler can't make the database count past thousands of rows.
+     */
+    public int $maxTopicListPage = 10;
 }
