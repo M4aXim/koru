@@ -66,6 +66,40 @@ class TopicModel extends Model
     }
 
     /**
+     * The home feed's published topics in `$forums`, by latest activity, pinned or not. With `$before`, starts after
+     * that topic. Reads the (visibility, last_posted_at, id) index in order or, with `$unanswered`, the
+     * (visibility, answer_post_id, reply_count, last_posted_at) one.
+     *
+     * @param list<int>                                     $forums the forums a reader can see
+     * @param array{unanswered?: bool, author?: int|string} $only   only topics with no replies and no accepted
+     *                                                              answer, or only those a member started
+     *
+     * @return list<Topic>
+     */
+    public function listLatest(array $forums, int $limit, ?Topic $before = null, array $only = []): array
+    {
+        if ($forums === []) {
+            return [];
+        }
+
+        Readable::published($this->builder(), $this->table)->whereIn('forum_id', $forums);
+
+        if ($only['unanswered'] ?? false) {
+            $this->where('answer_post_id', null)->where('reply_count', 0);
+        }
+
+        if (isset($only['author'])) {
+            $this->where('user_id', $only['author']);
+        }
+
+        if ($before instanceof Topic) {
+            $this->olderThan($before);
+        }
+
+        return $this->orderBy('last_posted_at', 'DESC')->orderBy('id', 'DESC')->findAll($limit);
+    }
+
+    /**
      * Topics that sort after `$topic` in a topic list: (is_pinned, last_posted_at, id) less than its own, spelled out
      * because not every driver compares row values. Within the topic's own pinned group, the equality on `is_pinned`
      * and the `<=` bound on `last_posted_at` let the index seek straight to the cursor. After a pinned topic, every
@@ -73,8 +107,7 @@ class TopicModel extends Model
      */
     private function after(Topic $topic): void
     {
-        $raw    = $topic->toRawArray();
-        $pinned = (int) $raw['is_pinned'];
+        $pinned = (int) $topic->toRawArray()['is_pinned'];
 
         $this->groupStart();
 
@@ -82,17 +115,27 @@ class TopicModel extends Model
             $this->where('is_pinned', 0)->orGroupStart();
         }
 
-        $this->where('is_pinned', $pinned)
-            ->where('last_posted_at <=', $raw['last_posted_at'])
-            ->groupStart()
-            ->where('last_posted_at <', $raw['last_posted_at'])
-            ->orWhere('id <', $topic->id)
-            ->groupEnd();
+        $this->where('is_pinned', $pinned);
+        $this->olderThan($topic);
 
         if ($pinned === 1) {
             $this->groupEnd();
         }
 
         $this->groupEnd();
+    }
+
+    /**
+     * Topics whose (last_posted_at, id) is less than `$topic`'s. The `<=` bound lets the index seek to the cursor.
+     */
+    private function olderThan(Topic $topic): void
+    {
+        $postedAt = $topic->toRawArray()['last_posted_at'];
+
+        $this->where('last_posted_at <=', $postedAt)
+            ->groupStart()
+            ->where('last_posted_at <', $postedAt)
+            ->orWhere('id <', $topic->id)
+            ->groupEnd();
     }
 }

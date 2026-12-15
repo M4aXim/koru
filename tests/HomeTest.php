@@ -13,8 +13,15 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use Bonfire\Users\Models\UserModel;
 use Bonfire\View\Theme;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Shield\Test\AuthenticationTesting;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Koru\Models\ForumModel;
+use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
 
 /**
@@ -22,6 +29,9 @@ use Tests\Support\TestCase;
  */
 final class HomeTest extends TestCase
 {
+    use AuthenticationTesting;
+    use ForumFixtures;
+
     protected function tearDown(): void
     {
         // Theme caches the theme list statically; clear the test theme for the next test
@@ -38,6 +48,76 @@ final class HomeTest extends TestCase
         $result->assertSee(lang('Koru.emptyTitle'));
         // Rendered inside Bonfire's App theme layout, not on its own
         $result->assertSeeElement('footer');
+    }
+
+    public function testFeedListsRecentTopicsFromEveryReadableForumThenPagesOnByCursor(): void
+    {
+        config('Koru')->topicsPerPage = 2;
+
+        $plugins  = $this->makeForum(['title' => 'Plugins', 'slug' => 'plugins']);
+        $help     = $this->makeForum(['title' => 'Help', 'slug' => 'help']);
+        $staff    = $this->makeForum(['type' => 'category', 'title' => 'Staff', 'slug' => 'staff']);
+        $internal = $this->makeForum(['title' => 'Internal', 'slug' => 'internal', 'parent_id' => $staff]);
+        model(ForumModel::class)->delete($staff);
+
+        $this->makeTopic($plugins, ['title' => 'Oldest', 'last_posted_at' => '2026-12-01 10:00:00']);
+        $this->makeTopic($help, ['title' => 'Middle', 'last_posted_at' => '2026-12-02 10:00:00']);
+        // Same last activity: the higher ID is newer.
+        $this->makeTopic($plugins, ['title' => 'Tied first', 'last_posted_at' => '2026-12-03 10:00:00']);
+        $this->makeTopic($help, ['title' => 'Tied second', 'last_posted_at' => '2026-12-03 10:00:00']);
+        $this->makeTopic($help, ['title' => 'Pending', 'visibility' => 'pending', 'last_posted_at' => '2026-12-04 10:00:00']);
+        $this->makeTopic($internal, ['title' => 'Staff only', 'last_posted_at' => '2026-12-05 10:00:00']);
+
+        $result = $this->get('forum');
+        $html   = $result->response()->getBody();
+
+        $result->assertOK();
+        $this->assertSame(['Tied second', 'Tied first'], $this->topicTitles($html));
+        $result->assertSeeLink('Help');
+
+        $older = $this->olderLink($html);
+        $this->assertSame(['Middle', 'Oldest'], $this->topicTitles($this->get('forum', $older)->response()->getBody()));
+    }
+
+    public function testUnansweredTabListsTopicsWithNoRepliesAndNoAnswerAtARealAddress(): void
+    {
+        config('Koru')->topicsPerPage = 1;
+
+        $forum = $this->makeForum();
+        $this->makeTopic($forum, ['title' => 'Quiet', 'last_posted_at' => '2026-12-01 10:00:00']);
+        $this->makeTopic($forum, ['title' => 'Also quiet', 'last_posted_at' => '2026-12-02 10:00:00']);
+        $this->makeTopic($forum, ['title' => 'Busy', 'last_posted_at' => '2026-12-03 10:00:00'], posts: 2);
+        $this->makeTopic($forum, ['title' => 'Answered', 'answer_post_id' => 99, 'last_posted_at' => '2026-12-04 10:00:00']);
+
+        $result = $this->get('forum', ['tab' => 'unanswered']);
+        $html   = $result->response()->getBody();
+
+        $this->assertSame(['Also quiet'], $this->topicTitles($html));
+        // The tab is a link that works without JavaScript, and htmx swaps in the same page's feed.
+        $tab = site_url('forum') . '?tab=unanswered';
+        $this->assertSame(['Unanswered', $tab, $tab, 'true'], $this->currentTab($html));
+
+        $this->assertSame(['Quiet'], $this->topicTitles($this->get('forum', $this->olderLink($html))->response()->getBody()));
+    }
+
+    public function testMyTopicsTabIsOnlyForSignedInMembersAndGuestsGetASignInCard(): void
+    {
+        $member = fake(UserModel::class);
+        $forum  = $this->makeForum();
+        $this->makeTopic($forum, ['title' => 'Mine', 'user_id' => $member->id]);
+        $this->makeTopic($forum, ['title' => 'Theirs', 'user_id' => fake(UserModel::class)->id]);
+
+        $guest = $this->get('forum');
+        $guest->assertSeeLink(lang('Koru.signIn'));
+        $guest->assertDontSee(lang('Koru.tabMine'), 'a');
+
+        $mine = $this->actingAs($member)->get('forum', ['tab' => 'mine']);
+        $this->assertSame(['Mine'], $this->topicTitles($mine->response()->getBody()));
+        $mine->assertDontSee(lang('Koru.signIn'), 'a');
+
+        auth()->logout();
+        $this->expectException(PageNotFoundException::class);
+        $this->get('forum', ['tab' => 'mine']);
     }
 
     public function testIndexHomeListsCategoriesWithTheirForums(): void
@@ -108,5 +188,23 @@ final class HomeTest extends TestCase
         $result->assertOK();
         $result->assertSee("The theme's own forum home.");
         $result->assertDontSee(lang('Koru.emptyTitle'));
+    }
+
+    /**
+     * The current tab's label, `href`, `hx-get` and `hx-push-url`.
+     *
+     * @return list<string>
+     */
+    private function currentTab(string $html): array
+    {
+        $document = new DOMDocument();
+        @$document->loadHTML($html);
+        $tab = (new DOMXPath($document))->query('//nav[@class="koru-tabs"]/a[@aria-current="page"]')->item(0);
+
+        if (! $tab instanceof DOMElement) {
+            return [];
+        }
+
+        return [$tab->textContent, $tab->getAttribute('href'), $tab->getAttribute('hx-get'), $tab->getAttribute('hx-push-url')];
     }
 }

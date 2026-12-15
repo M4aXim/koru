@@ -64,11 +64,8 @@ final class ForumPageTest extends TestCase
         $page2 = $this->get("forum/f/{$forum}-plugins", ['page' => 2]);
         $this->assertSame(['Topic 4', 'Topic 3'], $this->topicTitles($page2->response()->getBody()));
 
-        preg_match('#<a class="koru-pager__older" href="([^"]+)"#', $page2->response()->getBody(), $older);
-        $this->assertStringContainsString('before=', html_entity_decode($older[1] ?? ''));
-
-        $query = [];
-        parse_str((string) parse_url(html_entity_decode($older[1]), PHP_URL_QUERY), $query);
+        $query = $this->olderLink($page2->response()->getBody());
+        $this->assertArrayHasKey('before', $query);
         $this->assertSame(['Topic 2', 'Topic 1'], $this->topicTitles($this->get("forum/f/{$forum}-plugins", $query)->response()->getBody()));
 
         $this->expectException(PageNotFoundException::class);
@@ -126,15 +123,5 @@ final class ForumPageTest extends TestCase
         $categories = array_slice(array_combine($hrefs, $links[2]), 1);
 
         $this->assertSame([site_url('forum') . "#koru-category-{$community}" => 'Community'], $categories);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function topicTitles(string $html): array
-    {
-        preg_match_all('#<a class="koru-topic__title"[^>]*>([^<]+)</a>#', $html, $matches);
-
-        return $matches[1];
     }
 }

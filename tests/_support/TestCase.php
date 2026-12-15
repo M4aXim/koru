@@ -21,6 +21,7 @@ use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\Mock\MockCodeIgniter;
 use CodeIgniter\Test\TestResponse;
 use Config\App;
+use Config\Services;
 
 /**
  * Feature tests run against a migrated in-memory database (every namespace's
@@ -36,6 +37,9 @@ abstract class TestCase extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // The session is reset for each test, but Shield's shared auth service keeps the user signed in by actingAs().
+        Services::resetSingle('auth');
 
         helper(['bonfire', 'auth', 'setting']);
     }
