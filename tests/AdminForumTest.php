@@ -53,6 +53,13 @@ final class AdminForumTest extends TestCase
         $this->actingAs($admin)->get(ADMIN_AREA . '/forums')->assertRedirectTo(site_url(ADMIN_AREA));
     }
 
+    public function testIssue42SavesAForumWithPositionLeftEmptyAtPositionZero(): void
+    {
+        $forum = $this->createForum(['type' => 'forum', 'title' => 'Show and tell', 'position' => '']);
+
+        $this->assertSame(0, (int) $forum['position']);
+    }
+
     public function testNestingAForumUnderACategoryRecordsItsPlaceInTheTree(): void
     {
         $category = $this->createForum(['type' => 'category', 'title' => 'Garret']);

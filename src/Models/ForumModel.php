@@ -36,8 +36,8 @@ class ForumModel extends Model
         // The index puts it in an href, so only web addresses, whoever saves the forum.
         'link_url' => 'permit_empty|max_length[255]|valid_url_strict[http,https]',
     ];
-    protected $beforeInsert = ['normalizeSlug'];
-    protected $beforeUpdate = ['normalizeSlug', 'refuseLoops'];
+    protected $beforeInsert = ['fillDefaults', 'normalizeSlug'];
+    protected $beforeUpdate = ['fillDefaults', 'normalizeSlug', 'refuseLoops'];
     protected $afterInsert  = ['placeInTree'];
     protected $afterUpdate  = ['placeInTree'];
 
@@ -91,6 +91,23 @@ class ForumModel extends Model
         }
 
         return $forum;
+    }
+
+    /**
+     * Saves an empty position as 0. The column's default only applies when the insert leaves the column out, and a
+     * form sends an empty number as null.
+     *
+     * @param array{data: array<string, mixed>} $event
+     *
+     * @return array{data: array<string, mixed>}
+     */
+    protected function fillDefaults(array $event): array
+    {
+        if (array_key_exists('position', $event['data']) && $event['data']['position'] === null) {
+            $event['data']['position'] = 0;
+        }
+
+        return $event;
     }
 
     /**
