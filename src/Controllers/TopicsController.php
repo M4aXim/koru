@@ -15,7 +15,6 @@ namespace Koru\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
-use Koru\Entities\Forum;
 use Koru\Entities\Topic;
 
 class TopicsController extends BaseController
@@ -29,10 +28,9 @@ class TopicsController extends BaseController
     public function show(string $key, string $page = '1'): RedirectResponse|string
     {
         $topic = model('TopicModel')->findForReading((int) $key);
-        $forum = $topic instanceof Topic ? model('ForumModel')->findReadable($topic->forum_id) : null;
         $page  = (int) $page;
 
-        if (! $forum instanceof Forum) {
+        if (! $topic instanceof Topic) {
             throw PageNotFoundException::forPageNotFound();
         }
 
@@ -44,7 +42,7 @@ class TopicsController extends BaseController
         }
 
         return $this->redirectToCanonical($topic->link($page)) ?? $this->view('topic', [
-            'forum'    => $forum,
+            'forum'    => $topic->forum,
             'topic'    => $topic,
             'posts'    => model('PostModel')->onPage($topic->id, $page, $perPage),
             'page'     => $page,

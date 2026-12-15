@@ -31,7 +31,7 @@ final class ForumPageTest extends TestCase
         $this->makeTopic($forum, ['title' => 'Older', 'last_posted_at' => '2026-12-01 10:00:00']);
         $pinned = $this->makeTopic($forum, ['title' => 'Pinned rules', 'is_pinned' => 1, 'last_posted_at' => '2026-11-01 10:00:00']);
         $newest = $this->makeTopic($forum, ['title' => 'Newest', 'slug' => 'newest', 'last_posted_at' => '2026-12-03 10:00:00']);
-        $this->makeTopic($forum, ['title' => 'Hidden', 'visibility' => 'pending', 'last_posted_at' => '2026-12-04 10:00:00']);
+        $hidden = $this->makeTopic($forum, ['title' => 'Hidden', 'visibility' => 'pending', 'last_posted_at' => '2026-12-04 10:00:00']);
 
         $result = $this->get("forum/f/{$forum}-plugins");
 
@@ -44,6 +44,10 @@ final class ForumPageTest extends TestCase
         // Paging on from a pinned topic reaches every unpinned one, though they are newer.
         $after = $this->get("forum/f/{$forum}-plugins", ['before' => $pinned]);
         $this->assertSame(['Newest', 'Older'], $this->topicTitles($after->response()->getBody()));
+
+        // A hidden topic is no cursor, or paging from it would show that it exists.
+        $this->expectException(PageNotFoundException::class);
+        $this->get("forum/f/{$forum}-plugins", ['before' => $hidden]);
     }
 
     public function testNumberedPagesStopAtTheDepthLimitThenACursorPagesOn(): void
@@ -81,16 +85,18 @@ final class ForumPageTest extends TestCase
         $this->assertSame(site_url("forum/f/{$forum}-plugins") . '?page=2', $result->getRedirectUrl());
     }
 
-    public function testForumAndTopicsUnderADeletedCategoryAreNotFound(): void
+    public function testForumTopicsAndPostsUnderADeletedCategoryAreNotFound(): void
     {
         $category = $this->makeForum(['type' => 'category', 'title' => 'Staff', 'slug' => 'staff']);
         $forum    = $this->makeForum(['title' => 'Internal', 'slug' => 'internal', 'parent_id' => $category]);
         $topic    = $this->makeTopic($forum);
+        $post     = $this->makePost($topic, $forum, ['position' => 2]);
         model(ForumModel::class)->delete($category);
 
         $served = [];
 
-        foreach (["forum/f/{$forum}-internal", "forum/t/{$topic}-a-topic"] as $path) {
+        // A permalink that redirected would leak the topic's slug before its page said not found.
+        foreach (["forum/f/{$forum}-internal", "forum/t/{$topic}-a-topic", "forum/p/{$post}"] as $path) {
             try {
                 $this->get($path);
                 $served[] = $path;

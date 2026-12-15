@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Koru\Models;
 
 use CodeIgniter\Model;
+use Koru\Entities\Forum;
 use Koru\Entities\Topic;
 
 class TopicModel extends Model
@@ -24,14 +25,23 @@ class TopicModel extends Model
     protected $useSoftDeletes = true;
 
     /**
-     * A published topic, with its last post's position as `last_position`, so its page count needs no more queries.
+     * A topic a reader can see, with its readable `forum`, and its last post's position as `last_position` so its page
+     * count needs no more queries.
      */
     public function findForReading(int $id): ?Topic
     {
-        return $this->select("{$this->table}.*, last.position AS last_position")
-            ->join('koru_posts last', "last.id = {$this->table}.last_post_id", 'left')
-            ->where("{$this->table}.visibility", 'published')
-            ->find($id);
+        Readable::published($this->builder(), $this->table)
+            ->select("{$this->table}.*, last.position AS last_position")
+            ->join('koru_posts last', "last.id = {$this->table}.last_post_id", 'left');
+        $topic = $this->find($id);
+
+        if (! $topic instanceof Topic) {
+            return null;
+        }
+
+        $topic->forum = model('ForumModel')->findReadable($topic->forum_id);
+
+        return $topic->forum instanceof Forum ? $topic : null;
     }
 
     /**
@@ -43,7 +53,7 @@ class TopicModel extends Model
      */
     public function listForForum(int $forumId, int $limit, int $offset = 0, ?Topic $before = null): array
     {
-        $this->where('forum_id', $forumId)->where('visibility', 'published');
+        Readable::published($this->builder(), $this->table)->where('forum_id', $forumId);
 
         if ($before instanceof Topic) {
             $this->after($before);

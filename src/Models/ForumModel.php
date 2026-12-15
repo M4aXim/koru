@@ -104,13 +104,15 @@ class ForumModel extends Model
     }
 
     /**
-     * The forums that aren't deleted, as a tree: the top-level ones in order, each with its `children` in order.
-     * A forum under a deleted one is left out with it.
+     * The forums a reader can see, as a tree: the top-level ones in order, each with its `children` in order.
+     * A forum under a hidden one is left out with it.
      *
      * @return list<Forum>
      */
     public function tree(): array
     {
+        Readable::forums($this->builder(), $this->table);
+
         /** @var list<Forum> $forums */
         $forums = $this->orderBy('position')->orderBy('title')->orderBy('id')->findAll();
 
@@ -134,25 +136,15 @@ class ForumModel extends Model
     }
 
     /**
-     * A forum, as opposed to a category or link, that isn't deleted and doesn't sit under a deleted forum, so its page
-     * opens exactly when the index lists it. Checking ancestors costs a query only for nested forums.
+     * A forum, as opposed to a category or link, that a reader can see, so its page opens exactly when the index
+     * lists it.
      */
     public function findReadable(int $id): ?Forum
     {
-        $forum = $this->where('type', 'forum')->find($id);
+        Readable::forums($this->builder(), $this->table)->where('type', 'forum');
+        $forum = $this->find($id);
 
-        if (! $forum instanceof Forum) {
-            return null;
-        }
-
-        $ancestors = array_values(array_diff(array_filter(explode('/', (string) $forum->path)), [(string) $id]));
-
-        // Every ancestor must still be there and not deleted; a purged one counts as hidden too.
-        if ($ancestors !== [] && $this->whereIn('id', $ancestors)->countAllResults() !== count($ancestors)) {
-            return null;
-        }
-
-        return $forum;
+        return $forum instanceof Forum && Readable::inLiveLine($this->db, $forum) ? $forum : null;
     }
 
     /**
