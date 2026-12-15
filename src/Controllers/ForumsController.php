@@ -68,9 +68,9 @@ class ForumsController extends BaseController
      */
     private function topicsBefore(Forum $forum, int $topicId): array
     {
-        $cursor = model('TopicModel')->where('forum_id', $forum->id)->find($topicId);
+        $cursor = model('TopicModel')->findForReading($topicId);
 
-        if (! $cursor instanceof Topic) {
+        if (! $cursor instanceof Topic || $cursor->forum_id !== $forum->id) {
             throw PageNotFoundException::forPageNotFound();
         }
 
