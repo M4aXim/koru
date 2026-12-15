@@ -75,7 +75,7 @@ return [
     'name'               => 'Name',
     'tagSlugHint'        => 'Used in the tag’s address: lowercase letters, digits and hyphens. Left empty, it is made from the name.',
     'tagSlugInvalid'     => 'A slug is 1 to 30 lowercase letters, digits and hyphens.',
-    'tagSlugTaken'       => 'Another tag has this slug.',
+    'tagSlugTaken'       => 'Another tag has the slug “{value}”.',
     'color'              => 'Colour',
     'colorHint'          => 'A hex code, such as #2fa568. Left empty, the tag is grey.',
     'colorInvalid'       => 'A colour is a hex code, such as #2fa568.',

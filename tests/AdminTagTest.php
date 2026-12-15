@@ -96,7 +96,7 @@ final class AdminTagTest extends TestCase
 
         yield 'a name no slug can be made from' => [['name' => '🎉'], $slug];
 
-        yield 'a slug that is taken' => [['name' => 'Other', 'slug' => 'taken'], 'Another tag has this slug.'];
+        yield 'a name whose slug is taken' => [['name' => 'Taken!'], 'Another tag has the slug “taken”.'];
 
         yield 'a colour that is not hex' => [['name' => 'Red', 'color' => 'red;x:y'], 'A colour is a hex code, such as #2fa568.'];
     }

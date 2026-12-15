@@ -109,10 +109,12 @@ class TagModel extends Model
             throw new InvalidArgumentException((string) lang('Koru.tooManyTags', [self::MAX_PER_TOPIC]));
         }
 
-        $this->db->transStart();
-        $this->db->table('koru_topic_tags')->where('topic_id', $topicId)->delete();
-
         $known = $tagIds === [] ? [] : $this->db->table($this->table)->select('id')->whereIn('id', $tagIds)->get()->getResultArray();
+
+        $this->db->transStart();
+        // Writing to the topic's row locks it, so that two saves at once can't add up to more tags than allowed.
+        $this->db->table('koru_topics')->where('id', $topicId)->set('id', 'id', false)->update();
+        $this->db->table('koru_topic_tags')->where('topic_id', $topicId)->delete();
 
         if ($known !== []) {
             $this->db->table('koru_topic_tags')->insertBatch(
@@ -128,13 +130,14 @@ class TagModel extends Model
     /**
      * Takes deleted tags off their topics.
      *
-     * @param array{id: list<int|string>|null} $event
+     * @param array{id: list<int|string>|null, result: bool} $event
      *
      * @return array<string, mixed>
      */
     protected function untagTopics(array $event): array
     {
-        if (($event['id'] ?? []) !== []) {
+        // The event comes after a failed delete too.
+        if ($event['result'] && ($event['id'] ?? []) !== []) {
             $this->db->table('koru_topic_tags')->whereIn('tag_id', $event['id'])->delete();
         }
 

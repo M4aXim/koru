@@ -32,7 +32,7 @@ Preconditions:
   `textbox "Slug": getting-started`.
 - **Refuse.** On `/admin/tags/new`, fill Name `Other` and Slug `Getting Started`, and Save. The outline has
   `A slug is 1 to 30 lowercase letters, digits and hyphens.` With Slug `getting-started` it has
-  `Another tag has this slug.`
+  `Another tag has the slug “getting-started”.`
 - **Empty page.** Run `scripts/browser <run> goto /forum/tag/getting-started`. `status: 200`,
   `heading "Getting started" [level=1]` and `No topics with this tag yet.`
 - **Tag the topics.** Nothing in the UI tags a topic yet, so set the precondition:

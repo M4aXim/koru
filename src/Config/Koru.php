@@ -41,7 +41,7 @@ class Koru extends BaseConfig
     public string $section = 'main';
 
     /**
-     * How many topics a forum page lists.
+     * How many topics a page of the feed, a forum or a tag lists.
      */
     public int $topicsPerPage = 25;
 
