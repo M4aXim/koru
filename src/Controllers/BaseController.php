@@ -39,9 +39,12 @@ abstract class BaseController extends BonfireController
     /**
      * Renders a Koru view. A theme overrides one by providing `koru/{name}.php`, and the forum's shell
      * by providing `koru/layout.php`. Pages extend `$shell`, which extends the site's `$layout`, and include `$pager`.
+     * The shell's navigation lists `$categories`, the top-level categories, unless the page already passes them.
      */
     protected function view(string $name, array $data = []): string
     {
+        $data['categories'] ??= model('ForumModel')->categories();
+
         return $this->render($this->locate($name), $data + [
             'shell'   => $this->locate('layout'),
             'pager'   => $this->locate('pager'),
