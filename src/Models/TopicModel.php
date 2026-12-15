@@ -48,7 +48,7 @@ class TopicModel extends Model
     /**
      * A forum's published topics, pinned ones first, then by latest activity. Reads the
      * (forum_id, visibility, is_pinned, last_posted_at, id) index in order. With `$before`, starts after that topic
-     * instead of skipping `$offset` rows, so a deep page costs the same as the first.
+     * instead of skipping `$offset` rows, so a deep page costs the same as the first. Each has its `tags`.
      *
      * @return list<Topic>
      */
@@ -60,16 +60,17 @@ class TopicModel extends Model
             $this->after($before);
         }
 
-        return $this->orderBy('is_pinned', 'DESC')
+        return model('TagModel')->loadFor($this->orderBy('is_pinned', 'DESC')
             ->orderBy('last_posted_at', 'DESC')
             ->orderBy('id', 'DESC')
-            ->findAll($limit, $offset);
+            ->findAll($limit, $offset));
     }
 
     /**
-     * The home feed's published topics in `$forums`, by latest activity, pinned or not. With `$before`, starts after
-     * that topic. Reads the (visibility, last_posted_at, id) index in order or, with `$unanswered`, the
-     * (visibility, answer_post_id, reply_count, last_posted_at) one.
+     * The published topics in `$forums`, by latest activity, pinned or not, each with its `tags`. With `$before`,
+     * starts after that topic. Reads the (visibility, last_posted_at, id) index in order or, with `unanswered`, the
+     * (visibility, answer_post_id, reply_count, last_posted_at) one. No index has both a topic's tags and its latest
+     * activity, so with `tag` the database either walks the first index or sorts all the tag's topics.
      *
      * @param list<int>                                                $forums the forums a reader can see
      * @param array{unanswered?: bool, author?: int|string, tag?: int} $only   only topics with no replies and no
@@ -102,7 +103,7 @@ class TopicModel extends Model
             $this->olderThan($before);
         }
 
-        return $this->orderBy('last_posted_at', 'DESC')->orderBy('id', 'DESC')->findAll($limit);
+        return model('TagModel')->loadFor($this->orderBy('last_posted_at', 'DESC')->orderBy('id', 'DESC')->findAll($limit));
     }
 
     /**

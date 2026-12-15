@@ -24,5 +24,6 @@
   pages, and `/forum/tag/{slug}` lists a tag's topics. It needs the new `koru.tags.list`, `koru.tags.create`,
   `koru.tags.edit` and `koru.tags.delete` permissions: run `php spark bonfire:permissions` after updating. Members can't
   tag topics until posting arrives.
-- The rows of a topic list are a view of their own, `topics`, which a theme can override as `koru/topics.php`.
+- The rows of a topic list and a topic's tags are views of their own, which a theme can override as `koru/topics.php`
+  and `koru/tags.php`.
 - Requires PHP 8.4+.

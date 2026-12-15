@@ -10,7 +10,8 @@ use Koru\Entities\Topic;
  * @var Forum      $forum
  * @var Topic      $topic
  * @var list<Post> $posts
- * @var string     $pager the pager view, given `$page`, `$pages` and `$pageLink`
+ * @var string     $tagList the view of the topic's tags
+ * @var string     $pager   the pager view, given `$page`, `$pages` and `$pageLink`
  */
 $this->extend($shell) ?>
 
@@ -19,13 +20,7 @@ $this->extend($shell) ?>
     <a href="<?= esc($forum->link(), 'attr') ?>"><?= esc($forum->title) ?></a>
 </nav>
 <h1 class="koru-title"><?= esc($topic->title) ?></h1>
-<?php if ($topic->tags !== []) : ?>
-    <ul class="koru-tags" role="list" aria-label="<?= esc(lang('Koru.tags'), 'attr') ?>">
-        <?php foreach ($topic->tags as $tag) : ?>
-            <li><a class="koru-tag" href="<?= esc($tag->link(), 'attr') ?>"<?= $tag->color ? ' style="--koru-tag-color: ' . esc($tag->color, 'attr') . '"' : '' ?>><?= esc($tag->name) ?></a></li>
-        <?php endforeach ?>
-    </ul>
-<?php endif ?>
+<?= $this->setVar('tags', $topic->tags)->include($tagList) ?>
 
 <ol class="koru-posts" role="list">
     <?php foreach ($posts as $post) : ?>

@@ -50,9 +50,7 @@ class TagResource extends Resource
     public function beforeSave(array $data, mixed $record): array
     {
         if ((string) $data['slug'] === '') {
-            helper('url');
-            $slug         = mb_url_title(str_replace('_', ' ', (string) $data['name']), '-', true);
-            $data['slug'] = trim(substr($slug, 0, 30), '-');
+            $data['slug'] = TagModel::slugFrom((string) $data['name']);
         }
 
         if ($data['color'] === '') {

@@ -39,7 +39,7 @@ abstract class BaseController extends BonfireController
     /**
      * Renders a Koru view. A theme overrides one by providing `koru/{name}.php`, and the forum's shell
      * by providing `koru/layout.php`. Pages extend `$shell`, which extends the site's `$layout`, and include
-     * `$topicList` and `$pager`. The shell's navigation lists `$categories`, the top-level categories, unless the page already passes them.
+     * `$topicList`, `$tagList` and `$pager`. The shell's navigation lists `$categories`, the top-level categories, unless the page already passes them.
      */
     protected function view(string $name, array $data = []): string
     {
@@ -49,6 +49,7 @@ abstract class BaseController extends BonfireController
             'shell'     => $this->locate('layout'),
             'pager'     => $this->locate('pager'),
             'topicList' => $this->locate('topics'),
+            'tagList'   => $this->locate('tags'),
             'layout'    => $this->config->layout,
             'section'   => $this->config->section,
         ]);

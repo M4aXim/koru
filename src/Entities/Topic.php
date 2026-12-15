@@ -31,7 +31,7 @@ class Topic extends Entity
     public ?Forum $forum = null;
 
     /**
-     * The topic's tags by name, when loaded by TagModel::loadFor().
+     * The topic's tags by name, when loaded by TagModel::loadFor(), as TopicModel's lists are.
      *
      * @var list<Tag>
      */

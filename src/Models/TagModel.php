@@ -50,14 +50,27 @@ class TagModel extends Model
     protected $afterDelete = ['untagTopics'];
 
     /**
+     * A slug made from a tag's name: `Crème brûlée` becomes `creme-brulee`. Empty when the name has nothing to make
+     * one from.
+     */
+    public static function slugFrom(string $name): string
+    {
+        helper('url');
+
+        return trim(substr(mb_url_title(str_replace('_', ' ', $name), '-', true), 0, 30), '-');
+    }
+
+    /**
      * Gives the topics their `tags`, in one query.
      *
      * @param list<Topic> $topics
+     *
+     * @return list<Topic>
      */
-    public function loadFor(array $topics): void
+    public function loadFor(array $topics): array
     {
         if ($topics === []) {
-            return;
+            return [];
         }
 
         $rows = $this->db->table('koru_topic_tags tt')
@@ -76,6 +89,8 @@ class TagModel extends Model
         foreach ($topics as $topic) {
             $topic->tags = $tags[$topic->id] ?? [];
         }
+
+        return $topics;
     }
 
     /**
