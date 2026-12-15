@@ -18,6 +18,7 @@ use CodeIgniter\Entity\Entity;
 /**
  * A node of the forum tree: a category, a forum or a link forum.
  *
+ * @property int         $id
  * @property string|null $link_url
  * @property string      $slug
  * @property string      $type

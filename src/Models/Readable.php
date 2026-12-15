@@ -18,15 +18,15 @@ use CodeIgniter\Database\BaseConnection;
 use Koru\Entities\Forum;
 
 /**
- * What a reader can see: a forum that passes forums() and whose ancestors all do too, a published topic in such a
- * forum, and a published post in such a topic. ForumModel::findReadable(), TopicModel::findForReading() and
- * PostModel::findForPermalink() build that chain, each on the one before.
+ * What a reader can see: a forum that passes forums() and whose ancestors all do too, and that ForumPolicy lets them
+ * view, a published topic in such a forum, and a published post in such a topic. ForumModel::findReadable(),
+ * TopicModel::findForReading() and PostModel::findForPermalink() build that chain, each on the one before.
  */
 final class Readable
 {
     /**
      * Limits the query to published, undeleted posts or topics, as `$alias`. This part doesn't depend on who reads, so
-     * the Recounter counts by it too: per-group access from `koru_forum_access` belongs in forums(), never here.
+     * the Recounter counts by it too: per-group access belongs to ForumPolicy, never here.
      */
     public static function published(BaseBuilder $query, string $alias): BaseBuilder
     {
@@ -34,7 +34,8 @@ final class Readable
     }
 
     /**
-     * Limits the query to forums a reader can see on their own, as `$alias`. A forum's ancestors must pass too.
+     * Limits the query to undeleted forums, as `$alias`. A forum's ancestors must pass too. ForumModel then leaves out
+     * those the reader's groups can't view.
      */
     public static function forums(BaseBuilder $query, string $alias): BaseBuilder
     {
