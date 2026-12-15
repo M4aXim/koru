@@ -57,7 +57,7 @@ class ForumsController extends BaseController
             'page'     => $page,
             'pages'    => $this->numberedPages($forum, $page, $hasMore),
             'pageLink' => $forum->link(...),
-            'older'    => $older instanceof Topic ? $forum->link() . '?before=' . $older->id : null,
+            'older'    => $older instanceof Topic ? $forum->linkBefore($older) : null,
         ]);
     }
 

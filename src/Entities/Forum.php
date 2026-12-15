@@ -69,4 +69,12 @@ class Forum extends Entity
 
         return $page === 1 ? $url : $url . '?page=' . $page;
     }
+
+    /**
+     * The forum's topics after `$topic`, past the numbered pages.
+     */
+    public function linkBefore(Topic $topic): string
+    {
+        return $this->link() . '?before=' . $topic->id;
+    }
 }

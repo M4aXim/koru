@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use Koru\Entities\Forum;
+use Koru\Entities\Topic;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestCase;
 
@@ -45,5 +46,12 @@ final class AddressesTest extends TestCase
     public function testForumAnswersWhereItGoes(array $row, int $page, ?string $expected): void
     {
         $this->assertSame($expected, (new Forum($row))->link($page));
+    }
+
+    public function testForumPagesOnPastATopicByCursor(): void
+    {
+        $forum = new Forum(['id' => 12, 'type' => 'forum', 'slug' => 'plugins']);
+
+        $this->assertSame('http://example.com/index.php/forum/f/12-plugins?before=40', $forum->linkBefore(new Topic(['id' => 40])));
     }
 }
