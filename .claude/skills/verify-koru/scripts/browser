@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Drives run <run-id>'s site in a headless Chromium that stays open between calls.
+#
+#   scripts/browser <run-id> start            start the browser daemon for this run
+#   scripts/browser <run-id> <cmd> [flags]    see SKILL.md, "Drive"
+#   scripts/browser <run-id> stop
+set -euo pipefail
+source "$(dirname "$0")/lib.sh"
+
+RUN_ID="${1:-}"; CMD="${2:-}"
+load_run "$RUN_ID"
+shift 2 || die "give a command"
+RUN_DIR="$(run_dir "$RUN_ID")"
+HARNESS="$SKILL_DIR/harness"
+
+case "$CMD" in
+start)
+    if [ -f "$RUN_DIR/browser.port" ] && kill -0 "$(cat "$RUN_DIR/browser.pid" 2>/dev/null)" 2>/dev/null; then
+        echo "browser already running on port $(cat "$RUN_DIR/browser.port")"; exit 0
+    fi
+    [ -d "$HARNESS/node_modules/playwright" ] || (cd "$HARNESS" && npm install --silent --no-audit --no-fund >/dev/null)
+    (cd "$HARNESS" && npx --no-install playwright install chromium >/dev/null)
+    BPORT="$(free_port)"
+    nohup node "$HARNESS/browser.mjs" serve "$BPORT" "$BASE_URL" >"$RUN_DIR/browser.log" 2>&1 &
+    echo $! >"$RUN_DIR/browser.pid"
+    echo "$BPORT" >"$RUN_DIR/browser.port"
+    for _ in $(seq 1 40); do
+        grep -q "browser harness on" "$RUN_DIR/browser.log" 2>/dev/null && { echo "browser ready (port $BPORT, 1280x720)"; exit 0; }
+        sleep 0.25
+    done
+    cat "$RUN_DIR/browser.log"; die "browser did not start"
+    ;;
+stop)
+    [ -f "$RUN_DIR/browser.port" ] || { echo "no browser running"; exit 0; }
+    node "$HARNESS/browser.mjs" call "$(cat "$RUN_DIR/browser.port")" stop || true
+    kill "$(cat "$RUN_DIR/browser.pid")" 2>/dev/null || true
+    rm -f "$RUN_DIR/browser.port" "$RUN_DIR/browser.pid"
+    ;;
+*)
+    [ -f "$RUN_DIR/browser.port" ] || die "no browser for run $RUN_ID. Run: scripts/browser $RUN_ID start"
+    exec node "$HARNESS/browser.mjs" call "$(cat "$RUN_DIR/browser.port")" "$CMD" "$@"
+    ;;
+esac
