@@ -48,6 +48,8 @@ if ($loose !== []) {
                                 <?php if ($forum->isLink()) : ?>
                                     <a href="<?= esc($forum->link_url, 'attr') ?>" rel="noopener"><?= esc($forum->title) ?></a>
                                     <span class="koru-forum__external"><?= esc(lang('Koru.externalLink')) ?></span>
+                                <?php elseif ($forum->isCategory()) : ?>
+                                    <?= esc($forum->title) ?>
                                 <?php else : ?>
                                     <a href="<?= esc($forum->link(), 'attr') ?>"><?= esc($forum->title) ?></a>
                                 <?php endif ?>
@@ -58,7 +60,7 @@ if ($loose !== []) {
                             <?php if ($forum->children !== []) : ?>
                                 <ul class="koru-subforums" role="list" aria-label="<?= esc(lang('Koru.subforums'), 'attr') ?>">
                                     <?php foreach ($forum->children as $child) : ?>
-                                        <li><a href="<?= esc($child->link(), 'attr') ?>"<?= $child->isLink() ? ' rel="noopener"' : '' ?>><?= esc($child->title) ?></a></li>
+                                        <li><?php if ($child->isCategory()) : ?><?= esc($child->title) ?><?php else : ?><a href="<?= esc($child->link(), 'attr') ?>"<?= $child->isLink() ? ' rel="noopener"' : '' ?>><?= esc($child->title) ?></a><?php endif ?></li>
                                     <?php endforeach ?>
                                 </ul>
                             <?php endif ?>

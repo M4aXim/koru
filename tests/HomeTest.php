@@ -49,6 +49,7 @@ final class HomeTest extends TestCase
         $forums->insert(['type' => 'category', 'title' => 'Meta', 'slug' => 'meta', 'position' => 1]);
         $plugins = $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'slug' => 'plugins', 'parent_id' => $garret]);
         $forums->insert(['type' => 'link', 'title' => 'Docs', 'slug' => 'docs', 'parent_id' => $garret, 'link_url' => 'https://example.org/docs']);
+        $regional = $forums->insert(['type' => 'category', 'title' => 'Regional', 'slug' => 'regional', 'parent_id' => $garret]);
         $this->db->table('koru_forums')->where('id', $plugins)->update(['topic_count' => 1200, 'post_count' => 3400]);
 
         $result = $this->get('forum');
@@ -61,6 +62,9 @@ final class HomeTest extends TestCase
         $this->assertLessThan(strpos($body, 'Garret'), strpos($body, 'Meta'), 'Categories are in position order');
         $result->assertSee('Plugins', 'h3');
         $result->assertSeeElement('a[href=' . site_url("forum/f/{$plugins}-plugins") . ']');
+        // A category has no forum page to link to.
+        $result->assertSee('Regional', 'h3');
+        $result->assertDontSeeElement('a[href=' . site_url("forum/f/{$regional}-regional") . ']');
         $result->assertSee(lang('Koru.topicCount', [1200]));
         $result->assertSee(lang('Koru.postCount', [3400]));
         $result->assertSee(lang('Koru.noPostsYet'));
