@@ -24,6 +24,19 @@ class TopicModel extends Model
     protected $useSoftDeletes = true;
 
     /**
+     * A published topic, with its last post's position as `last_position`, so its page count needs no more queries.
+     */
+    public function findForReading(int $id): ?Topic
+    {
+        $posts = $this->db->prefixTable('koru_posts');
+
+        return $this->select("{$this->table}.*, last.position AS last_position")
+            ->join("{$posts} last", "last.id = {$this->table}.last_post_id", 'left')
+            ->where("{$this->table}.visibility", 'published')
+            ->find($id);
+    }
+
+    /**
      * A forum's published topics, pinned ones first, then by latest activity. Reads the
      * (forum_id, visibility, is_pinned, last_posted_at, id) index in order. With `$before`, starts after that topic
      * instead of skipping `$offset` rows, so a deep page costs the same as the first.

@@ -31,4 +31,14 @@ class Topic extends Entity
         'view_count'  => 'int',
     ];
     protected $dates = ['last_posted_at', 'created_at', 'updated_at', 'deleted_at'];
+
+    /**
+     * The topic's canonical address. Page 1 has no page number.
+     */
+    public function link(int $page = 1): string
+    {
+        $key = $this->id . '-' . $this->slug;
+
+        return $page === 1 ? url_to('koru-topic', $key) : url_to('koru-topic-page', $key, $page);
+    }
 }

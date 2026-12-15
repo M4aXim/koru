@@ -19,6 +19,8 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     $routes->get('/', 'HomeController::index', ['as' => 'koru-home']);
     // Each address starts with the ID, as in `f/12-plugins`, so a changed slug never breaks a link.
     $routes->get('f/(:segment)', 'ForumsController::show/$1', ['as' => 'koru-forum']);
+    $routes->get('t/(:segment)', 'TopicsController::show/$1', ['as' => 'koru-topic']);
+    $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page']);
 });
 
 resource_routes($routes, ForumResource::class);

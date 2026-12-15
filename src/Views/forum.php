@@ -32,7 +32,7 @@ $this->extend($shell) ?>
                     <?php if ($topic->is_pinned) : ?>
                         <span class="koru-topic__badge"><?= esc(lang('Koru.pinned')) ?></span>
                     <?php endif ?>
-                    <a class="koru-topic__title" href="#"><?= esc($topic->title) ?></a>
+                    <a class="koru-topic__title" href="<?= esc($topic->link(), 'attr') ?>"><?= esc($topic->title) ?></a>
                     <span class="koru-topic__author"><?= esc($topic->author_name) ?></span>
                 </div>
                 <p class="koru-topic__stats">

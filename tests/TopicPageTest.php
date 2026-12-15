@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of Koru.
+ *
+ * (c) Lonnie Ezell <lonnieje@gmail.com>
+ *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ */
+
+namespace Tests;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\ForumFixtures;
+use Tests\Support\TestCase;
+
+/**
+ * @internal
+ */
+final class TopicPageTest extends TestCase
+{
+    use ForumFixtures;
+
+    public function testPageNShowsOnlyThePostsInItsPositionRange(): void
+    {
+        config('Koru')->postsPerPage = 3;
+
+        $topic = $this->makeTopic($this->makeForum(), ['title' => 'Hello there'], posts: 7);
+
+        $result = $this->get("forum/t/{$topic}-a-topic/2");
+
+        $result->assertOK();
+        $result->assertSee('Hello there', 'h1');
+        $result->assertSee('Post number 4');
+        $result->assertSee('Post number 6');
+        $result->assertDontSee('Post number 3');
+        $result->assertDontSee('Post number 7');
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function nonCanonicalAddresses(): iterable
+    {
+        yield 'wrong slug' => ['{id}-old-title/2', '{id}-a-topic/2'];
+
+        yield 'no slug' => ['{id}', '{id}-a-topic'];
+
+        yield 'page 1 spelled out' => ['{id}-a-topic/1', '{id}-a-topic'];
+    }
+
+    #[DataProvider('nonCanonicalAddresses')]
+    public function testNonCanonicalAddressRedirectsPermanently(string $path, string $canonical): void
+    {
+        config('Koru')->postsPerPage = 3;
+
+        $topic = $this->makeTopic($this->makeForum(), posts: 4);
+
+        $result = $this->get('forum/t/' . str_replace('{id}', (string) $topic, $path));
+
+        $this->assertSame(301, $result->response()->getStatusCode());
+        $this->assertSame(site_url('forum/t/' . str_replace('{id}', (string) $topic, $canonical)), $result->getRedirectUrl());
+    }
+}

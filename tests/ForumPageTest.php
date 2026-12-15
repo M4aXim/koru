@@ -29,7 +29,7 @@ final class ForumPageTest extends TestCase
         $forum = $this->makeForum(['title' => 'Plugins', 'slug' => 'plugins']);
         $this->makeTopic($forum, ['title' => 'Older', 'last_posted_at' => '2026-12-01 10:00:00']);
         $this->makeTopic($forum, ['title' => 'Pinned rules', 'is_pinned' => 1, 'last_posted_at' => '2026-11-01 10:00:00']);
-        $this->makeTopic($forum, ['title' => 'Newest', 'last_posted_at' => '2026-12-03 10:00:00']);
+        $newest = $this->makeTopic($forum, ['title' => 'Newest', 'slug' => 'newest', 'last_posted_at' => '2026-12-03 10:00:00']);
         $this->makeTopic($forum, ['title' => 'Hidden', 'visibility' => 'pending', 'last_posted_at' => '2026-12-04 10:00:00']);
 
         $result = $this->get("forum/f/{$forum}-plugins");
@@ -38,6 +38,7 @@ final class ForumPageTest extends TestCase
         $result->assertSee('Plugins', 'h1');
         $result->assertDontSee('Hidden');
         $this->assertSame(['Pinned rules', 'Newest', 'Older'], $this->topicTitles($result->response()->getBody()));
+        $result->assertSeeElement('a[href=' . site_url("forum/t/{$newest}-newest") . ']');
     }
 
     public function testNumberedPagesStopAtTheDepthLimitThenACursorPagesOn(): void

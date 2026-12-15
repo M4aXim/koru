@@ -55,4 +55,5 @@ return [
     'replyCount'         => '{0, plural, =1{# reply} other{# replies}}',
     'pages'              => 'Pages',
     'olderTopics'        => 'Older topics',
+    'breadcrumbs'        => 'Breadcrumbs',
 ];
