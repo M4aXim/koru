@@ -429,6 +429,46 @@
         gap: 0 0.75rem;
     }
 
+    .koru-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    /* Below a page's title, the tags take over the title's bottom space. */
+    .koru-title:has(+ .koru-tags) {
+        margin-block-end: 0.5rem;
+    }
+
+    .koru-title + .koru-tags {
+        margin-block-end: calc(var(--koru-space) * 1.5);
+    }
+
+    /* A view sets --koru-tag-color to the tag's own colour. It shows as a dot, so the text stays readable on any. */
+    .koru-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4em;
+        padding: 0.1em 0.6em;
+        border: 1px solid var(--koru-border);
+        border-radius: 1em;
+        color: var(--koru-text);
+        font-size: var(--koru-size-small);
+        text-decoration: none;
+
+        &::before {
+            content: "";
+            inline-size: 0.6em;
+            block-size: 0.6em;
+            border-radius: 50%;
+            background: var(--koru-tag-color, var(--koru-muted));
+        }
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
     /* A wide list puts the reply count and the latest activity in a column of their own. */
     @container koru-topics (inline-size >= 36rem) {
         .koru-topic {

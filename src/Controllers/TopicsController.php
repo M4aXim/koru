@@ -41,7 +41,15 @@ class TopicsController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        return $this->redirectToCanonical($topic->link($page)) ?? $this->view('topic', [
+        $redirect = $this->redirectToCanonical($topic->link($page));
+
+        if ($redirect instanceof RedirectResponse) {
+            return $redirect;
+        }
+
+        model('TagModel')->loadFor([$topic]);
+
+        return $this->view('topic', [
             'forum'    => $topic->forum,
             'topic'    => $topic,
             'posts'    => model('PostModel')->onPage($topic->id, $page, $perPage),

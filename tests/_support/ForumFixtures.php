@@ -58,6 +58,23 @@ trait ForumFixtures
     }
 
     /**
+     * A tag on the topics.
+     *
+     * @param list<int> $topicIds
+     */
+    protected function makeTag(string $name, array $topicIds = []): int
+    {
+        $this->db->table('koru_tags')->insert(['name' => $name, 'slug' => strtolower($name), 'color' => '#2fa568']);
+        $tagId = (int) $this->db->insertID();
+
+        foreach ($topicIds as $topicId) {
+            $this->db->table('koru_topic_tags')->insert(['topic_id' => $topicId, 'tag_id' => $tagId]);
+        }
+
+        return $tagId;
+    }
+
+    /**
      * The titles of a topic list's rows, in order.
      *
      * @return list<string>

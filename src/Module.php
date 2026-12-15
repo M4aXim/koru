@@ -17,12 +17,14 @@ use Bonfire\Config\Services;
 use Bonfire\Core\BaseModule;
 use Bonfire\Resources\ResourceTab;
 use Koru\Resources\ForumResource;
+use Koru\Resources\TagResource;
 
 class Module extends BaseModule
 {
     public function initAdmin(): void
     {
         service('resources')->register(ForumResource::class, icon: 'fas fa-comments');
+        service('resources')->register(TagResource::class, icon: 'fas fa-tags');
 
         Services::resourceTabs()->addTabFor('forums', new ResourceTab([
             'title'      => lang('Koru.access'),

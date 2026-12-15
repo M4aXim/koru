@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use CodeIgniter\Router\RouteCollection;
 use Koru\Resources\ForumResource;
+use Koru\Resources\TagResource;
 
 /** @var RouteCollection $routes */
 $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Controllers'], static function (RouteCollection $routes): void {
@@ -22,9 +23,11 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     $routes->get('t/(:segment)', 'TopicsController::show/$1', ['as' => 'koru-topic']);
     $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page']);
     $routes->get('p/(:num)', 'PostsController::show/$1', ['as' => 'koru-post']);
+    $routes->get('tag/(:segment)', 'TagsController::show/$1', ['as' => 'koru-tag']);
 });
 
 resource_routes($routes, ForumResource::class);
+resource_routes($routes, TagResource::class);
 
 $routes->group(ADMIN_AREA, ['namespace' => 'Koru\Controllers\Admin'], static function (RouteCollection $routes): void {
     $routes->get('forums/(:num)/access', 'ForumAccessController::edit/$1', ['as' => 'forums-access']);

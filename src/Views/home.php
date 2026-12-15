@@ -7,11 +7,12 @@ use Koru\Entities\Topic;
  *
  * Each tab is a link to its own address. With htmx, it swaps in the `#koru-feed` of that page instead.
  *
- * @var list<Topic>                                             $topics each with its `forum`
- * @var string                                                  $tab    the tab shown: '' (Recent), `unanswered` or `mine`
+ * @var list<Topic>                                             $topics    each with its `forum`
+ * @var string                                                  $tab       the tab shown: '' (Recent), `unanswered` or `mine`
  * @var list<array{label: string, link: string, current: bool}> $tabs
- * @var int|null                                                $page   1, or null on a page after the `?before=` cursor
- * @var string                                                  $pager  the pager view, given `$page`, `$pages`, `$pageLink` and `$older`
+ * @var int|null                                                $page      1, or null on a page after the `?before=` cursor
+ * @var string                                                  $topicList the view of the topics' rows
+ * @var string                                                  $pager     the pager view, given `$page`, `$pages`, `$pageLink` and `$older`
  */
 $this->extend($shell) ?>
 
@@ -42,23 +43,7 @@ $this->extend($shell) ?>
         <?php endif ?>
     </section>
 <?php else : ?>
-    <ul class="koru-topics" role="list">
-        <?php foreach ($topics as $topic) : ?>
-            <li class="koru-topic">
-                <div class="koru-topic__main">
-                    <a class="koru-topic__title" href="<?= esc($topic->link(), 'attr') ?>"><?= esc($topic->title) ?></a>
-                    <span class="koru-topic__author">
-                        <a href="<?= esc($topic->forum->link(), 'attr') ?>"><?= esc($topic->forum->title) ?></a>
-                        · <?= esc($topic->author_name) ?>
-                    </span>
-                </div>
-                <p class="koru-topic__stats">
-                    <span><?= esc(lang('Koru.replyCount', [$topic->reply_count])) ?></span>
-                    <time datetime="<?= esc($topic->last_posted_at->format(DATE_ATOM), 'attr') ?>"><?= esc($topic->last_posted_at->humanize()) ?></time>
-                </p>
-            </li>
-        <?php endforeach ?>
-    </ul>
+    <?= $this->include($topicList) ?>
 <?php endif ?>
 
 <?= $this->include($pager) ?>
