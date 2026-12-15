@@ -25,7 +25,7 @@ class Recounter
     /**
      * A published, undeleted row of the given table alias.
      */
-    private const LIVE = "%1\$s.visibility = 'published' AND %1\$s.deleted_at IS NULL";
+    private const string LIVE = "%1\$s.visibility = 'published' AND %1\$s.deleted_at IS NULL";
 
     private readonly string $topics;
     private readonly string $posts;

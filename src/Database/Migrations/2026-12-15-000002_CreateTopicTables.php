@@ -39,7 +39,7 @@ class CreateTopicTables extends Migration
     {
         $this->forge->addField([
             'id'             => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
-            'forum_id'     => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
+            'forum_id'       => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
             'user_id'        => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'null' => true],
             'author_name'    => ['type' => 'varchar', 'constraint' => 255],
             'title'          => ['type' => 'varchar', 'constraint' => 255],
@@ -75,11 +75,11 @@ class CreateTopicTables extends Migration
     private function createPosts(): void
     {
         $this->forge->addField([
-            'id'               => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
-            'topic_id'         => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
-            'forum_id'         => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
-            'user_id'          => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'null' => true],
-            'author_name'      => ['type' => 'varchar', 'constraint' => 255],
+            'id'          => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+            'topic_id'    => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
+            'forum_id'    => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
+            'user_id'     => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'null' => true],
+            'author_name' => ['type' => 'varchar', 'constraint' => 255],
             // The post's number within its topic. The opening post is 1. A page of the topic is a range of these.
             'position'         => ['type' => 'int', 'constraint' => 11, 'unsigned' => true],
             'reply_to_post_id' => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'null' => true],

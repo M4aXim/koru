@@ -34,7 +34,7 @@ final class SeederTest extends TestCase
         // Every topic's posts are numbered 1 to n with no gaps, and its reply count is n - 1.
         $topics = $this->db->query('SELECT t.id, t.reply_count, COUNT(p.id) AS posts, MIN(p.position) AS first, MAX(p.position) AS last '
             . 'FROM ' . $this->db->prefixTable('koru_topics') . ' t JOIN ' . $this->db->prefixTable('koru_posts') . ' p ON p.topic_id = t.id GROUP BY t.id, t.reply_count')->getResultArray();
-        $this->assertNotEmpty($topics);
+        $this->assertNotSame([], $topics);
 
         foreach ($topics as $topic) {
             $this->assertSame([1, (int) $topic['posts'], (int) $topic['posts'] - 1], [(int) $topic['first'], (int) $topic['last'], (int) $topic['reply_count']]);

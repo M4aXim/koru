@@ -74,19 +74,7 @@ final class TopicPageTest extends TestCase
         $result->assertRedirectTo(site_url("forum/t/{$topic}-a-topic/2") . "#p{$fifth}");
     }
 
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function nonCanonicalAddresses(): iterable
-    {
-        yield 'wrong slug' => ['{id}-old-title/2', '{id}-a-topic/2'];
-
-        yield 'no slug' => ['{id}', '{id}-a-topic'];
-
-        yield 'page 1 spelled out' => ['{id}-a-topic/1', '{id}-a-topic'];
-    }
-
-    #[DataProvider('nonCanonicalAddresses')]
+    #[DataProvider('provideNonCanonicalAddressRedirectsPermanently')]
     public function testNonCanonicalAddressRedirectsPermanently(string $path, string $canonical): void
     {
         config('Koru')->postsPerPage = 3;
@@ -97,5 +85,17 @@ final class TopicPageTest extends TestCase
 
         $this->assertSame(301, $result->response()->getStatusCode());
         $this->assertSame(site_url('forum/t/' . str_replace('{id}', (string) $topic, $canonical)), $result->getRedirectUrl());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideNonCanonicalAddressRedirectsPermanently(): iterable
+    {
+        yield 'wrong slug' => ['{id}-old-title/2', '{id}-a-topic/2'];
+
+        yield 'no slug' => ['{id}', '{id}-a-topic'];
+
+        yield 'page 1 spelled out' => ['{id}-a-topic/1', '{id}-a-topic'];
     }
 }

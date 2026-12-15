@@ -16,9 +16,11 @@ namespace Koru\Entities;
 use CodeIgniter\Entity\Entity;
 
 /**
- * @property int    $id
- * @property bool   $is_pinned
- * @property string $slug
+ * @property int             $forum_id
+ * @property int             $id
+ * @property bool            $is_pinned
+ * @property int|string|null $last_position the last post's position, when loaded by TopicModel::findForReading()
+ * @property string          $slug
  */
 class Topic extends Entity
 {

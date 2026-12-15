@@ -14,9 +14,9 @@ declare(strict_types=1);
 namespace Koru\Database\Seeds;
 
 use CodeIgniter\Database\Seeder;
+use Faker\Factory;
 use Faker\Generator;
 use Koru\Database\Recounter;
-use Koru\Models\ForumModel;
 use RuntimeException;
 
 /**
@@ -38,7 +38,11 @@ class KoruSeeder extends Seeder
 
     public function run(): void
     {
-        $this->faker = self::faker() ?? throw new RuntimeException('The Koru seeder needs fakerphp/faker: composer require --dev fakerphp/faker');
+        if (! class_exists(Factory::class)) {
+            throw new RuntimeException('The Koru seeder needs fakerphp/faker: composer require --dev fakerphp/faker');
+        }
+
+        $this->faker = Factory::create();
         helper('url');
 
         $this->db->transStart();
@@ -80,7 +84,7 @@ class KoruSeeder extends Seeder
      */
     private function seedForums(): array
     {
-        $model    = model(ForumModel::class);
+        $model    = model('ForumModel');
         $category = $model->insert(['type' => 'category', 'title' => 'Seeded', 'slug' => 'seeded']);
         $forums   = [];
 
