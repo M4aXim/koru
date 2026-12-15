@@ -56,7 +56,7 @@ return [
     'restrict'           => 'Restrict this forum to groups',
     'restrictHint'       => 'Off, the forum has the access of the one it sits under, or is open to everyone. On, only the groups below get in.',
     'groupAccess'        => 'What each group may do',
-    'groupAccessHint'    => 'Used when the forum is restricted, and by the forums under it that have no restriction of their own. A group also needs View on every forum above. Guests can only view.',
+    'groupAccessHint'    => 'Used when the forum is restricted, and by the forums under it that have no restriction of their own. Start topics and Reply only work with View, and View only with View on every forum above. Guests can only view.',
     'group'              => 'Group',
     'everyone'           => 'Everyone, guests included',
     'can'                => ['view' => 'View', 'start' => 'Start topics', 'reply' => 'Reply'],

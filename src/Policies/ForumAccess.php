@@ -57,7 +57,16 @@ class ForumAccess
      */
     public function allows(?User $user, string $ability, int $forumId): bool
     {
-        $line = $this->restrictions()[$forumId] ?? [];
+        // A forum the cache doesn't know is newer than the cache. Taking it for an unrestricted one would open it.
+        if (! isset($this->restrictions()[$forumId])) {
+            $this->clear();
+        }
+
+        $line = $this->restrictions()[$forumId] ?? null;
+
+        if ($line === null) {
+            return false;
+        }
 
         foreach ($line as $restriction) {
             if (! self::grants($restriction, 'view', $user)) {
@@ -117,12 +126,20 @@ class ForumAccess
     }
 
     /**
-     * Forgets the cached restrictions. Call it after access, or a forum's place in the tree, has changed.
+     * Forgets the cached restrictions. Call it after access, or a forum's place in the tree, has changed. save() and
+     * ForumModel do, but inside a transaction of the caller's, call it again after the commit: until then another
+     * request can cache the old rows.
      */
     public function clear(): void
     {
         $this->lines = null;
+        $version     = $this->cache->get(self::VERSION_KEY);
         $this->cache->delete(self::VERSION_KEY);
+
+        // Nothing reads the old version again, and the file cache only removes what is read after it expires.
+        if (is_string($version)) {
+            $this->cache->delete("koru_access_{$version}");
+        }
     }
 
     /**
@@ -137,7 +154,7 @@ class ForumAccess
     }
 
     /**
-     * The restrictions on each forum that has any: its ancestors' from the top level down, then its own.
+     * The restrictions on each forum: its ancestors' from the top level down, then its own. None for an open forum.
      *
      * They're cached under a version that clear() drops. A request that read the rows just before a change caches them
      * under the old version, which nothing reads again.
@@ -192,23 +209,20 @@ class ForumAccess
     {
         $own = $this->ownRestrictions();
 
-        if ($own === []) {
-            return [];
-        }
-
         // By `parent_id`, since an import might leave `path` stale, and with deleted forums, so no restriction is lost.
         $parents = array_column($this->db->table('koru_forums')->select('id, parent_id')->get()->getResultArray(), 'parent_id', 'id');
         $lines   = [];
 
         foreach (array_keys($parents) as $id) {
-            $seen = [];
+            $lines[$id] = [];
+            $seen       = [];
 
             // An import might leave forums in a loop.
             for ($at = $id; $at !== null && ! isset($seen[$at]); $at = $parents[$at] ?? null) {
                 $seen[$at] = true;
 
                 if (isset($own[$at])) {
-                    $lines[$id] = [$own[$at], ...$lines[$id] ?? []];
+                    $lines[$id] = [$own[$at], ...$lines[$id]];
                 }
             }
         }

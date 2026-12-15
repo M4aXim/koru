@@ -36,8 +36,9 @@ the admin, open its **Access** tab, turn on **Restrict this forum to groups** an
   takes View on every forum above it.
 - No group is exempt, not even superadmins. Tick their group if they should see the forum on the public site. They can
   always change the forum in the admin.
-- A change through the admin applies at once. After editing `koru_forum_access` by hand, it can take five minutes, or run
-  `php spark cache:clear`.
+- Starting topics and replying only work for a group that can also view.
+- A change through the admin applies at once. After editing `koru_forum_access` or a forum's parent by hand, it can take
+  five minutes, or run `php spark cache:clear`.
 
 ## Counters and test data
 

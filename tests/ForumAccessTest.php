@@ -99,8 +99,8 @@ final class ForumAccessTest extends TestCase
             }
 
             $html = $this->body("forum/f/{$ids['forum']}-general") . $this->body("forum/t/{$topicId}-a-topic");
-            preg_match_all('#<button class="koru-button"[^>]*>([^<]+)</button>#', $html, $matches);
-            $shown[$name] = $matches[1];
+            preg_match_all('#<button\b[^>]*>([^<]+)</button>#', $html, $matches);
+            $shown[$name] = array_values(array_intersect($matches[1], ['New topic', 'Reply']));
         }
 
         $this->assertSame($buttons, $shown);
@@ -160,6 +160,13 @@ final class ForumAccessTest extends TestCase
         model(ForumModel::class)->update($forum, ['parent_id' => $secret]);
         $this->startNewRequest();
         $this->assertSame(404, $this->statusOf($page));
+
+        // A forum the cache has never heard of, as an import adds, isn't taken for an unrestricted one.
+        $this->db->table('koru_forums')->insert(['title' => 'Imported', 'slug' => 'imported', 'parent_id' => $secret]);
+        $imported = $this->db->insertID();
+        $this->db->table('koru_forums')->where('id', $imported)->update(['path' => "/{$secret}/{$imported}/"]);
+        $this->startNewRequest();
+        $this->assertSame(404, $this->statusOf("forum/f/{$imported}-imported"));
     }
 
     /**
