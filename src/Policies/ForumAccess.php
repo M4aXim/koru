@@ -15,6 +15,7 @@ namespace Koru\Policies;
 
 use CodeIgniter\Cache\CacheInterface;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Shield\Entities\User;
 
 /**
@@ -29,17 +30,17 @@ class ForumAccess
      */
     public const EVERYONE = '*';
 
-    private const VERSION_KEY = 'koru_access_version';
+    private const string VERSION_KEY = 'koru_access_version';
 
     /**
      * Seconds that restrictions stay cached, so a change made behind Koru's back, such as by an import, still shows.
      */
-    private const TTL = 300;
+    private const int TTL = 300;
 
     /**
      * The restrictions this request has read. See restrictions().
      *
-     * @var array<int, non-empty-list<array{view: list<string>, start: list<string>, reply: list<string>}>>|null
+     * @var array<int, list<array<string, list<string>>>>|null
      */
     private ?array $lines = null;
 
@@ -59,12 +60,12 @@ class ForumAccess
         $line = $this->restrictions()[$forumId] ?? [];
 
         foreach ($line as $restriction) {
-            if (! $this->includes($restriction['view'], $user)) {
+            if (! self::grants($restriction, 'view', $user)) {
                 return false;
             }
         }
 
-        return $line === [] || $this->includes(end($line)[$ability], $user);
+        return $line === [] || self::grants(end($line), $ability, $user);
     }
 
     /**
@@ -74,13 +75,7 @@ class ForumAccess
      */
     public function groupsOf(int $forumId): ?array
     {
-        $groups = [];
-
-        foreach ($this->db->table('koru_forum_access')->where('forum_id', $forumId)->get()->getResultArray() as $row) {
-            $groups[$row['group']] = self::abilitiesIn($row);
-        }
-
-        return $groups === [] ? null : $groups;
+        return $this->ownRestrictions()[$forumId] ?? null;
     }
 
     /**
@@ -88,6 +83,8 @@ class ForumAccess
      * that it inherits again.
      *
      * @param array<string, list<string>>|null $groups abilities by group name
+     *
+     * @throws DatabaseException when the save failed, and the forum's access is as it was
      */
     public function save(int $forumId, ?array $groups): void
     {
@@ -104,15 +101,18 @@ class ForumAccess
             $rows[] = $row;
         }
 
-        // A failed insert must throw and undo the delete, or the forum would be left public.
-        $this->db->transException(true)->transStart();
+        // A failed insert must undo the delete, or the forum would be left public.
+        $this->db->transStart();
         $this->db->table('koru_forum_access')->where('forum_id', $forumId)->delete();
 
         if ($rows !== []) {
             $this->db->table('koru_forum_access')->insertBatch($rows);
         }
 
-        $this->db->transComplete();
+        if (! $this->db->transComplete()) {
+            throw new DatabaseException("The access of forum {$forumId} was not saved.");
+        }
+
         $this->clear();
     }
 
@@ -126,33 +126,23 @@ class ForumAccess
     }
 
     /**
-     * What a row of `koru_forum_access` grants its group.
+     * Whether the restriction lets any of the user's groups, or everyone, do this.
      *
-     * @param array<string, int|string> $row
-     *
-     * @return list<string>
+     * @param array<string, list<string>> $restriction abilities by group name
      */
-    private static function abilitiesIn(array $row): array
+    private static function grants(array $restriction, string $ability, ?User $user): bool
     {
-        return array_values(array_filter(self::ABILITIES, static fn (string $ability): bool => (int) $row["can_{$ability}"] === 1));
+        return array_any($restriction, static fn (array $abilities, int|string $group): bool => in_array($ability, $abilities, true)
+            && ($group === self::EVERYONE || ($user instanceof User && $user->inGroup((string) $group))));
     }
 
     /**
-     * @param list<string> $groups
-     */
-    private function includes(array $groups, ?User $user): bool
-    {
-        return in_array(self::EVERYONE, $groups, true) || ($user instanceof User && $user->inGroup(...$groups));
-    }
-
-    /**
-     * The restrictions on each forum that has any: its ancestors' from the top level down, then its own. Each is the
-     * groups that may do each ability.
+     * The restrictions on each forum that has any: its ancestors' from the top level down, then its own.
      *
      * They're cached under a version that clear() drops. A request that read the rows just before a change caches them
      * under the old version, which nothing reads again.
      *
-     * @return array<int, non-empty-list<array{view: list<string>, start: list<string>, reply: list<string>}>>
+     * @return array<int, list<array<string, list<string>>>>
      */
     private function restrictions(): array
     {
@@ -178,19 +168,29 @@ class ForumAccess
     }
 
     /**
-     * @return array<int, non-empty-list<array{view: list<string>, start: list<string>, reply: list<string>}>>
+     * Each restricted forum's own restriction, by forum ID, as abilities by group name.
+     *
+     * @return array<int, array<string, list<string>>>
      */
-    private function load(): array
+    private function ownRestrictions(): array
     {
         $own = [];
 
         foreach ($this->db->table('koru_forum_access')->get()->getResultArray() as $row) {
-            $own[$row['forum_id']] ??= ['view' => [], 'start' => [], 'reply' => []];
-
-            foreach (self::abilitiesIn($row) as $ability) {
-                $own[$row['forum_id']][$ability][] = (string) $row['group'];
-            }
+            $own[(int) $row['forum_id']][(string) $row['group']] = array_values(
+                array_filter(self::ABILITIES, static fn (string $ability): bool => (int) $row["can_{$ability}"] === 1),
+            );
         }
+
+        return $own;
+    }
+
+    /**
+     * @return array<int, list<array<string, list<string>>>>
+     */
+    private function load(): array
+    {
+        $own = $this->ownRestrictions();
 
         if ($own === []) {
             return [];

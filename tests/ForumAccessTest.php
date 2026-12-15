@@ -82,10 +82,10 @@ final class ForumAccessTest extends TestCase
     #[DataProvider('providePagesOfferOnlyWhatTheReaderMayDo')]
     public function testPagesOfferOnlyWhatTheReaderMayDo(array $restrictions, array $buttons, array $forum = [], array $topic = []): void
     {
-        $users    = ['guest' => null, 'member' => fake(UserModel::class), 'beta' => $this->userIn('beta')];
-        $ids      = ['category' => $this->makeForum(['type' => 'category', 'title' => 'News', 'slug' => 'news'])];
+        $users        = ['guest' => null, 'member' => fake(UserModel::class), 'beta' => $this->userIn('beta')];
+        $ids          = ['category' => $this->makeForum(['type' => 'category', 'title' => 'News', 'slug' => 'news'])];
         $ids['forum'] = $this->makeForum($forum + ['parent_id' => $ids['category']]);
-        $topicId  = $this->makeTopic($ids['forum'], $topic);
+        $topicId      = $this->makeTopic($ids['forum'], $topic);
 
         foreach ($restrictions as $name => $groups) {
             service('forumAccess')->save($ids[$name], $groups);

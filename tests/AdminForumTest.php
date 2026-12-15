@@ -18,6 +18,7 @@ use Bonfire\Users\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\TestResponse;
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
 use Koru\Models\ForumModel;
 use LogicException;
@@ -263,8 +264,10 @@ final class AdminForumTest extends TestCase
         $boxes = [];
 
         foreach ((new DOMXPath($document))->query('//main//input[@type="checkbox"][@checked]') as $box) {
-            $name    = $box->getAttribute('name');
-            $boxes[] = $name === 'restricted' ? $name : $name . ' ' . $box->getAttribute('value');
+            if ($box instanceof DOMElement) {
+                $name    = $box->getAttribute('name');
+                $boxes[] = $name === 'restricted' ? $name : $name . ' ' . $box->getAttribute('value');
+            }
         }
 
         return $boxes;
