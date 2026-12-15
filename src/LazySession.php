@@ -31,9 +31,7 @@ class LazySession extends Session
 
     public function __set(string $key, $value): void
     {
-        $this->startOnce();
-
-        parent::__set($key, $value);
+        $this->set($key, $value);
     }
 
     public function regenerate(bool $destroy = false): void

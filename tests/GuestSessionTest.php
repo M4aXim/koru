@@ -42,6 +42,9 @@ final class GuestSessionTest extends TestCase
     {
         parent::setUp();
 
+        // Keeps the cookies of the last test.
+        Services::resetSingle('response');
+
         // The test case puts a started session in place. Start each request without one, as a web server does.
         $this->startFresh = function (): void {
             unset($_SESSION);
@@ -57,7 +60,6 @@ final class GuestSessionTest extends TestCase
     {
         Events::removeListener('pre_system', $this->startFresh);
         service('request')->setGlobal('cookie', []);
-        $_SESSION = [];
 
         parent::tearDown();
     }
@@ -68,16 +70,12 @@ final class GuestSessionTest extends TestCase
         $topic = $this->makeTopic($forum);
         $post  = $this->makePost($topic, $forum, ['position' => 2]);
 
-        $pages   = ['forum', 'forum?tab=unanswered', "forum/f/{$forum}-general", "forum/t/{$topic}-a-topic", "forum/p/{$post}"];
-        $started = [];
-
-        foreach ($pages as $page) {
+        foreach (['forum', 'forum?tab=unanswered', "forum/f/{$forum}-general", "forum/t/{$topic}-a-topic", "forum/p/{$post}"] as $page) {
             $cookies = $this->get($page)->response()->getCookies();
 
-            $started[$page] = isset($_SESSION) || $cookies !== [];
+            $this->assertFalse(isset($_SESSION), $page);
+            $this->assertSame([], $cookies, $page);
         }
-
-        $this->assertSame(array_fill_keys($pages, false), $started);
 
         // A visitor who already has a session keeps it.
         $this->cookies = [config(SessionConfig::class)->cookieName => str_repeat('a', 32)];

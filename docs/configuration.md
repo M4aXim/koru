@@ -42,8 +42,9 @@ the admin, open its **Access** tab, turn on **Restrict this forum to groups** an
 
 ## Guests and cookies
 
-Forum pages set no cookie for guests, so that a CDN or proxy can cache them. CodeIgniter normally starts a session, and
-sends its cookie, as soon as anything reads it. Shield's `auth()->loggedIn()` does on every page, and so do Bonfire's
+Forum pages set no cookie for guests, which a CDN or proxy needs before it can cache them. Koru doesn't send cache
+headers yet, so they still say `no-store`. CodeIgniter normally starts a session, and sends its cookie, as soon as
+anything reads it. Shield's `auth()->loggedIn()` does on every page, and so do Bonfire's
 alerts. On Koru's public routes the `Koru\Filters\GuestSession` filter gives a visitor who sends no session cookie a
 session that starts only when something writes to it. You can keep using `auth()` and `session()` in your theme, and
 members are recognised as usual, also when they come back with only the "remember me" cookie.
