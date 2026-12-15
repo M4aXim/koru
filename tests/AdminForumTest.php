@@ -18,9 +18,8 @@ use Bonfire\Users\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\TestResponse;
 use Koru\Models\ForumModel;
-use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestCase;
-use Throwable;
 
 /**
  * @internal
@@ -116,23 +115,46 @@ final class AdminForumTest extends TestCase
         $this->seeInDatabase('koru_forums', ['id' => $garret['id'], 'parent_id' => null, 'path' => "/{$garret['id']}/"]);
     }
 
-    public function testTheModelRefusesANestingLoopFromAnySave(): void
+    /**
+     * @param array<string, int|string> $data a `parent_id` names a forum of the fixture, or is an ID
+     */
+    #[DataProvider('brokenRules')]
+    public function testIssue42TheModelRefusesABrokenRuleWithAnError(?string $target, array $data, string $field, string $error): void
     {
-        $forums  = model(ForumModel::class);
-        $garret  = $forums->insert(['type' => 'category', 'title' => 'Garret', 'slug' => 'garret']);
-        $plugins = $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'slug' => 'plugins', 'parent_id' => $garret]);
-        // Rows saved without their paths, as an import might leave them, mustn't hide the loop.
+        $forums = model(ForumModel::class);
+        $ids    = ['garret' => $forums->insert(['type' => 'category', 'title' => 'Garret'])];
+        $ids += [
+            'plugins' => $forums->insert(['type' => 'forum', 'title' => 'Plugins', 'parent_id' => $ids['garret']]),
+            'docs'    => $forums->insert(['type' => 'link', 'title' => 'Docs', 'link_url' => 'https://example.org']),
+        ];
+        // Rows saved without their paths, as an import might leave them, mustn't hide a broken rule.
         $this->db->table('koru_forums')->update(['path' => '']);
-        $refusal = null;
+        $before = $this->db->table('koru_forums')->get()->getResultArray();
 
-        try {
-            $forums->update($garret, ['parent_id' => $plugins]);
-        } catch (Throwable $e) {
-            $refusal = $e;
+        if (isset($data['parent_id'])) {
+            $data['parent_id'] = $ids[$data['parent_id']] ?? $data['parent_id'];
         }
 
-        $this->assertInstanceOf(LogicException::class, $refusal, 'A forum was saved under one of its own children.');
-        $this->seeInDatabase('koru_forums', ['id' => $garret, 'parent_id' => null]);
+        $saved = $target === null ? $forums->insert($data) : $forums->update($ids[$target], $data);
+
+        $this->assertFalse($saved);
+        $this->assertSame([$field => lang("Koru.{$error}")], $forums->errors());
+        $this->assertSame($before, $this->db->table('koru_forums')->get()->getResultArray());
+    }
+
+    /**
+     * @return iterable<string, array{string|null, array<string, int|string>, string, string}>
+     */
+    public static function brokenRules(): iterable
+    {
+        yield 'a new link without an address' => [null, ['type' => 'link', 'title' => 'Wiki'], 'link_url', 'linkUrlRequired'];
+        yield 'a forum turned into a link without an address' => ['plugins', ['type' => 'link'], 'link_url', 'linkUrlRequired'];
+        yield 'a link whose address is cleared' => ['docs', ['link_url' => ''], 'link_url', 'linkUrlRequired'];
+        yield 'a parent that is a link' => [null, ['type' => 'forum', 'title' => 'Wiki', 'parent_id' => 'docs'], 'parent_id', 'parentInvalid'];
+        yield 'a parent that does not exist' => [null, ['type' => 'forum', 'title' => 'Wiki', 'parent_id' => 999], 'parent_id', 'parentInvalid'];
+        yield 'a forum under itself' => ['garret', ['parent_id' => 'garret'], 'parent_id', 'parentIsDescendant'];
+        yield 'a forum under one inside it' => ['garret', ['parent_id' => 'plugins'], 'parent_id', 'parentIsDescendant'];
+        yield 'a link with forums under it' => ['garret', ['type' => 'link', 'link_url' => 'https://example.org'], 'type', 'linkHasChildren'];
     }
 
     public function testTheModelOnlyStoresWebAddressesForLinkForums(): void
