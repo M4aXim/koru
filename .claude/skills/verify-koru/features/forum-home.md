@@ -50,7 +50,8 @@ Preconditions:
 
 ## Gotchas
 
-- The rail's `Categories` list appears only on the index home. Forum and topic pages show `Home` alone.
+- The rail's `Categories` list appears on every forum page, but its `#koru-category-<id>` anchors exist only on the
+  index home. With the feed home, a category link lands at the top of the feed.
 - The public theme has no `main` landmark, so `outline --role main` misses. Outline the page or a named region.
 - `--name Forum` without `--exact` also matches `Forums` and other links. Use `--exact` for the header link.
 - At 1280 wide the `Menu` button is hidden and is not in the outline. That is by design, not a missing control.
