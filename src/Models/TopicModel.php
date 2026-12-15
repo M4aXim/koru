@@ -67,19 +67,25 @@ class TopicModel extends Model
 
     /**
      * The home feed's published topics in `$forums`, by latest activity, pinned or not. With `$before`, starts after
-     * that topic. Reads the (visibility, last_posted_at, id) index in order.
+     * that topic. Reads the (visibility, last_posted_at, id) index in order or, with `$unanswered`, the
+     * (visibility, answer_post_id, reply_count, last_posted_at) one.
      *
-     * @param list<int> $forums the forums a reader can see
+     * @param list<int> $forums     the forums a reader can see
+     * @param bool      $unanswered only topics with no replies and no accepted answer
      *
      * @return list<Topic>
      */
-    public function listLatest(array $forums, int $limit, ?Topic $before = null): array
+    public function listLatest(array $forums, int $limit, ?Topic $before = null, bool $unanswered = false): array
     {
         if ($forums === []) {
             return [];
         }
 
         Readable::published($this->builder(), $this->table)->whereIn('forum_id', $forums);
+
+        if ($unanswered) {
+            $this->where('answer_post_id', null)->where('reply_count', 0);
+        }
 
         if ($before instanceof Topic) {
             $this->groupStart();

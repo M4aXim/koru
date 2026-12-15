@@ -14,6 +14,9 @@ declare(strict_types=1);
 namespace Tests;
 
 use Bonfire\View\Theme;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Koru\Models\ForumModel;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
@@ -70,6 +73,27 @@ final class HomeTest extends TestCase
 
         $older = $this->olderLink($html);
         $this->assertSame(['Middle', 'Oldest'], $this->topicTitles($this->get('forum', $older)->response()->getBody()));
+    }
+
+    public function testUnansweredTabListsTopicsWithNoRepliesAndNoAnswerAtARealAddress(): void
+    {
+        config('Koru')->topicsPerPage = 1;
+
+        $forum = $this->makeForum();
+        $this->makeTopic($forum, ['title' => 'Quiet', 'last_posted_at' => '2026-12-01 10:00:00']);
+        $this->makeTopic($forum, ['title' => 'Also quiet', 'last_posted_at' => '2026-12-02 10:00:00']);
+        $this->makeTopic($forum, ['title' => 'Busy', 'last_posted_at' => '2026-12-03 10:00:00'], posts: 2);
+        $this->makeTopic($forum, ['title' => 'Answered', 'answer_post_id' => 99, 'last_posted_at' => '2026-12-04 10:00:00']);
+
+        $result = $this->get('forum', ['tab' => 'unanswered']);
+        $html   = $result->response()->getBody();
+
+        $this->assertSame(['Also quiet'], $this->topicTitles($html));
+        // The tab is a link that works without JavaScript, and htmx swaps in the same page's feed.
+        $tab = site_url('forum') . '?tab=unanswered';
+        $this->assertSame(['Unanswered', $tab, $tab, 'true'], $this->currentTab($html));
+
+        $this->assertSame(['Quiet'], $this->topicTitles($this->get('forum', $this->olderLink($html))->response()->getBody()));
     }
 
     public function testIndexHomeListsCategoriesWithTheirForums(): void
@@ -150,6 +174,24 @@ final class HomeTest extends TestCase
         preg_match_all('#<a class="koru-topic__title"[^>]*>([^<]+)</a>#', $html, $matches);
 
         return $matches[1];
+    }
+
+    /**
+     * The current tab's label, `href`, `hx-get` and `hx-push-url`.
+     *
+     * @return list<string>
+     */
+    private function currentTab(string $html): array
+    {
+        $document = new DOMDocument();
+        @$document->loadHTML($html);
+        $tab = (new DOMXPath($document))->query('//nav[@class="koru-tabs"]/a[@aria-current="page"]')->item(0);
+
+        if (! $tab instanceof DOMElement) {
+            return [];
+        }
+
+        return [$tab->textContent, $tab->getAttribute('href'), $tab->getAttribute('hx-get'), $tab->getAttribute('hx-push-url')];
     }
 
     /**

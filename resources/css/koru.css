@@ -331,6 +331,31 @@
         }
     }
 
+    .koru-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        margin-block-end: var(--koru-space);
+        border-block-end: 1px solid var(--koru-border);
+
+        a {
+            padding: 0.5rem 0.75rem;
+            border-block-end: 2px solid transparent;
+            color: var(--koru-muted);
+            text-decoration: none;
+
+            &:hover {
+                color: var(--koru-text);
+            }
+
+            &[aria-current="page"] {
+                border-color: var(--koru-accent);
+                color: var(--koru-text);
+                font-weight: 600;
+            }
+        }
+    }
+
     .koru-topics {
         container: koru-topics / inline-size;
     }
