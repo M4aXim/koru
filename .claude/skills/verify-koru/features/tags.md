@@ -43,8 +43,9 @@ Preconditions:
   `Welcome to Koru`.
 - **Topic page.** Run `goto /forum/t/2-welcome-to-koru`. A `list "Tags"` with `link "Getting started"` follows the title.
 - **Unknown tag.** Run `goto /forum/tag/nope`. `status: 404`.
-- **Delete.** On `/admin/tags`, delete the tag from its row and confirm. The list is empty,
-  `SELECT COUNT(*) FROM koru_topic_tags` is 0, and `/forum` shows no tags.
+- **Delete.** On `/admin/tags`, run `click --role button --name Actions --nth 0`, then
+  `click --role button --name Delete --nth 0`, then, in the dialog, `click --role button --name Delete`. The list is
+  empty, `SELECT COUNT(*) FROM koru_topic_tags` is 0, and `/forum` shows no tags.
 
 ## Gotchas
 
