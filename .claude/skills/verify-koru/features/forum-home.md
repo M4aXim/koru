@@ -16,6 +16,7 @@ category. On a narrow screen the rail becomes a drawer opened by a "Menu" button
 - `home-link-forum` shows a link forum as an external link marked "(external link)", with no counts.
 - `home-empty-forum` shows "No posts yet" for a forum without topics.
 - `home-rail` lists Home and each category in the navigation rail, linking to the category's section.
+- `home-no-cookie` sets no cookie for guests, here and on every other forum page.
 - `home-drawer` hides the rail behind a "Menu" button on narrow screens and opens it as a drawer.
 
 ## How to get to it (user POV)
@@ -58,6 +59,11 @@ Preconditions:
   `/forum#koru-category-6`.
 - **Header link.** From a forum page, go home. Run `scripts/browser <run> goto /forum/f/3-announcements`, then
   `scripts/browser <run> click --role link --name Forum --exact`. `now:` ends in `/forum`.
+- **No cookie for guests.** Needs production mode, because CodeIgniter's debug toolbar starts a session. Run
+  `scripts/site-env.sh <run> CI_ENVIRONMENT production`, then restart the server, which keeps the environment it
+  started with: `docker restart -t 1 koru-verify-<run>`, then `docker exec -d -w /app/build/verify/<run>/site
+  koru-verify-<run> php spark serve --host 0.0.0.0 --port 8080`. Run
+  `curl -s -D - -o /dev/null http://localhost:<port>/forum`: no `Set-Cookie` line. The same for `/login` has one.
 - **Narrow drawer.** Run `scripts/browser <run> viewport --width 400 --height 800`, then `outline`. The banner
   has `button "Menu"` and there is no `navigation "Forum"`. Run `scripts/browser <run> click --role button --name Menu`,
   then `outline --role navigation --name Forum`. The rail now shows. Take
