@@ -43,6 +43,10 @@ $this->extend($layout) ?>
             <section class="koru-card">
                 <h2 class="koru-card__title"><?= esc(lang('Koru.welcomeTitle')) ?></h2>
                 <p><?= esc(lang('Koru.welcomeText')) ?></p>
+                <?php if (! auth()->loggedIn()) : ?>
+                    <p><?= esc(lang('Koru.signInText')) ?></p>
+                    <p><a href="<?= esc(url_to('login'), 'attr') ?>"><?= esc(lang('Koru.signIn')) ?></a></p>
+                <?php endif ?>
             </section>
         </aside>
     </div>

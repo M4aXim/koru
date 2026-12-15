@@ -70,12 +70,13 @@ class TopicModel extends Model
      * that topic. Reads the (visibility, last_posted_at, id) index in order or, with `$unanswered`, the
      * (visibility, answer_post_id, reply_count, last_posted_at) one.
      *
-     * @param list<int> $forums     the forums a reader can see
-     * @param bool      $unanswered only topics with no replies and no accepted answer
+     * @param list<int>                                      $forums the forums a reader can see
+     * @param array{unanswered?: bool, author?: int|string} $only   only topics with no replies and no accepted
+     *                                                               answer, or only those a member started
      *
      * @return list<Topic>
      */
-    public function listLatest(array $forums, int $limit, ?Topic $before = null, bool $unanswered = false): array
+    public function listLatest(array $forums, int $limit, ?Topic $before = null, array $only = []): array
     {
         if ($forums === []) {
             return [];
@@ -83,8 +84,12 @@ class TopicModel extends Model
 
         Readable::published($this->builder(), $this->table)->whereIn('forum_id', $forums);
 
-        if ($unanswered) {
+        if ($only['unanswered'] ?? false) {
             $this->where('answer_post_id', null)->where('reply_count', 0);
+        }
+
+        if (isset($only['author'])) {
+            $this->where('user_id', $only['author']);
         }
 
         if ($before instanceof Topic) {

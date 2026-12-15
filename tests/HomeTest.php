@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use Bonfire\Users\Models\UserModel;
 use Bonfire\View\Theme;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Shield\Test\AuthenticationTesting;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -26,6 +29,7 @@ use Tests\Support\TestCase;
  */
 final class HomeTest extends TestCase
 {
+    use AuthenticationTesting;
     use ForumFixtures;
 
     protected function tearDown(): void
@@ -94,6 +98,26 @@ final class HomeTest extends TestCase
         $this->assertSame(['Unanswered', $tab, $tab, 'true'], $this->currentTab($html));
 
         $this->assertSame(['Quiet'], $this->topicTitles($this->get('forum', $this->olderLink($html))->response()->getBody()));
+    }
+
+    public function testMyTopicsTabIsOnlyForSignedInMembersAndGuestsGetASignInCard(): void
+    {
+        $member = fake(UserModel::class);
+        $forum  = $this->makeForum();
+        $this->makeTopic($forum, ['title' => 'Mine', 'user_id' => $member->id]);
+        $this->makeTopic($forum, ['title' => 'Theirs', 'user_id' => fake(UserModel::class)->id]);
+
+        $guest = $this->get('forum');
+        $guest->assertSeeLink(lang('Koru.signIn'));
+        $guest->assertDontSeeLink(lang('Koru.tabMine'));
+
+        $mine = $this->actingAs($member)->get('forum', ['tab' => 'mine']);
+        $this->assertSame(['Mine'], $this->topicTitles($mine->response()->getBody()));
+        $mine->assertDontSeeLink(lang('Koru.signIn'));
+
+        auth()->logout();
+        $this->expectException(PageNotFoundException::class);
+        $this->get('forum', ['tab' => 'mine']);
     }
 
     public function testIndexHomeListsCategoriesWithTheirForums(): void

@@ -30,6 +30,8 @@ $this->extend($shell) ?>
     <section class="koru-empty">
         <?php if ($tab === 'unanswered') : ?>
             <p><?= esc(lang('Koru.noUnanswered')) ?></p>
+        <?php elseif ($tab === 'mine') : ?>
+            <p><?= esc(lang('Koru.noMine')) ?></p>
         <?php else : ?>
             <p><?= esc(lang('Koru.emptyTitle')) ?></p>
             <p><?= esc(lang('Koru.emptyHint')) ?></p>

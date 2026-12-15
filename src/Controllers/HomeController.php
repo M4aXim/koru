@@ -37,13 +37,19 @@ class HomeController extends BaseController
     }
 
     /**
-     * Topics from every forum the reader can see, by latest activity: all of them, or with `?tab=unanswered` those
-     * nobody has answered. `?before={topic ID}` lists the topics after that one.
+     * Topics from every forum the reader can see, by latest activity: all of them, with `?tab=unanswered` those
+     * nobody has answered, or with `?tab=mine` a signed-in member's own. `?before={topic ID}` lists the topics after
+     * that one.
      */
     private function feed(): string
     {
         $tabs = ['' => 'Koru.tabRecent', 'unanswered' => 'Koru.tabUnanswered'];
-        $tab  = $this->request->getGet('tab') ?? '';
+
+        if (auth()->loggedIn()) {
+            $tabs['mine'] = 'Koru.tabMine';
+        }
+
+        $tab = $this->request->getGet('tab') ?? '';
 
         if (! is_string($tab) || ! isset($tabs[$tab])) {
             throw PageNotFoundException::forPageNotFound();
@@ -63,7 +69,12 @@ class HomeController extends BaseController
 
         $perPage = $this->config->topicsPerPage;
         // One row more than a page shows whether there are older topics.
-        $topics  = model('TopicModel')->listLatest(array_keys($forums), $perPage + 1, $cursor, unanswered: $tab === 'unanswered');
+        $only    = match ($tab) {
+            'unanswered' => ['unanswered' => true],
+            'mine'       => ['author' => auth()->id()],
+            default      => [],
+        };
+        $topics  = model('TopicModel')->listLatest(array_keys($forums), $perPage + 1, $cursor, $only);
         $hasMore = count($topics) > $perPage;
         $topics  = array_slice($topics, 0, $perPage);
 
