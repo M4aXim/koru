@@ -40,6 +40,19 @@ final class TopicPageTest extends TestCase
         $result->assertDontSee('Post number 7');
     }
 
+    public function testPostPermalinkRedirectsToThePageHoldingThePost(): void
+    {
+        config('Koru')->postsPerPage = 3;
+
+        $forum = $this->makeForum();
+        $topic = $this->makeTopic($forum, posts: 4);
+        $fifth = $this->makePost($topic, $forum, ['position' => 5]);
+
+        $result = $this->get("forum/p/{$fifth}");
+
+        $result->assertRedirectTo(site_url("forum/t/{$topic}-a-topic/2") . "#p{$fifth}");
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */

@@ -24,6 +24,21 @@ class PostModel extends Model
     protected $useSoftDeletes = true;
 
     /**
+     * A published post in a published topic, with the topic's slug as `topic_slug`.
+     */
+    public function findForPermalink(int $id): ?Post
+    {
+        $topics = $this->db->prefixTable('koru_topics');
+
+        return $this->select("{$this->table}.id, {$this->table}.topic_id, {$this->table}.position, topic.slug AS topic_slug")
+            ->join("{$topics} topic", "topic.id = {$this->table}.topic_id")
+            ->where("{$this->table}.visibility", 'published')
+            ->where('topic.visibility', 'published')
+            ->where('topic.deleted_at', null)
+            ->find($id);
+    }
+
+    /**
      * The published posts on page `$page` of a topic: positions (page − 1) × per + 1 to page × per. A seek on the
      * unique (topic_id, position) index, with no OFFSET.
      *

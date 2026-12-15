@@ -28,7 +28,9 @@ $this->extend($shell) ?>
                 <header class="koru-post__header">
                     <span class="koru-post__author"><?= esc($post->author_name) ?></span>
                     <?php if ($post->created_at !== null) : ?>
-                        <time datetime="<?= esc($post->created_at->format(DATE_ATOM), 'attr') ?>"><?= esc($post->created_at->humanize()) ?></time>
+                        <a class="koru-post__time" href="<?= esc(url_to('koru-post', $post->id), 'attr') ?>" rel="nofollow">
+                            <time datetime="<?= esc($post->created_at->format(DATE_ATOM), 'attr') ?>"><?= esc($post->created_at->humanize()) ?></time>
+                        </a>
                     <?php endif ?>
                 </header>
                 <div class="koru-post__body"><?= $post->body_html ?></div>

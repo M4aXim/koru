@@ -21,6 +21,7 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     $routes->get('f/(:segment)', 'ForumsController::show/$1', ['as' => 'koru-forum']);
     $routes->get('t/(:segment)', 'TopicsController::show/$1', ['as' => 'koru-topic']);
     $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page']);
+    $routes->get('p/(:num)', 'PostsController::show/$1', ['as' => 'koru-post']);
 });
 
 resource_routes($routes, ForumResource::class);
