@@ -13,11 +13,13 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use Bonfire\Users\Models\UserModel;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use Config\Services;
 use Koru\Filters\GuestSession;
 use Koru\Filters\TieredThrottle;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
 
@@ -48,6 +50,7 @@ final class ThrottleTest extends TestCase
     protected function tearDown(): void
     {
         Time::setTestNow();
+        service('superglobals')->unsetServer('REMOTE_ADDR');
 
         parent::tearDown();
     }
@@ -80,5 +83,77 @@ final class ThrottleTest extends TestCase
         Time::setTestNow('2026-12-16 12:00:30');
         $this->get('forum')->assertStatus(200);
         $this->get('forum')->assertStatus(429);
+    }
+
+    /**
+     * @param int $status what the second address gets once the first has spent its budget
+     */
+    #[DataProvider('provideGuestsShareABudgetByNetwork')]
+    public function testGuestsShareABudgetByNetwork(string $first, string $second, int $status): void
+    {
+        $this->from($first)->get('forum');
+        $this->get('forum');
+        $this->get('forum')->assertStatus(429);
+
+        $this->from($second)->get('forum')->assertStatus($status);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function provideGuestsShareABudgetByNetwork(): iterable
+    {
+        yield 'neighbours on IPv4' => ['203.0.113.7', '203.0.113.8', 200];
+
+        yield 'one IPv6 /64' => ['2001:db8:1:2::1', '2001:db8:1:2:ffff::9', 429];
+
+        yield 'two IPv6 /64s' => ['2001:db8:1:2::1', '2001:db8:1:3::1', 200];
+
+        // How a server listening on IPv6 sees IPv4 visitors. They all have one /64.
+        yield 'neighbours on IPv4, mapped to IPv6' => ['::ffff:203.0.113.7', '::ffff:203.0.113.8', 200];
+    }
+
+    public function testMembersHaveABudgetEachThatGrowsWithTheirStanding(): void
+    {
+        $ada     = fake(UserModel::class);
+        $ben     = fake(UserModel::class);
+        $trusted = fake(UserModel::class);
+        $staff   = fake(UserModel::class);
+        $exempt  = fake(UserModel::class);
+
+        $this->db->table('koru_user_stats')->insertBatch([
+            ['user_id' => $ben->id, 'trust_level' => config('Koru')->trustedLevel - 1],
+            ['user_id' => $trusted->id, 'trust_level' => config('Koru')->trustedLevel],
+        ]);
+        $staff->addPermission('koru.moderate');
+        $exempt->addPermission('koru.moderate', 'koru.bypass-throttle');
+
+        // All from one address.
+        $this->assertSame(2, $this->allowed());
+        $this->assertSame(3, $this->actingAs($ada)->allowed());
+        $this->assertSame(3, $this->actingAs($ben)->allowed());
+        $this->assertSame(4, $this->actingAs($trusted)->allowed());
+        $this->assertSame(5, $this->actingAs($staff)->allowed());
+        $this->assertSame(6, $this->actingAs($exempt)->allowed());
+
+        // Another address doesn't get a member more.
+        $this->assertSame(0, $this->from('203.0.113.9')->actingAs($ada)->allowed());
+    }
+
+    /**
+     * How many of six page views in a row get through.
+     */
+    private function allowed(): int
+    {
+        $statuses = array_map(fn (): int => $this->get('forum')->response()->getStatusCode(), range(1, 6));
+
+        return count(array_keys($statuses, 200, true));
+    }
+
+    private function from(string $address): self
+    {
+        service('superglobals')->setServer('REMOTE_ADDR', $address);
+
+        return $this;
     }
 }

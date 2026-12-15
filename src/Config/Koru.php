@@ -74,4 +74,9 @@ class Koru extends BaseConfig
         'trusted' => ['read' => 360, 'expensive' => 60, 'write' => 40],
         'staff'   => ['read' => 600, 'expensive' => 120, 'write' => 120],
     ];
+
+    /**
+     * The trust level a member needs for the `trusted` budgets. Staff are those with the `koru.moderate` permission.
+     */
+    public int $trustedLevel = 2;
 }
