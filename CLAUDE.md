@@ -42,6 +42,12 @@ docker compose run --rm --entrypoint vendor/bin/php-cs-fixer app fix
 - **Guests get no session.** The `GuestSession` filter on the public routes gives visitors without a session cookie a
   `LazySession`, which starts on the first write. Reading `auth()` or `session()` is safe on a public page. Writing,
   which includes `csrf_field()`, sets a cookie and makes a guest's page uncacheable.
+- **Guests' pages are cached** by the `GuestCache` filter, on routes with a `cached` option that names what the page
+  depends on and the query parameters it reads: `'lists tab before'`, or `'topic'`. A new GET parameter must be added
+  there. Koru's models and `ForumAccess` tell `service('pageVersions')` what a write outdated; a write that bypasses their
+  callbacks, such as with a query builder, must do so itself. A guest's page must not differ by visitor.
+- **Pressure mode** (`service('pressureMode')`) is enforced in `GuestCache` too: guests then get only cached pages, and a
+  503 or the site's `ChallengeProvider` for the rest. `TieredThrottle` halves their limits.
 - **Public routes are throttled** by the `TieredThrottle` filter, with the limits of `Config\Koru::$throttle`. It takes
   anything but GET and HEAD for a `write`. Give a costly GET route, such as search, the option
   `'throttle' => 'expensive'`.

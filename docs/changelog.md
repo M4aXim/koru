@@ -37,4 +37,12 @@
   `rel="canonical"` link. See [Crawlers](configuration.md#crawlers).
 - `$bots` allows, throttles or blocks bots by user agent, with a list of AI crawlers to start from. Googlebot and Bingbot
   can be verified by reverse DNS, for higher limits.
+- Guests get forum pages from a cache, until a change to the forum makes them outdated. Pages have the headers a CDN needs
+  to cache them, and answer `304` to browsers that have them already. Run `php spark migrate --all` after updating, and
+  `php spark cache:clear` after each deploy. See [Guest page cache](configuration.md#guest-page-cache), also before you
+  put a CDN in front.
+- Pressure mode gives guests only cached pages, and members all, when the forum is overloaded. Switch it on at **Pressure
+  mode** in the admin or with `php spark koru:pressure on`. By default, many throttled requests or slow pages switch it on
+  too. See [Pressure mode](configuration.md#pressure-mode).
+- A `Koru\ChallengeProvider` of your own can challenge guests under pressure, instead of turning them away.
 - Requires PHP 8.4+.

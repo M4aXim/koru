@@ -50,6 +50,6 @@ Preconditions:
 - Turning the switch off and saving forgets what was ticked.
 - `New topic` and `Reply` are disabled until posting exists. That is by design.
 - No group is exempt, so a superadmin gets a 404 on the public site unless their group is ticked.
-- Change access only through the tab. A row written with `sql.sh` can take five minutes to show, because access is
-  cached.
+- Change access only through the tab. A row written with `sql.sh` doesn't show until
+  `scripts/spark.sh <run> cache:clear`, because access and guests' pages are cached.
 - The 404 page is CodeIgniter's development error page, and `console` logs it as an HTTP 404.

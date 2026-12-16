@@ -28,6 +28,9 @@ class Koru extends \Koru\Config\Koru
 | `$bots` | see [Crawlers](#crawlers) | Which bots to allow, throttle or block, by user agent. |
 | `$botLimits` | see [Crawlers](#crawlers) | How many requests a minute throttled bots and verified search engines get. |
 | `$verifySearchEngines` | `false` | Whether to check Googlebot and Bingbot by reverse DNS, and raise the limits of the real ones. |
+| `$pressure` | `false` | Whether [pressure mode](#pressure-mode) is on, until an admin switches it on or off. |
+| `$pressureLimits` | see [Pressure mode](#pressure-mode) | The load that switches pressure mode on by itself. |
+| `$challenge` | `null` | A class that challenges guests under pressure. See [Challenge guests instead](#challenge-guests-instead). |
 
 ## Restricting forums to groups
 
@@ -42,17 +45,18 @@ the admin, open its **Access** tab, turn on **Restrict this forum to groups** an
 - No group is exempt, not even superadmins. Tick their group if they should see the forum on the public site. They can
   always change the forum in the admin.
 - Starting topics and replying only work for a group that can also view.
-- A change through the admin applies at once. After editing `koru_forum_access` or a forum's parent by hand, it can take
-  five minutes, or run `php spark cache:clear`.
+- A change through the admin applies at once, except in a CDN, which can show guests the old page
+  [for a few minutes](#put-a-cdn-in-front). After editing `koru_forum_access` or a forum's parent by hand, run
+  `php spark cache:clear`.
 
 ## Guests and cookies
 
-Forum pages set no cookie for guests, which a CDN or proxy needs before it can cache them. Koru doesn't send cache
-headers yet, so they still say `no-store`. CodeIgniter normally starts a session, and sends its cookie, as soon as
-anything reads it. Shield's `auth()->loggedIn()` does on every page, and so do Bonfire's
-alerts. On Koru's public routes the `Koru\Filters\GuestSession` filter gives a visitor who sends no session cookie a
-session that starts only when something writes to it. You can keep using `auth()` and `session()` in your theme, and
-members are recognised as usual, also when they come back with only the "remember me" cookie.
+Forum pages set no cookie for guests, so that Koru, and a CDN or proxy, [can cache them](#guest-page-cache).
+CodeIgniter normally starts a session, and sends its cookie, as soon as anything reads it. Shield's `auth()->loggedIn()`
+does on every page, and so do Bonfire's alerts. On Koru's public routes the `Koru\Filters\GuestSession` filter gives a
+visitor who sends no session cookie a session that starts only when something writes to it. You can keep using `auth()`
+and `session()` in your theme, and members are recognised as usual, also when they come back with only the "remember me"
+cookie.
 
 These still start a session on a guest's page, and with it the cookie:
 
@@ -72,6 +76,183 @@ To check your site, ask for a page without cookies. There should be no `Set-Cook
 ```console
 curl -s -D - -o /dev/null https://example.com/forum
 ```
+
+## Guest page cache
+
+Guests get the forum home, forums, topics and tag pages from CodeIgniter's cache. Members always get a page built for
+them. There is nothing to switch on, but the `dummy` cache handler switches it off.
+
+A new topic, reply, edit or change in the admin makes the pages it shows on outdated, and the next guest gets a new one.
+While one request builds it, the others get the old page. They never get an old page that still shows a post since
+edited, hidden or moved out of their reach.
+
+Pages are also built again after an hour, for whatever else your theme puts on them. Run `php spark cache:clear` to show
+such a change at once:
+
+- after deploying a theme, a new version of Koru or a changed `app/Config/Koru.php`;
+- after editing Koru's tables by hand. Code that changes them without Koru's models can call
+  `service('pageVersions')->everythingChanged()` instead.
+
+These pages aren't cached:
+
+- **One that starts a session or sets a cookie**, such as with `csrf_field()`. See
+  [Guests and cookies](#guests-and-cookies).
+- **One with a nonce** of a content security policy, which works only once.
+- **One with parameters Koru doesn't know**, such as `?utm_source=`. It shows the cached page, if there is one.
+
+### Headers
+
+| Page | `Cache-Control` |
+|---|---|
+| A guest's | `public, max-age=0, s-maxage=60, stale-while-revalidate=300` |
+| Anyone's with a session | `private, no-store` |
+
+Guests' pages also have an `ETag` and `Last-Modified`. A browser or crawler that sends them back gets a `304` without a
+body, for the price of one small query. `max-age=0` has browsers ask each time, so that someone who signs in doesn't see
+the page they had as a guest.
+
+### Put a CDN in front
+
+A CDN or proxy that follows `Cache-Control` and `Vary` can keep guests' pages for a minute, and show them for five more
+while it fetches new ones. So an edited, hidden or newly restricted topic can stay visible there for about six minutes,
+unless you purge the page.
+
+!!! warning "Keep members out of the CDN's cache"
+    Koru sends `Vary: Cookie`, which keeps apart the pages of visitors with different cookies. Some CDNs, such as
+    Cloudflare, ignore it unless told otherwise, and would show members the guests' pages. Have yours bypass its cache for
+    requests with your session cookie (`$cookieName` in `app/Config/Session.php`, `ci_session` by default) or Shield's
+    `remember` cookie. Add the prefix, if `app/Config/Cookie.php` sets one.
+
+Cookies that a script sets in the browser, such as for analytics, also give each visitor their own copy under
+`Vary: Cookie`, and make the CDN's cache useless. Have the CDN ignore them if it can.
+
+On Cloudflare, HTML isn't cached by default. Add two cache rules for your forum, in this order, as the last one that
+matches wins:
+
+1. **Eligible for cache**, with the edge TTL from the origin's `Cache-Control` header, when
+   `starts_with(http.request.uri.path, "/forum")`.
+2. **Bypass cache**, when `http.cookie contains "ci_session" or http.cookie contains "remember"`.
+
+## Pressure mode
+
+Pressure mode keeps the forum up for members when scrapers or a crowd overload it. While it's on:
+
+- Guests get only [cached pages](#guest-page-cache), also outdated ones. For any other page they get a `503` with a
+  `Retry-After` header and a line of text that links the sign-in page.
+- Guests get no search or "Older topics" pages (`?before=`), and no post permalinks.
+- The [request limits](#request-limits) of guests and bots are halved.
+- Signed-in members notice nothing.
+
+Switch it on and off at **Pressure mode** in the admin, which needs the `koru.manage` permission, or from the command
+line:
+
+```console
+php spark koru:pressure on
+php spark koru:pressure off
+php spark koru:pressure status
+```
+
+Sign-in pages aren't part of Koru, so they stay open, but keep whatever limits your site gives them.
+
+!!! warning "It needs a working cache"
+    With the `dummy` cache handler there are no cached pages, so guests get a `503` for everything. With the `file`
+    handler, each web server has its own pages.
+
+### Let the load switch it on
+
+Koru switches pressure mode on by itself when a limit of `$pressureLimits` is reached within a minute, and off once the
+load has been lower for a while:
+
+| Key | Default | What it does |
+|---|--:|---|
+| `refusals` | 600 | How many requests a minute are refused for going over the request limits. One visitor counts for at most a tenth of it, so nobody can switch it on alone. |
+| `seconds` | 2.0 | How long a page takes to build, on average. It only counts in a minute with 20 pages or more. |
+| `coolDown` | 300 | How many seconds without either of these end it. |
+
+Set `refusals` or `seconds` to `null` to ignore it, or both to switch pressure mode on only by hand. Copy the whole array
+to your `app/Config/Koru.php`.
+
+Each time, Koru logs an `error` such as
+`Koru switched pressure mode on: 612 throttled requests and 80 pages in 31.0 s this minute.` Switching it off in the admin
+ends it at once. If the load is still there, it comes back on within a minute or so.
+
+The counts live in the cache, so they are per web server with the `file` handler, and estimates with any.
+
+### Challenge guests instead
+
+Instead of a `503`, you can give guests a challenge, such as a captcha or a proof of work. Write a class that implements
+`Koru\ChallengeProvider`, and name it in `$challenge`:
+
+```php
+<?php
+
+namespace App\Forum;
+
+use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\ResponseInterface;
+use Koru\ChallengeProvider;
+
+class Captcha implements ChallengeProvider
+{
+    public function challenge(IncomingRequest $request): ?ResponseInterface
+    {
+        if ($this->hasPassed($request)) {
+            return null; // Build the page for them.
+        }
+
+        return service('response')->setStatusCode(403)->setBody(view('captcha'));
+    }
+
+    // ...
+}
+```
+
+Koru asks it only under pressure, and only for what would otherwise be a `503`: guests still get cached pages without a
+challenge. Make it cheap, as scrapers get it too, and keep the answer in a signed cookie rather than a session. The page
+your form posts to must be a route of your own.
+
+### Anubis
+
+[Anubis](https://anubis.techaro.lol) is a proxy that has browsers do a small proof of work before they reach your site. It
+runs between your web server and PHP's, so it needs no `ChallengeProvider`. Point its `TARGET` at the address that serves
+your app, and your public web server at Anubis. Then:
+
+- Add the address Anubis connects from to `$proxyIPs` in `app/Config/App.php`, with the header `X-Forwarded-For`, or all
+  guests share one [request limit](#request-limits).
+- Let crawlers reach `/robots.txt` and the forum's sitemap with `ALLOW` rules in its policy file:
+
+    ```yaml
+    bots:
+      - name: robots-txt
+        path_regex: ^/robots.txt$
+        action: ALLOW
+      - name: koru-sitemap
+        path_regex: ^/forum/sitemap(-\d+)?\.xml$
+        action: ALLOW
+      - name: generic-browser
+        user_agent_regex: Mozilla
+        action: CHALLENGE
+    ```
+
+- It challenges all the time, members included, whether Koru is under pressure or not. Its default policy file has rules
+  for search engines, which are worth keeping.
+
+### Cloudflare
+
+Cloudflare can challenge visitors before they reach your server. Set `$proxyIPs` to
+[its addresses](https://www.cloudflare.com/ips/), with the header `CF-Connecting-IP`. Then add a WAF custom rule with the
+action **Managed Challenge**, and switch it on when you need it:
+
+```text
+starts_with(http.request.uri.path, "/forum")
+and not http.cookie contains "ci_session"
+and not http.cookie contains "remember"
+and not cf.client.bot
+```
+
+It leaves out members and the bots that Cloudflare knows, such as search engines. Anyone can send a cookie with that
+name, so a scraper can get past the rule, but then Koru's pressure mode still holds. Cloudflare's **Under Attack mode**
+does the same for the whole site, members included.
 
 ## Request limits
 
