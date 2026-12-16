@@ -43,6 +43,8 @@ Preconditions:
   `scripts/spark.sh <run> cache:clear`. Then
   `curl -s -o /dev/null -w "%{http_code}\n" -A "Googlebot/2.1" "<base>/forum/f/7-lounge?n=[1-5]"` has two `200` and three
   `429`, as this machine isn't Google's.
+- **No cookie.** In production mode (see [Forum home](./forum-home.md), "No cookie for guests"),
+  `curl -s -D - -o /dev/null <base>/robots.txt` has no `Set-Cookie` line, and neither has `/forum/sitemap.xml`.
 - **Restore.** Run `scripts/site-env.sh <run>` for both keys without a value, then `scripts/spark.sh <run> cache:clear`.
 
 ## Gotchas
