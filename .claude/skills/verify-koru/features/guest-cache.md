@@ -22,7 +22,8 @@ browsers and CDNs keep them. Members always get pages of their own.
 Preconditions:
 
 - The run is at the Baseline and `scripts/doctor.sh <run>` passes. The browser is signed out.
-- Run `scripts/site-env.sh <run> CI_ENVIRONMENT production`, as the debug toolbar starts a session on every page.
+- The site is in production mode, as the debug toolbar starts a session on every page. Set it and restart the server as
+  in [Forum home](./forum-home.md), "No cookie for guests".
 - `<base>` is the `BASE_URL` in `build/verify/<run>/run.env`.
 
 - **Headers.** Run `curl -s -D - -o /dev/null <base>/forum/f/4-help`. It has the `Cache-Control` above, `ETag`,
@@ -30,11 +31,14 @@ Preconditions:
 - **304.** Run `curl -s -D - -H 'If-None-Match: <the ETag>' <base>/forum/f/4-help`: `304` and no body. The same with
   `-H 'If-Modified-Since: <the Last-Modified>'`.
 - **Fresh.** Sign in, choose `Forums`, then `Help`, and change its title to `Support` (see admin-forums.md). Then
-  `curl -s <base>/forum/f/4-support` has `Support`, and the `If-None-Match` request above no longer gets a 304.
-- **Private.** Still signed in, run `scripts/browser <run> goto /forum/f/4-support`. The outline has the `New topic`
+  `curl -sL <base>/forum/f/4-help` has `Support`, and the `If-None-Match` request above no longer gets a 304.
+- **Private.** Still signed in, run `scripts/browser <run> goto /forum/f/4-help`. The outline has the `New topic`
   button, which a guest's page doesn't.
 - **Times.** `scripts/browser <run> outline` on a topic lists times such as `2 days ago`, with no console errors.
-- **Restore.** Run `scripts/site-env.sh <run> CI_ENVIRONMENT development` and change the title back.
+- **A later cookie.** Run `scripts/site-env.sh <run> consent.requireConsent true`. Both the first and the second
+  `curl -s -D - <base>/forum/f/7-lounge` have `consent-popup`, `Set-Cookie`, `private, no-store` and no `ETag`.
+- **Restore.** Run `scripts/site-env.sh <run> consent.requireConsent` and
+  `scripts/site-env.sh <run> CI_ENVIRONMENT development`, restart the server and change the title back.
 
 ## Gotchas
 

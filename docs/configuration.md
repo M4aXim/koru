@@ -112,9 +112,9 @@ These pages aren't cached:
 | A guest's | `public, max-age=0, s-maxage=60, stale-while-revalidate=300` |
 | Anyone's with a session | `private, no-store` |
 
-Guests' pages also have an `ETag` and, unless built in the same second as the last change, `Last-Modified`. A browser or crawler that sends them back gets a `304` without a
-body, for the price of one small query. `max-age=0` has browsers ask each time, so that someone who signs in doesn't see
-the page they had as a guest.
+Guests' pages also have an `ETag` and, unless built in the same second as the last change, `Last-Modified`. A browser or
+crawler that sends them back gets a `304` without a body, for the price of one small query. `max-age=0` has browsers ask
+each time, so that someone who signs in doesn't see the page they had as a guest.
 
 ### Put a CDN in front
 
