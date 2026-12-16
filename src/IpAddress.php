@@ -30,15 +30,18 @@ final class IpAddress
     }
 
     /**
-     * An IPv4 address, or the /64 network of an IPv6 one, as a single visitor can use every address in theirs.
+     * An IPv4 address, or the /64 network of an IPv6 one, as a single visitor can use every address in theirs. Some
+     * providers give each customer as much as a /48.
+     *
+     * @param 48|64 $prefix
      */
-    public static function network(string $address): string
+    public static function network(string $address, int $prefix = 64): string
     {
         // Mapped addresses would put all of IPv4 in one /64.
         $address = self::plain($address);
 
         return str_contains($address, ':')
-            ? inet_ntop(substr((string) inet_pton($address), 0, 8) . str_repeat("\0", 8)) . '/64'
+            ? inet_ntop(str_pad(substr((string) inet_pton($address), 0, intdiv($prefix, 8)), 16, "\0")) . "/{$prefix}"
             : $address;
     }
 }

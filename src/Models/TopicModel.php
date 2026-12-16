@@ -21,10 +21,20 @@ use Koru\Entities\Topic;
 
 class TopicModel extends Model
 {
-    protected $table          = 'koru_topics';
-    protected $returnType     = Topic::class;
-    protected $useTimestamps  = true;
-    protected $useSoftDeletes = true;
+    /**
+     * What replies, readers and reactions change on a topic. A save of only these takes nothing off a page.
+     */
+    private const array ACTIVITY = ['reply_count', 'view_count', 'reaction_count', 'hot_score', 'last_post_id', 'last_poster_id', 'last_posted_at', 'updated_at'];
+
+    protected $table            = 'koru_topics';
+    protected $returnType       = Topic::class;
+    protected $useTimestamps    = true;
+    protected $useSoftDeletes   = true;
+    protected $afterInsert      = ['bumpLists'];
+    protected $afterInsertBatch = ['bumpLists'];
+    protected $afterUpdate      = ['bumpTopics'];
+    protected $afterUpdateBatch = ['bumpTopics'];
+    protected $afterDelete      = ['bumpTopics'];
 
     /**
      * A topic a reader can see, with its readable `forum`, and its last post's position as `last_position` so its page
@@ -160,6 +170,41 @@ class TopicModel extends Model
             ->where('id <=', $range * $size)
             ->orderBy('id')
             ->findAll();
+    }
+
+    /**
+     * Gives the pages that list topics a new version, after new topics.
+     *
+     * @param array<string, mixed> $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function bumpLists(array $event): array
+    {
+        service('pageVersions')->topicsChanged([]);
+
+        return $event;
+    }
+
+    /**
+     * Gives the pages that show the saved or deleted topics a new version.
+     *
+     * @param array<string, mixed> $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function bumpTopics(array $event): array
+    {
+        $ids = (array) ($event['id'] ?? []);
+
+        // An update by where(), or of a batch, doesn't say which.
+        if ($ids === []) {
+            service('pageVersions')->everythingChanged();
+        } else {
+            service('pageVersions')->topicsChanged($ids, isset($event['data']) && array_diff(array_keys($event['data']), self::ACTIVITY) === []);
+        }
+
+        return $event;
     }
 
     /**

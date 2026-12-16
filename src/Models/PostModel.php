@@ -19,10 +19,15 @@ use Koru\Entities\Topic;
 
 class PostModel extends Model
 {
-    protected $table          = 'koru_posts';
-    protected $returnType     = Post::class;
-    protected $useTimestamps  = true;
-    protected $useSoftDeletes = true;
+    protected $table            = 'koru_posts';
+    protected $returnType       = Post::class;
+    protected $useTimestamps    = true;
+    protected $useSoftDeletes   = true;
+    protected $afterInsert      = ['bumpAfterInsert'];
+    protected $afterInsertBatch = ['bumpAfterInsert'];
+    protected $afterUpdate      = ['bumpAfterChange'];
+    protected $afterUpdateBatch = ['bumpAfterChange'];
+    protected $afterDelete      = ['bumpAfterChange'];
 
     /**
      * A post a reader can see, in a topic and forum they can see, with the topic's slug as `topic_slug`.
@@ -59,5 +64,45 @@ class PostModel extends Model
             ->where('position <=', $page * $perPage)
             ->orderBy('position')
             ->findAll();
+    }
+
+    /**
+     * Gives the pages of the topics that got posts a new version.
+     *
+     * @param array<string, mixed> $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function bumpAfterInsert(array $event): array
+    {
+        // A batch has a list of rows.
+        $rows = isset($event['data']['topic_id']) ? [$event['data']] : (array) $event['data'];
+
+        service('pageVersions')->topicsChanged(array_column($rows, 'topic_id'), added: true);
+
+        return $event;
+    }
+
+    /**
+     * Gives the pages of the saved or deleted posts' topics a new version.
+     *
+     * @param array<string, mixed> $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function bumpAfterChange(array $event): array
+    {
+        $ids    = (array) ($event['id'] ?? []);
+        $topics = $ids === [] || isset($event['data']['topic_id']) ? [] : $this->db->table($this->table)->distinct()->select('topic_id')->whereIn('id', $ids)->get()->getResultArray();
+
+        // An update by where(), or of a batch, doesn't say which posts, and those moved or purged no longer say from
+        // which topic.
+        if ($topics === []) {
+            service('pageVersions')->everythingChanged();
+        } else {
+            service('pageVersions')->topicsChanged(array_column($topics, 'topic_id'));
+        }
+
+        return $event;
     }
 }

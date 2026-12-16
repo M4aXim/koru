@@ -35,6 +35,7 @@ class Recounter
         $this->recountTopics();
         $this->recountForums();
         $this->recountMembers();
+        service('pageVersions')->everythingChanged();
         $this->db->transComplete();
     }
 

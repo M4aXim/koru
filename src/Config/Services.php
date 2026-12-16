@@ -15,9 +15,11 @@ namespace Koru\Config;
 
 use CodeIgniter\Config\BaseService;
 use Koru\HostLookup;
+use Koru\PageVersions;
 use Koru\Policies\BotPolicy;
 use Koru\Policies\ForumAccess;
 use Koru\Policies\Policy;
+use Koru\PressureMode;
 use Koru\ThrottleLog;
 
 class Services extends BaseService
@@ -47,6 +49,24 @@ class Services extends BaseService
         }
 
         return new Policy(static::forumAccess());
+    }
+
+    public static function pageVersions(bool $getShared = true): PageVersions
+    {
+        if ($getShared) {
+            return static::getSharedInstance('pageVersions');
+        }
+
+        return new PageVersions(db_connect(), service('cache'));
+    }
+
+    public static function pressureMode(bool $getShared = true): PressureMode
+    {
+        if ($getShared) {
+            return static::getSharedInstance('pressureMode');
+        }
+
+        return new PressureMode(service('cache'));
     }
 
     public static function throttleLog(bool $getShared = true): ThrottleLog

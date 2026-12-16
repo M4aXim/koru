@@ -69,4 +69,7 @@ observable proof.
   is throttled.
 - [Crawlers](./crawlers.md) covers robots.txt, the sitemap, canonical addresses, and allowing, throttling, blocking and
   verifying bots.
+- [Guest page cache](./guest-cache.md) covers the cache headers, 304s, and changes that reach guests at once.
+- [Pressure mode](./pressure-mode.md) covers the admin page, the `koru:pressure` command, and what guests and members get
+  while it's on.
 - [Rebuild counters](./recount.md) covers the `koru:recount` command.

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Koru\Config;
 
 use CodeIgniter\Config\BaseConfig;
+use Koru\ChallengeProvider;
 
 class Koru extends BaseConfig
 {
@@ -128,4 +129,26 @@ class Koru extends BaseConfig
      * limits, and give those that are the `verified` ones too. That request waits for the DNS server.
      */
     public bool $verifySearchEngines = false;
+
+    /**
+     * Whether pressure mode is on: guests then get only cached pages, and half their limits. What an admin chooses on
+     * the Pressure mode page, or with `php spark koru:pressure`, replaces this.
+     */
+    public bool $pressure = false;
+
+    /**
+     * The load that switches pressure mode on by itself. `refusals` is how many throttled requests a minute, of which one
+     * visitor's count for at most a tenth, and `seconds` the average time to build a page in a minute with 20 or more of
+     * them. Null turns a limit off. Pressure mode ends once `coolDown` seconds have passed without either.
+     *
+     * @var array{refusals: int|null, seconds: float|null, coolDown: int}
+     */
+    public array $pressureLimits = ['refusals' => 600, 'seconds' => 2.0, 'coolDown' => 300];
+
+    /**
+     * A class that challenges the guests whom pressure mode would turn away, to let people in and keep scrapers out.
+     *
+     * @var class-string<ChallengeProvider>|null
+     */
+    public ?string $challenge = null;
 }

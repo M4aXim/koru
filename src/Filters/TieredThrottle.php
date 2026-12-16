@@ -19,6 +19,7 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
 use Koru\IpAddress;
+use Koru\Refusal;
 
 /**
  * Limits how many requests a minute a visitor makes, by `Config\Koru::$throttle`. Over the limit they get a 429 that
@@ -47,9 +48,9 @@ class TieredThrottle implements FilterInterface
             return null;
         }
 
-        $class             = service('router')->getMatchedRouteOptions()['throttle'] ?? $this->routeClass($request);
+        $class             = self::routeClass($request);
         [$bucket, $limits] = $user === null ? $this->guestBudget($request) : ["user:{$user->id}", config('Koru')->throttle[$this->tier($user)]];
-        $limit             = $limits[$class];
+        $limit             = $user === null ? self::underPressure($limits[$class]) : $limits[$class];
         $throttler         = service('throttler');
 
         // Hashed, as a cache key can't hold the colons of an IPv6 address.
@@ -61,28 +62,17 @@ class TieredThrottle implements FilterInterface
 
         // Asked only now, as DNS can be slow and a scraper with many addresses would have every one of them looked up.
         if ($user === null && service('botPolicy')->isVerified($request)
-            && $throttler->check("{$key}_verified", config('Koru')->botLimits['verified'][$class], MINUTE)) {
+            && $throttler->check("{$key}_verified", self::underPressure(config('Koru')->botLimits['verified'][$class]), MINUTE)) {
             return null;
         }
 
+        $wait = $throttler->getTokenTime();
+
         service('throttleLog')->record($bucket, $class);
+        service('pressureMode')->recordRefusal($bucket, $request->getIPAddress());
 
-        $wait     = $throttler->getTokenTime();
-        $response = service('response')
-            ->setStatusCode(429)
-            ->setHeader('Retry-After', (string) $wait)
-            ->setContentType('text/plain')
-            ->setBody(lang('Koru.throttled'));
-
-        if ($request->hasHeader('HX-Request')) {
-            // koru.js shows the toast. The page and its address stay as they are, with whatever the visitor wrote.
-            $response
-                ->setHeader('HX-Trigger', json_encode(['koru:toast' => ['message' => lang('Koru.slowDown', [$wait])]], JSON_THROW_ON_ERROR))
-                ->setHeader('HX-Reswap', 'none')
-                ->setHeader('HX-Push-Url', 'false');
-        }
-
-        return $response;
+        return Refusal::response($request, 429, lang('Koru.throttled'), lang('Koru.slowDown', [$wait]))
+            ->setHeader('Retry-After', (string) $wait);
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
@@ -91,11 +81,21 @@ class TieredThrottle implements FilterInterface
     }
 
     /**
+     * A guest's limit, which pressure mode halves.
+     */
+    private static function underPressure(int $limit): int
+    {
+        return service('pressureMode')->isOn() ? max(1, intdiv($limit, 2)) : $limit;
+    }
+
+    /**
+     * What the request counts as.
+     *
      * @return 'expensive'|'read'|'write'
      */
-    private function routeClass(IncomingRequest $request): string
+    public static function routeClass(IncomingRequest $request): string
     {
-        return match (true) {
+        return service('router')->getMatchedRouteOptions()['throttle'] ?? match (true) {
             ! $request->is('get') && ! $request->is('head') => 'write',
             $request->getGet('before') !== null             => 'expensive',
             default                                         => 'read',
