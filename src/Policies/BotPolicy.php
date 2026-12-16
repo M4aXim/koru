@@ -33,10 +33,15 @@ class BotPolicy
 
     /**
      * Whether the request claims to be a search engine's crawler and comes from one of its addresses: the address's
-     * host name is in the engine's domain, and that host has the address. DNS's answer is cached by network.
+     * host name is in the engine's domain, and that host has the address. DNS's answer is cached by network. Never for a
+     * bot that `$bots` doesn't allow, or with `$verifySearchEngines` off.
      */
-    public function isSearchEngine(RequestInterface $request): bool
+    public function isVerified(RequestInterface $request): bool
     {
+        if (! config('Koru')->verifySearchEngines || $this->actionFor($request) !== 'allow') {
+            return false;
+        }
+
         $agent  = strtolower($request->getHeaderLine('User-Agent'));
         $domain = array_find(self::CRAWLER_DOMAINS, static fn (string $domain, string $engine): bool => str_contains($agent, $engine));
 

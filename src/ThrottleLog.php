@@ -51,7 +51,8 @@ class ThrottleLog
         // At most a fifth of the hour's refusals wait in the cache.
         if (($total - $written) * 5 >= $total) {
             $table->insert([
-                'bucket'      => $bucket,
+                // A bot's name can be longer than the column.
+                'bucket'      => mb_substr($bucket, 0, 50),
                 'route_class' => $class,
                 'refusals'    => $total - $written,
                 'created_at'  => $now->toDateTimeString(),

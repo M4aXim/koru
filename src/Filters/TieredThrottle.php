@@ -53,7 +53,15 @@ class TieredThrottle implements FilterInterface
         $throttler         = service('throttler');
 
         // Hashed, as a cache key can't hold the colons of an IPv6 address.
-        if ($throttler->check('koru_' . md5("{$bucket} {$class}"), $limit, MINUTE)) {
+        $key = 'koru_' . md5("{$bucket} {$class}");
+
+        if ($throttler->check($key, $limit, MINUTE)) {
+            return null;
+        }
+
+        // Asked only now, as DNS can be slow and a scraper with many addresses would have every one of them looked up.
+        if ($user === null && service('botPolicy')->isVerified($request)
+            && $throttler->check("{$key}_verified", config('Koru')->botLimits['verified'][$class], MINUTE)) {
             return null;
         }
 
@@ -106,13 +114,10 @@ class TieredThrottle implements FilterInterface
         $config = config('Koru');
 
         if ($bots->actionFor($request) === 'throttle') {
-            // As long as the throttle log has room for.
-            return [mb_substr("bot:{$bots->nameOf($request)}", 0, 50), $config->botLimits['throttle']];
+            return ["bot:{$bots->nameOf($request)}", $config->botLimits['throttle']];
         }
 
-        $limits = $config->verifySearchEngines && $bots->isSearchEngine($request) ? $config->botLimits['verified'] : $config->throttle['guest'];
-
-        return ['guest:' . IpAddress::network($request->getIPAddress()), $limits];
+        return ['guest:' . IpAddress::network($request->getIPAddress()), $config->throttle['guest']];
     }
 
     /**

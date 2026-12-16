@@ -182,7 +182,7 @@ public function __construct()
 | `$botLimits` | `read` | `expensive` | `write` |
 |---|--:|--:|--:|
 | `throttle`, for each bot | 30 | 2 | 1 |
-| `verified`, for each network of a verified search engine | 600 | 60 | 10 |
+| `verified`, for each network of a verified search engine, on top of a guest's | 600 | 60 | 10 |
 
 A bot can claim any user agent, so these rules only stop the honest ones. The limits for guests hold for the rest.
 Signed-in members keep their own limits, whatever their user agent, but a blocked one is refused for them too.
@@ -190,11 +190,12 @@ Signed-in members keep their own limits, whatever their user agent, but a blocke
 ### Verify search engines
 
 Many scrapers claim to be Googlebot. With `$verifySearchEngines = true`, Koru asks DNS whether a visitor who claims to be
-Googlebot or Bingbot is, and only then gives them the `verified` limits. The others, and everyone while it's off, get a
-guest's.
+Googlebot or Bingbot is, and gives the real ones the `verified` limits on top of a guest's. The others, and everyone
+while it's off, get only a guest's.
 
-The first request from each network waits for the DNS server, which can take a few seconds. The answer is cached, for a
-day if it's yes and an hour if it's no. Behind a proxy it needs `$proxyIPs`, as the limits do.
+It asks when a network has used up its guest limits, and that request waits for the DNS server, which can take a few
+seconds. The answer is cached, for a day if it's yes and an hour if it's no. Behind a proxy it needs `$proxyIPs`, as the
+limits do.
 
 ## Counters and test data
 

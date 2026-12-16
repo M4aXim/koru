@@ -35,10 +35,10 @@ final class IpAddress
     public static function network(string $address): string
     {
         // Mapped addresses would put all of IPv4 in one /64.
-        $bytes = (string) inet_pton(self::plain($address));
+        $address = self::plain($address);
 
-        return strlen($bytes) === 4
-            ? (string) inet_ntop($bytes)
-            : inet_ntop(substr($bytes, 0, 8) . str_repeat("\0", 8)) . '/64';
+        return str_contains($address, ':')
+            ? inet_ntop(substr((string) inet_pton($address), 0, 8) . str_repeat("\0", 8)) . '/64'
+            : $address;
     }
 }

@@ -31,23 +31,27 @@ class CrawlersController extends Controller
     {
         $forum   = rtrim((string) parse_url(url_to('koru-home'), PHP_URL_PATH), '/');
         $blocked = array_keys(config('Koru')->bots, 'block', true);
-        $groups  = [];
+        $lines   = [];
 
         if ($blocked !== []) {
-            $groups[] = [...array_map(static fn (string $bot): string => "User-agent: {$bot}", $blocked), 'Disallow: ' . ($forum === '' ? '/' : $forum)];
+            foreach ($blocked as $bot) {
+                $lines[] = "User-agent: {$bot}";
+            }
+
+            $lines[] = 'Disallow: ' . ($forum === '' ? '/' : $forum);
+            $lines[] = '';
         }
 
-        $groups[] = [
-            'User-agent: *',
-            "Disallow: {$forum}/search",
-            "Disallow: {$forum}/p/",
-            ...array_map(static fn (string $variant): string => "Disallow: {$forum}*?*{$variant}=", ['before', 'sort', 'tab']),
-        ];
-        $groups[] = ['Sitemap: ' . url_to('koru-sitemap')];
+        $lines[] = 'User-agent: *';
+        $lines[] = "Disallow: {$forum}/search";
+        $lines[] = "Disallow: {$forum}/p/";
+        $lines[] = "Disallow: {$forum}*?*before=";
+        $lines[] = "Disallow: {$forum}*?*sort=";
+        $lines[] = "Disallow: {$forum}*?*tab=";
+        $lines[] = '';
+        $lines[] = 'Sitemap: ' . url_to('koru-sitemap');
 
-        return $this->response
-            ->setContentType('text/plain')
-            ->setBody(implode("\n\n", array_map(static fn (array $lines): string => implode("\n", $lines), $groups)) . "\n");
+        return $this->response->setContentType('text/plain')->setBody(implode("\n", $lines) . "\n");
     }
 
     public function sitemap(): ResponseInterface

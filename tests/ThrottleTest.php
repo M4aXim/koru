@@ -149,8 +149,8 @@ final class ThrottleTest extends TestCase
 
     public function testBotsAreAllowedThrottledOrBlockedByTheirUserAgent(): void
     {
-        config('Koru')->bots      = ['NiceBot' => 'allow', 'SlowBot' => 'throttle', 'BadBot' => 'block', 'Bot' => 'block'];
-        config('Koru')->botLimits = ['throttle' => ['read' => 1, 'expensive' => 1, 'write' => 1]] + config('Koru')->botLimits;
+        config('Koru')->bots                  = ['NiceBot' => 'allow', 'SlowBot' => 'throttle', 'BadBot' => 'block', 'Bot' => 'block'];
+        config('Koru')->botLimits['throttle'] = ['read' => 1, 'expensive' => 1, 'write' => 1];
 
         $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; badbot/2.0)']);
         $this->get('forum')->assertStatus(403);
@@ -210,7 +210,7 @@ final class ThrottleTest extends TestCase
             }
         };
         Services::injectMock('botPolicy', new BotPolicy(service('cache'), $dns));
-        config('Koru')->botLimits = ['verified' => ['read' => 4, 'expensive' => 1, 'write' => 1]] + config('Koru')->botLimits;
+        config('Koru')->botLimits['verified'] = ['read' => 2, 'expensive' => 1, 'write' => 1];
         $this->withHeaders(['User-Agent' => $agent])->from($address);
 
         $this->assertSame(2, $this->allowed());
@@ -218,7 +218,10 @@ final class ThrottleTest extends TestCase
 
         config('Koru')->verifySearchEngines = true;
         Time::setTestNow('2026-12-16 12:01:00');
-        $this->assertSame($allowed, $this->allowed());
+        // A scraper with many addresses can't have each looked up with one request.
+        $this->get('forum')->assertStatus(200);
+        $this->assertSame(0, $dns->lookups);
+        $this->assertSame($allowed - 1, $this->allowed());
         // DNS can be slow, so its answer is kept.
         $this->assertLessThanOrEqual(1, $dns->lookups);
     }

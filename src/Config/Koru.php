@@ -113,7 +113,8 @@ class Koru extends BaseConfig
 
     /**
      * How many requests a minute bots get, at least 1: `throttle` is for each bot that `$bots` throttles, from all its
-     * addresses together, and `verified` for each network of a search engine that `$verifySearchEngines` confirmed.
+     * addresses together, and `verified` is what each network of a search engine that `$verifySearchEngines` confirms
+     * gets on top of a guest's limits.
      *
      * @var array<'throttle'|'verified', array{read: int, expensive: int, write: int}>
      */
@@ -123,8 +124,8 @@ class Koru extends BaseConfig
     ];
 
     /**
-     * Whether to check by reverse DNS that a visitor who claims to be Googlebot or Bingbot is, and give those that are
-     * the `verified` limits. Off, they get a guest's. The first request from a network waits for the DNS server.
+     * Whether to check by reverse DNS that a visitor who claims to be Googlebot or Bingbot is, once they reach a guest's
+     * limits, and give those that are the `verified` ones too. That request waits for the DNS server.
      */
     public bool $verifySearchEngines = false;
 }
