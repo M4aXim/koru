@@ -14,6 +14,7 @@ $this->extend($layout) ?>
 <?php $this->section($section) ?>
 <?php $home = esc(url_to('koru-home'), 'attr') ?>
 <?= asset_link('koru/css/koru.css', 'css') ?>
+<script src="https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js" integrity="sha384-6NzMyCdh08UZ4b4M17SJJKQLdDijx4z2IqqKLKD0Q/PzCFQLpFuk3konY0WgqbTy" crossorigin="anonymous" defer></script>
 <?= asset_link('koru/js/koru.js', 'js', ['defer' => 'defer']) ?>
 <div class="koru">
     <header class="koru-header">

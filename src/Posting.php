@@ -25,7 +25,7 @@ use Throwable;
 
 /**
  * Saves new topics and replies. The post, its position, every counter and `last_*` pointer it changes, and the new version
- * of the pages it shows on are saved together or not at all. Whoever calls it has checked that the author may post.
+ * of the pages it shows on are saved together or not at all. Ask refusal() first: saving doesn't.
  */
 class Posting
 {
@@ -33,6 +33,23 @@ class Posting
 
     public function __construct(private readonly BaseConnection $db)
     {
+    }
+
+    /**
+     * Why the signed-in member may not start a topic in the forum, or reply to the topic: because of Koru's policies, or
+     * else the site's own PostingRule. Null when they may.
+     */
+    public function refusal(Forum $forum, ?Topic $topic = null): ?PostingRefusal
+    {
+        $policy = service('koruPolicy');
+
+        if (! ($topic === null ? $policy->can('forums.start', $forum) : $policy->can('topics.reply', $topic))) {
+            return new PostingRefusal(lang($topic === null ? 'Koru.cantStart' : 'Koru.cantReply'));
+        }
+
+        $rule = config('Koru')->postingRule;
+
+        return $rule === null ? null : (new $rule())->refuse(auth()->user(), $forum, $topic);
     }
 
     /**
@@ -116,7 +133,7 @@ class Posting
 
         return [
             'user_id'        => (int) $post->author->id,
-            'author_name'    => (string) $post->author->username,
+            'author_name'    => Authors::nameOf($post->author),
             'body_source'    => $post->body,
             'body_format'    => self::FORMAT,
             'body_html'      => $rendered->html,

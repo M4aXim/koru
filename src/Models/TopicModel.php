@@ -16,6 +16,7 @@ namespace Koru\Models;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Model;
+use Koru\Authors;
 use Koru\Entities\Forum;
 use Koru\Entities\Topic;
 
@@ -74,7 +75,7 @@ class TopicModel extends Model
     /**
      * A forum's published topics, pinned ones first, then by latest activity. Reads the
      * (forum_id, visibility, is_pinned, last_posted_at, id) index in order. With `$before`, starts after that topic
-     * instead of skipping `$offset` rows, so a deep page costs the same as the first. Each has its `tags`.
+     * instead of skipping `$offset` rows, so a deep page costs the same as the first. Each has its `tags` and `author`.
      *
      * @return list<Topic>
      */
@@ -86,14 +87,14 @@ class TopicModel extends Model
             $this->after($before);
         }
 
-        return model('TagModel')->loadFor($this->orderBy('is_pinned', 'DESC')
+        return Authors::loadFor(model('TagModel')->loadFor($this->orderBy('is_pinned', 'DESC')
             ->orderBy('last_posted_at', 'DESC')
             ->orderBy('id', 'DESC')
-            ->findAll($limit, $offset));
+            ->findAll($limit, $offset)));
     }
 
     /**
-     * The published topics in `$forums`, by latest activity, pinned or not, each with its `tags`. With `$before`,
+     * The published topics in `$forums`, by latest activity, pinned or not, each with its `tags` and `author`. With `$before`,
      * starts after that topic. Reads the (visibility, last_posted_at, id) index in order or, with `unanswered`, the
      * (visibility, answer_post_id, reply_count, last_posted_at) one. No index has both a topic's tags and its latest
      * activity, so with `tag` the database either walks the first index or sorts all the tag's topics.
@@ -129,7 +130,7 @@ class TopicModel extends Model
             $this->olderThan($before);
         }
 
-        return model('TagModel')->loadFor($this->orderBy('last_posted_at', 'DESC')->orderBy('id', 'DESC')->findAll($limit));
+        return Authors::loadFor(model('TagModel')->loadFor($this->orderBy('last_posted_at', 'DESC')->orderBy('id', 'DESC')->findAll($limit)));
     }
 
     /**

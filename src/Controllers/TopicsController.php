@@ -20,7 +20,6 @@ use Koru\Entities\Forum;
 use Koru\Entities\Topic;
 use Koru\NewPost;
 use Koru\PostForm;
-use Koru\PostingRefusal;
 
 class TopicsController extends BaseController
 {
@@ -54,6 +53,13 @@ class TopicsController extends BaseController
 
         model('TagModel')->loadFor([$topic]);
 
+        $form = null;
+
+        if (service('koruPolicy')->can('topics.reply', $topic)) {
+            $form          = new PostForm($topic->replyLink());
+            $form->refusal = service('koruPosting')->refusal($topic->forum, $topic);
+        }
+
         return $this->view('topic', $topic->link($page), [
             'forum'    => $topic->forum,
             'topic'    => $topic,
@@ -61,7 +67,7 @@ class TopicsController extends BaseController
             'page'     => $page,
             'pages'    => $pages,
             'pageLink' => $topic->link(...),
-            'form'     => service('koruPolicy')->can('topics.reply', $topic) ? new PostForm($topic->replyLink()) : null,
+            'form'     => $form,
         ]);
     }
 
@@ -119,11 +125,8 @@ class TopicsController extends BaseController
 
     private function formFor(Forum $forum): PostForm
     {
-        $form = new PostForm($forum->newTopicLink(), hasTitle: true);
-
-        if (! service('koruPolicy')->can('forums.start', $forum)) {
-            $form->refusal = new PostingRefusal(lang('Koru.cantStart'));
-        }
+        $form          = new PostForm($forum->newTopicLink(), hasTitle: true);
+        $form->refusal = service('koruPosting')->refusal($forum);
 
         return $form;
     }

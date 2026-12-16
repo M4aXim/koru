@@ -22,6 +22,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use Config\Services;
+use Koru\NewPost;
 use Tests\Support\ForumFixtures;
 use Tests\Support\FreshVisitors;
 use Tests\Support\TestCase;
@@ -282,12 +283,9 @@ final class GuestCacheTest extends TestCase
 
     private function reply(): void
     {
-        $position = $this->db->table('koru_posts')->where('topic_id', $this->topic)->countAllResults() + 1;
+        $topic = model('TopicModel')->findForReading($this->topic);
 
-        model('PostModel')->protect(false)->insert([
-            'topic_id'    => $this->topic, 'forum_id' => $this->forum, 'author_name' => 'Ben', 'position' => $position,
-            'body_source' => 'Hi', 'body_html' => '<p>A fresh reply</p>', 'body_text' => 'Hi',
-        ]);
+        service('koruPosting')->reply($topic, new NewPost(fake(UserModel::class), 'A fresh reply', '203.0.113.7'));
     }
 
     /**

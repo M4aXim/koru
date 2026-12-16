@@ -14,17 +14,25 @@ declare(strict_types=1);
 namespace Koru\Entities;
 
 use CodeIgniter\Entity\Entity;
+use Koru\Author;
 
 /**
+ * @property string   $author_name   the author's name when they started the topic; pages show `author`
  * @property int      $forum_id
  * @property int      $id
  * @property bool     $is_pinned
  * @property int|null $last_position the last post's position, when loaded by TopicModel::findForReading()
  * @property string   $slug
  * @property string   $status        `open` or `locked`
+ * @property int|null $user_id
  */
 class Topic extends Entity
 {
+    /**
+     * How to show who started it, when loaded by one of TopicModel's lists.
+     */
+    public ?Author $author = null;
+
     /**
      * The topic's forum, when loaded by TopicModel::findForReading().
      */

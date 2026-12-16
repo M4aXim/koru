@@ -20,8 +20,11 @@ use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\TestResponse;
 use Koru\NewPost;
+use Koru\PostForm;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ForumFixtures;
+use Tests\Support\NameFirst;
+use Tests\Support\StageNames;
 use Tests\Support\TestCase;
 
 /**
@@ -172,6 +175,84 @@ final class PostingTest extends TestCase
         $this->seeNumRecords(1, 'koru_posts', []);
     }
 
+    public function testASiteCanRefuseAPostWithItsOwnMessageAndLink(): void
+    {
+        $forum  = $this->makeForum();
+        $topic  = $this->makeTopic($forum);
+        $member = fake(UserModel::class, ['username' => 'newcomer']);
+        $this->signInAs($member);
+
+        foreach (["forum/f/{$forum}-general/new", "forum/t/{$topic}-a-topic"] as $page) {
+            foreach ([[], self::HTMX] as $headers) {
+                config('Koru')->postingRule = null;
+                $form                       = $this->openForm($page);
+                Time::setTestNow(Time::now()->addSeconds(10));
+                config('Koru')->postingRule = NameFirst::class;
+
+                $result = $this->withHeaders($headers)->post($form['path'], ['title' => 'Hi', 'body' => 'My answer'] + $form['hidden']);
+
+                $result->assertStatus(422);
+                $html = (string) $result->response()->getBody();
+                $this->assertStringContainsString('Choose a &lt;display name&gt; first. <a href="https://example.com/profile?a=1&amp;b=2">Choose one</a>', $html);
+                $this->assertStringContainsString('My answer</textarea>', $html);
+            }
+
+            // The page says so before anything is written.
+            $html = (string) $this->withHeaders([])->get($page)->response()->getBody();
+            $this->assertStringContainsString('Choose one</a>', $html);
+            $this->assertStringNotContainsString('<textarea', $html);
+        }
+
+        $this->seeNumRecords(1, 'koru_posts', []);
+    }
+
+    /**
+     * One signature in fifteen or so starts like `7e1`, which PHP took for an exponent of the time before it.
+     */
+    public function testAFormIsNeverTakenForOneSentTooSoonByChance(): void
+    {
+        for ($try = 0; $try < 150; $try++) {
+            $shown = new PostForm('reply');
+            Time::setTestNow(Time::now()->addSeconds(10));
+            service('request')->setGlobal('post', ['body' => 'Hello', 'started' => $shown->started]);
+
+            $sent = new PostForm('reply');
+            $sent->fill(service('request'));
+
+            $this->assertSame([], $sent->errors, $shown->started);
+        }
+    }
+
+    public function testASiteNamesAuthorsAndGivesThemBadges(): void
+    {
+        $forum = $this->makeForum();
+        $ada   = fake(UserModel::class, ['username' => 'ada']);
+        $ben   = fake(UserModel::class, ['username' => 'ben']);
+        $topic = $this->makeTopic($forum, ['user_id' => $ada->id, 'author_name' => 'old-ada'], posts: 0);
+        $this->makePost($topic, $forum, ['position' => 1, 'user_id' => $ada->id, 'author_name' => 'old-ada']);
+        $this->makePost($topic, $forum, ['position' => 2, 'user_id' => $ben->id, 'author_name' => 'ben']);
+        $this->makePost($topic, $forum, ['position' => 3, 'user_id' => $ada->id, 'author_name' => 'old-ada']);
+        // Written by a guest, or a member since erased.
+        $last = $this->makePost($topic, $forum, ['position' => 4, 'author_name' => 'Gone <b>']);
+        $this->db->table('koru_topics')->where('id', $topic)->update(['last_post_id' => $last]);
+        $page = "forum/t/{$topic}-a-topic";
+
+        // The username of today, until the site says otherwise.
+        $this->assertSame(['ada', 'ben', 'ada', 'Gone &lt;b&gt;'], $this->authorsOn($page));
+
+        config('Koru')->authors = StageNames::class;
+        StageNames::$asked      = [];
+        service('pageVersions')->everythingChanged();
+
+        $badges = '<span class="koru-badge">Staff &lt;3</span><span class="koru-badge">Founder</span>';
+        $this->assertSame(["The &lt;i&gt; ada{$badges}", "The &lt;i&gt; ben{$badges}", "The &lt;i&gt; ada{$badges}", 'Gone &lt;b&gt;'], $this->authorsOn($page));
+        $this->assertSame([[$ada->id, $ben->id]], StageNames::$asked);
+
+        $this->get("forum/f/{$forum}-general")->assertSee('The &lt;i&gt; ada');
+        $this->signInAs($ben)->submit($page, ['body' => 'Hi']);
+        $this->seeInDatabase('koru_posts', ['body_source' => 'Hi', 'author_name' => 'The <i> ben']);
+    }
+
     public function testAPostNeedsACsrfToken(): void
     {
         $forum = $this->makeForum();
@@ -186,6 +267,18 @@ final class PostingTest extends TestCase
             $this->call(Method::POST, $form['path'], ['title' => 'Hi', 'body' => 'Hello'] + $form['hidden'])->assertRedirect();
             $this->seeNumRecords(1, 'koru_posts', []);
         }
+    }
+
+    /**
+     * What a topic page says each post's author is, badges included.
+     *
+     * @return list<string>
+     */
+    private function authorsOn(string $page): array
+    {
+        preg_match_all('#<span class="koru-post__author">(.*?)</span>\s*((?:<span class="koru-badge">[^<]*</span>\s*)*)#', (string) $this->get($page)->response()->getBody(), $authors);
+
+        return array_map(static fn (string $name, string $badges): string => $name . preg_replace('/>\s+</', '><', trim($badges)), $authors[1], $authors[2]);
     }
 
     /**

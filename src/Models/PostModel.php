@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Koru\Models;
 
 use CodeIgniter\Model;
+use Koru\Authors;
 use Koru\Entities\Post;
 use Koru\Entities\Topic;
 
@@ -54,7 +55,7 @@ class PostModel extends Model
     /**
      * The published posts on page `$page` of a topic: positions (page − 1) × per + 1 to page × per. A seek on the
      * unique (topic_id, position) index, with no OFFSET. Only the columns a topic page shows, so the source and plain
-     * text copies of each body stay in the database.
+     * text copies of each body stay in the database. Each has its `author`.
      *
      * @return list<Post>
      */
@@ -62,12 +63,12 @@ class PostModel extends Model
     {
         Readable::published($this->builder(), $this->table);
 
-        return $this->select('id, topic_id, user_id, author_name, position, body_html, created_at, edited_at')
+        return Authors::loadFor($this->select('id, topic_id, user_id, author_name, position, body_html, created_at, edited_at')
             ->where('topic_id', $topicId)
             ->where('position >', ($page - 1) * $perPage)
             ->where('position <=', $page * $perPage)
             ->orderBy('position')
-            ->findAll();
+            ->findAll());
     }
 
     /**

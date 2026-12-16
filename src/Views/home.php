@@ -17,7 +17,6 @@ use Koru\Entities\Topic;
 $this->extend($shell) ?>
 
 <?php $this->section('koru') ?>
-<script src="https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js" integrity="sha384-6NzMyCdh08UZ4b4M17SJJKQLdDijx4z2IqqKLKD0Q/PzCFQLpFuk3konY0WgqbTy" crossorigin="anonymous" defer></script>
 <h1 class="koru-title"><?= esc(lang('Koru.forum')) ?></h1>
 
 <div id="koru-feed">

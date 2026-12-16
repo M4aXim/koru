@@ -19,6 +19,7 @@
         --koru-accent: var(--site-accent, #2fa568);
         --koru-accent-strong: var(--site-accent-strong, #1e7a4b);
         --koru-link: var(--site-link, light-dark(#1e7a4b, #5fd39a));
+        --koru-danger: var(--site-danger, light-dark(#b3261e, #ff8a80));
         --koru-focus: var(--site-focus, light-dark(#1e7a4b, #5fd39a));
 
         --koru-font: var(--site-font, Inter, system-ui, sans-serif);
@@ -245,7 +246,76 @@
         margin-block: var(--koru-space);
     }
 
+    .koru-form {
+        position: relative;
+        display: grid;
+        gap: var(--koru-space);
+        margin-block-start: calc(var(--koru-space) * 1.5);
+    }
+
+    .koru-field {
+        display: grid;
+        gap: 0.35rem;
+
+        label {
+            font-weight: 600;
+        }
+    }
+
+    .koru-input {
+        inline-size: 100%;
+        padding: 0.5em 0.75em;
+        border: 1px solid var(--koru-muted);
+        border-radius: var(--koru-radius);
+        background: var(--koru-bg);
+        color: var(--koru-text);
+        font: inherit;
+
+        &:is(textarea) {
+            resize: vertical;
+            field-sizing: content;
+            min-block-size: 10rem;
+            max-block-size: 70vh;
+        }
+
+        &[aria-invalid="true"] {
+            border-color: var(--koru-danger);
+        }
+    }
+
+    .koru-error {
+        color: var(--koru-danger);
+        font-size: var(--koru-size-small);
+    }
+
+    .koru-notice {
+        padding: 0.75em 1em;
+        border: 1px solid var(--koru-border);
+        border-inline-start: 4px solid var(--koru-accent);
+        border-radius: var(--koru-radius);
+        background: var(--koru-surface);
+    }
+
+    /* A field for bots. Out of sight rather than not displayed, as some of them check for that. */
+    .koru-trap {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .koru-badge {
+        padding: 0.1em 0.5em;
+        border: 1px solid var(--koru-border);
+        border-radius: var(--koru-radius);
+        background: var(--koru-surface);
+        color: var(--koru-muted);
+    }
+
     .koru-button {
+        display: inline-block;
+        text-decoration: none;
         padding: 0.5em 1em;
         border: 0;
         border-radius: var(--koru-radius);
@@ -519,13 +589,53 @@
         }
     }
 
+    .koru-post__by {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.25rem 0.5rem;
+    }
+
     .koru-post__author {
         font-weight: 600;
         color: var(--koru-text);
     }
 
-    .koru-post__body > * + * {
-        margin-block-start: 0.75em;
+    .koru-post__body {
+        > * + * {
+            margin-block-start: 0.75em;
+        }
+
+        img {
+            max-inline-size: 100%;
+            block-size: auto;
+        }
+
+        /* Wide ones scroll by themselves instead of widening the page. */
+        pre,
+        table {
+            display: block;
+            overflow-x: auto;
+        }
+
+        pre {
+            padding: 0.75em 1em;
+            border-radius: var(--koru-radius);
+            background: var(--koru-surface);
+        }
+
+        blockquote {
+            margin-inline: 0;
+            padding-inline-start: 1em;
+            border-inline-start: 3px solid var(--koru-border);
+            color: var(--koru-muted);
+        }
+
+        th,
+        td {
+            padding: 0.25em 0.75em;
+            border: 1px solid var(--koru-border);
+        }
     }
 
     .koru-pager {

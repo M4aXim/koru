@@ -80,7 +80,9 @@ class PostForm
         $this->body = str_replace(["\r\n", "\r"], "\n", self::text($request, 'body'));
 
         $started = self::text($request, 'started');
-        $isKnown = hash_equals(self::sign((int) $started), $started);
+        // Not a cast of the whole, which would read a signature that starts like `7e12` as an exponent.
+        $shownAt = (int) explode('.', $started)[0];
+        $isKnown = hash_equals(self::sign($shownAt), $started);
 
         if ($isKnown) {
             // The next try doesn't have to wait again.
@@ -91,9 +93,9 @@ class PostForm
             'title' => $this->hasTitle ? self::problemWith($this->title, self::MAX_TITLE, 'Koru.titleRequired') : null,
             'body'  => self::problemWith($this->body, self::MAX_BODY, 'Koru.bodyRequired'),
             'form'  => match (true) {
-                self::text($request, self::TRAP) !== ''                                         => (string) lang('Koru.trapFilled'),
-                ! $isKnown || Time::now()->getTimestamp() - (int) $started < self::MIN_SECONDS => (string) lang('Koru.tooQuick'),
-                default                                                                         => null,
+                self::text($request, self::TRAP) !== ''                                  => (string) lang('Koru.trapFilled'),
+                ! $isKnown || Time::now()->getTimestamp() - $shownAt < self::MIN_SECONDS => (string) lang('Koru.tooQuick'),
+                default                                                                  => null,
             },
         ]);
     }

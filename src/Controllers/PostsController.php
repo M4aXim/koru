@@ -55,22 +55,19 @@ class PostsController extends BaseController
             return $this->signIn();
         }
 
-        $form = new PostForm($topic->replyLink());
+        $form          = new PostForm($topic->replyLink());
+        $form->refusal = service('koruPosting')->refusal($topic->forum, $topic);
         $form->fill($this->request);
 
-        $mayReply = service('koruPolicy')->can('topics.reply', $topic);
-        $postId   = $mayReply && $form->canBeSaved()
-            ? service('koruPosting')->reply($topic, new NewPost(auth()->user(), $form->body, $this->request->getIPAddress()))
-            : null;
+        if ($form->canBeSaved()) {
+            $postId = service('koruPosting')->reply($topic, new NewPost(auth()->user(), $form->body, $this->request->getIPAddress()));
 
-        if ($postId !== null) {
-            // The permalink finds the page. It also differs from the topic's address, which a browser already there would
-            // not load again for another `#`.
-            return $this->saved(url_to('koru-post', $postId));
-        }
+            if ($postId !== null) {
+                // The permalink finds the page. It also differs from the topic's address, which a browser already there
+                // would not load again for another `#`.
+                return $this->saved(url_to('koru-post', $postId));
+            }
 
-        // Without anything wrong in the form, the topic was locked in the meantime.
-        if (! $mayReply || $form->canBeSaved()) {
             $form->refusal = new PostingRefusal(lang('Koru.cantReply'));
         }
 

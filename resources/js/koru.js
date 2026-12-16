@@ -4,20 +4,47 @@
 (() => {
     let timer;
 
-    // A response shows a toast with an HX-Trigger header, such as {"koru:toast": {"message": "Saved."}}.
-    document.addEventListener('koru:toast', ({ detail }) => {
+    const showToast = (message) => {
         const toast = document.querySelector('.koru-toast');
 
         if (toast === null) {
             return;
         }
 
-        toast.textContent = detail.message;
+        toast.textContent = message;
 
         clearTimeout(timer);
         timer = setTimeout(() => {
             toast.textContent = '';
         }, 6000);
+    };
+
+    // A response shows a toast with an HX-Trigger header, such as {"koru:toast": {"message": "Saved."}}.
+    document.addEventListener('koru:toast', ({ detail }) => showToast(detail.message));
+
+    // A post that led neither to its page nor to a form with what is wrong, such as when the network or the session is
+    // gone. The form is still there, but its CSRF token may be used up, so it gets the one of a fresh page.
+    document.addEventListener('htmx:finally:request', async ({ detail: { ctx } }) => {
+        const form = ctx.sourceElement;
+
+        if (!form.matches('.koru-form') || ctx.response?.status === 422 || ctx.hx?.redirect) {
+            return;
+        }
+
+        if (!ctx.hx?.trigger) {
+            showToast(form.dataset.failed);
+        }
+
+        try {
+            const response = await fetch(location.href);
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+
+            for (const field of form.querySelectorAll('input[type="hidden"]:not([name="started"])')) {
+                field.value = page.querySelector(`.koru-form input[name="${CSS.escape(field.name)}"]`)?.value ?? field.value;
+            }
+        } catch {
+            // Still offline. The next try gets here again.
+        }
     });
 
     const locale = document.documentElement.lang || undefined;

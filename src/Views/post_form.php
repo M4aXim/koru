@@ -15,15 +15,20 @@ $action = esc($form->action, 'attr');
 $error  = static fn (string $field): string => isset($form->errors[$field])
     ? '<p class="koru-error" id="koru-' . $field . '-error">' . esc($form->errors[$field]) . '</p>'
     : '';
+$notice = esc($form->refusal->message ?? $form->errors['form'] ?? lang('Koru.fixPost'));
+
+if ($form->refusal?->link !== null) {
+    $notice .= ' <a href="' . esc($form->refusal->link) . '">' . esc($form->refusal->label ?? $form->refusal->link) . '</a>';
+}
 ?>
 <?php if ($form->refusal !== null && $form->isEmpty()) : ?>
-    <p class="koru-notice"><?= esc($form->refusal->message) ?></p>
+    <p class="koru-notice"><?= $notice ?></p>
 <?php else : ?>
 <form class="koru-form" id="koru-form" method="post" action="<?= $action ?>" hx-post="<?= $action ?>" hx-target="this" hx-select="#koru-form" hx-swap="outerHTML" hx-status:2xx="swap:none" hx-status:4xx="swap:none" hx-status:5xx="swap:none" hx-status:422="swap:outerHTML" hx-disable="find button" data-failed="<?= esc(lang('Koru.postFailed'), 'attr') ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="started" value="<?= esc($form->started, 'attr') ?>">
     <?php if ($form->refusal !== null || $form->errors !== []) : ?>
-        <div class="koru-notice" role="alert"><?= esc($form->refusal->message ?? $form->errors['form'] ?? lang('Koru.fixPost')) ?></div>
+        <div class="koru-notice" role="alert"><?= $notice ?></div>
     <?php endif ?>
     <?php if ($form->hasTitle) : ?>
         <div class="koru-field">
