@@ -38,6 +38,8 @@ Preconditions:
 
 ## Gotchas
 
+- A page built in the same second as a change, or as the first page after `cache:clear`, has no `Last-Modified`. Open
+  another page first, wait a second, and use one that isn't cached yet.
 - In `development`, guests' pages say `private, no-store` and set a cookie. That's the debug toolbar.
 - A row changed with `sql.sh` doesn't show until `scripts/spark.sh <run> cache:clear`.
 - `curl -I` sends HEAD, which the routes don't answer. Use `curl -s -D - -o /dev/null`.

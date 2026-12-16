@@ -165,9 +165,11 @@ final class GuestCacheTest extends TestCase
         // A page that can't be built any more, such as one that is now a 404, doesn't stay for long.
         $reply = $this->db->table('koru_posts')->where('position', 2)->get()->getRow('id');
         model('TopicModel')->protect(false)->update($this->topic, ['reply_count' => 5]);
-        $this->visitWithoutFinishing($this->topicPage);
-        Time::setTestNow('2026-12-16 12:05:11');
-        $this->visitWithoutFinishing($this->topicPage);
+
+        for ($seconds = 0; $seconds <= 300; $seconds += 10) {
+            Time::setTestNow('2026-12-16 12:01:00 +' . $seconds . ' seconds');
+            $this->visitWithoutFinishing($this->topicPage);
+        }
         $this->visitWithoutFinishing($this->topicPage);
 
         $other = $this->makeTopic($this->forum, ['title' => 'Other', 'slug' => 'other']);
@@ -222,6 +224,17 @@ final class GuestCacheTest extends TestCase
             $this->db->table('koru_topics')->update(['title' => "Built after {$secret}"]);
             $this->assertStringContainsString("Built after {$secret}", $this->html($this->visit($this->topicPage)));
         }
+
+        // A place for a nonce, which CodeIgniter fills in each time, can be cached here but nowhere else.
+        service('cache')->clean();
+        $theme = static fn () => service('viewMeta')->addRawStyle('{csp-style-nonce}');
+        Events::on('post_controller_constructor', $theme);
+        $this->visit($this->topicPage);
+        Events::removeListener('post_controller_constructor', $theme);
+        $this->db->table('koru_topics')->update(['title' => 'Unseen']);
+        $page = $this->visit($this->topicPage);
+        $this->assertStringNotContainsString('Unseen', $this->html($page));
+        $this->assertSame(self::PRIVATE, $page->getHeaderLine('Cache-Control'));
 
         // An address with a parameter the page doesn't know gets the cached page, but never makes one: a theme may
         // print it.

@@ -129,6 +129,11 @@ final class PressureTest extends TestCase
             $this->visit('forum');
             $this->visit('forum');
         }
+
+        // Nor can one bot from many addresses.
+        for ($i = 100; $i <= 120; $i++) {
+            $this->from("203.0.113.{$i}")->visit('forum', ['User-Agent' => 'a']);
+        }
         $this->assertStringContainsString(lang('Koru.pressureOff'), $this->pressure('status'));
 
         for ($i = 2; $i <= 11; $i++) {

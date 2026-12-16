@@ -30,6 +30,8 @@ class ForumAccess
      */
     public const EVERYONE = '*';
 
+    private const string CACHE_KEY = 'koru_access';
+
     /**
      * Seconds that restrictions stay cached, so a change made behind Koru's back, such as by an import, still shows.
      */
@@ -129,7 +131,6 @@ class ForumAccess
      */
     public function clear(): void
     {
-        // Nothing reads the old version again, and the file cache only removes what is read after it expires.
         $this->forget();
         service('pageVersions')->everythingChanged();
     }
@@ -137,16 +138,7 @@ class ForumAccess
     private function forget(): void
     {
         $this->lines = null;
-        $this->cache->delete($this->key());
-    }
-
-    /**
-     * The restrictions' key in the cache. The version in it comes from the database, so that a change reaches web
-     * servers that each have a cache of their own.
-     */
-    private function key(): string
-    {
-        return 'koru_access_' . service('pageVersions')->ofEverything();
+        $this->cache->delete(self::CACHE_KEY);
     }
 
     /**
@@ -163,8 +155,9 @@ class ForumAccess
     /**
      * The restrictions on each forum: its ancestors' from the top level down, then its own. None for an open forum.
      *
-     * They're cached under a version that clear() changes. A request that read the rows just before a change caches them
-     * under the old version, which nothing reads again.
+     * They're cached with a version that clear() changes. A request that read the rows just before a change caches them
+     * with the old version, so nothing uses them. The version comes from the database, so that a change reaches web
+     * servers that each have a cache of their own.
      *
      * @return array<int, list<array<string, list<string>>>>
      */
@@ -175,15 +168,15 @@ class ForumAccess
         }
 
         // Read before the rows.
-        $key   = $this->key();
-        $lines = $this->cache->get($key);
+        $version = service('pageVersions')->ofEverything();
+        $cached  = $this->cache->get(self::CACHE_KEY);
 
-        if (! is_array($lines)) {
-            $lines = $this->load();
-            $this->cache->save($key, $lines, self::TTL);
+        if (! is_array($cached) || $cached['version'] !== $version) {
+            $cached = ['version' => $version, 'lines' => $this->load()];
+            $this->cache->save(self::CACHE_KEY, $cached, self::TTL);
         }
 
-        return $this->lines = $lines;
+        return $this->lines = $cached['lines'];
     }
 
     /**

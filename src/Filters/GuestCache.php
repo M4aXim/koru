@@ -137,7 +137,7 @@ class GuestCache implements FilterInterface
         }
 
         // Building the page may have started a session, and put what that holds on it.
-        if (auth()->loggedIn() || self::isPersonal($response) || self::hasNonce((string) $response->getBody())) {
+        if (auth()->loggedIn() || self::isPersonal($response)) {
             return self::keepPrivate($response);
         }
 
@@ -150,29 +150,36 @@ class GuestCache implements FilterInterface
             $this->store($this->shown);
         }
 
-        $changedAt = $this->shown->version->changedAt;
-        $since     = $request->hasHeader('If-None-Match') ? false : strtotime($request->getHeaderLine('If-Modified-Since'));
-
-        if ($since !== false && $since >= $changedAt) {
-            $response->setStatusCode(304)->setBody('');
+        if (self::hasNonce((string) $response->getBody())) {
+            return self::keepPrivate($response);
         }
+
+        $changedAt = $this->shown->version->changedAt;
 
         // The page may miss a change made later in the second it was built in, which would have the same date.
         if ($changedAt < $this->shown->builtAt) {
-            $response->setHeader('Last-Modified', gmdate('D, d M Y H:i:s', $changedAt) . ' GMT');
+            $date = gmdate('D, d M Y H:i:s', $changedAt) . ' GMT';
+            $response->setHeader('Last-Modified', $date);
+
+            // Only this date, as any other may be when the client got an older copy.
+            if (! $request->hasHeader('If-None-Match') && $request->getHeaderLine('If-Modified-Since') === $date) {
+                $response->setStatusCode(304)->setBody('');
+            }
         }
 
         return $this->share($response, $this->shown->version);
     }
 
     /**
-     * Takes back that everyone may keep the response, when a filter that ran after this one put a cookie on it. Runs
-     * when the response is done.
+     * Takes back that everyone may keep the response, when a filter that ran after this one put a cookie or a nonce on
+     * it. Runs when the response is done.
      */
     public static function check(): void
     {
-        if (self::$isShared && self::isPersonal(service('response'))) {
-            self::keepPrivate(service('response'));
+        $response = service('response');
+
+        if (self::$isShared && (self::isPersonal($response) || self::hasNonce((string) $response->getBody()))) {
+            self::keepPrivate($response);
         }
 
         self::$isShared = false;
@@ -260,7 +267,8 @@ class GuestCache implements FilterInterface
 
     private function store(CachedPage $page): void
     {
-        if ($this->storable) {
+        // A place for a nonce may be stored, as CodeIgniter fills it in for each response, but not a nonce.
+        if ($this->storable && ! str_contains($page->body, 'nonce="')) {
             service('cache')->save($this->key, $page, self::KEPT);
             service('cache')->delete("{$this->key}_building");
         }
@@ -268,8 +276,8 @@ class GuestCache implements FilterInterface
 
     /**
      * Whether this request is the one to build the page again, while others get the old one. Caches have no lock that
-     * works on all of them, so now and then two requests that arrive at the same moment both build it. When it isn't
-     * built for a while, as one that is now a 404 never is, every request tries.
+     * works on all of them, so now and then two requests that arrive at the same moment both build it. When one after
+     * the other fails for a while, as for a page that is now a 404, every request tries.
      */
     private function startBuilding(): bool
     {
@@ -277,11 +285,16 @@ class GuestCache implements FilterInterface
         $now              = $this->startedAt;
         [$first, $latest] = service('cache')->get($key) ?? [$now, 0];
 
+        // Long ago, so not one of the same series.
+        if ($latest <= $now - 2 * self::BUILDING) {
+            $first = $now;
+        }
+
         if ($latest > $now - self::BUILDING && $first > $now - self::OUTDATED) {
             return false;
         }
 
-        service('cache')->save($key, [$first, $now], self::KEPT);
+        service('cache')->save($key, [$first, $now], 2 * self::BUILDING);
 
         return true;
     }

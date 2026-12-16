@@ -86,7 +86,8 @@ A new topic, reply, edit or change in the admin makes the pages it shows on outd
 While one request builds it, the others get the old page. They never get an old topic page after one of its posts was
 edited or hidden, or any old page after a forum was restricted. An old list can still show the title of a topic that was
 just hidden or moved to a restricted forum, until it's built again. In [pressure mode](#pressure-mode), that's when it
-ends, or after a day. Run `php spark cache:clear` if a title has to go at once.
+ends, or after a day. Run `php spark cache:clear` if a title has to go at once, but under pressure that leaves guests
+without any page.
 
 Pages are also built again after an hour, for whatever else your theme puts on them. But a browser, crawler or CDN that
 has the page keeps its copy until the forum changes. Run `php spark cache:clear` to show such a change to everyone at once:
@@ -99,7 +100,9 @@ These pages aren't cached:
 
 - **One that starts a session or sets a cookie**, such as with `csrf_field()`. See
   [Guests and cookies](#guests-and-cookies).
-- **One with a nonce** of a content security policy, which works only once.
+- **One with a nonce** of a content security policy that your theme gets from `csp_script_nonce()` or `csp_style_nonce()`,
+  as it works only once. Use CodeIgniter's `{csp-script-nonce}` and `{csp-style-nonce}` instead: Koru then caches the
+  page, but still tells browsers and CDNs not to.
 - **One with parameters Koru doesn't know**, such as `?utm_source=`. It shows the cached page, if there is one.
 
 ### Headers
@@ -109,7 +112,7 @@ These pages aren't cached:
 | A guest's | `public, max-age=0, s-maxage=60, stale-while-revalidate=300` |
 | Anyone's with a session | `private, no-store` |
 
-Guests' pages also have an `ETag` and `Last-Modified`. A browser or crawler that sends them back gets a `304` without a
+Guests' pages also have an `ETag` and, unless built in the same second as the last change, `Last-Modified`. A browser or crawler that sends them back gets a `304` without a
 body, for the price of one small query. `max-age=0` has browsers ask each time, so that someone who signs in doesn't see
 the page they had as a guest.
 
@@ -167,7 +170,7 @@ load has been lower for a while:
 
 | Key | Default | What it does |
 |---|--:|---|
-| `refusals` | 600 | How many requests a minute are refused for going over the request limits. One IPv4 address or IPv6 /48 network counts for at most a tenth of it, so nobody can switch it on from one connection. |
+| `refusals` | 600 | How many requests a minute are refused for going over the request limits. One IPv4 address or IPv6 /48 network, one member and one bot of `$bots` each count for at most a tenth of it, so none can switch it on alone. |
 | `seconds` | 2.0 | How long a page takes to build, on average. It only counts in a minute with 20 pages or more. |
 | `coolDown` | 300 | How many seconds without either of these end it. |
 

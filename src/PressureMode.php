@@ -88,27 +88,38 @@ class PressureMode
     }
 
     /**
-     * Counts a throttled request from this address.
+     * Counts a throttled request. Each visitor counts for at most a tenth of the limit, so that one alone can't close
+     * the forum to the others: each network, as one visitor can claim to be many bots, and each bucket, as one bot can
+     * come from many networks.
+     *
+     * @param string $bucket whose it was, as in ThrottleLog
      */
-    public function recordRefusal(string $address): void
+    public function recordRefusal(string $bucket, string $address): void
     {
         $limit = config('Koru')->pressureLimits['refusals'];
 
-        if ($limit === null) {
-            return;
+        if ($limit !== null && $this->counts(IpAddress::network($address, 48), $limit) && $this->counts($bucket, $limit)) {
+            $this->record(refusals: 1);
         }
+    }
 
-        // Each visitor counts for at most a tenth of the limit, so that one alone can't close the forum to the others. By
-        // network and not by request limit, as a visitor can have the limits of many bots by claiming to be them.
-        $key             = 'koru_load_' . md5(IpAddress::network($address, 48));
+    /**
+     * Whether this one hasn't had its tenth of the limit yet this minute.
+     */
+    private function counts(string $who, int $limit): bool
+    {
+        $key             = 'koru_load_' . md5($who);
         $minute          = intdiv(Time::now()->getTimestamp(), MINUTE);
         [$since, $count] = $this->cache->get($key) ?? [$minute, 0];
         $count           = $since === $minute ? $count + 1 : 1;
 
-        if ($count <= max(1, intdiv($limit, 10))) {
-            $this->cache->save($key, [$minute, $count], MINUTE);
-            $this->record(refusals: 1);
+        if ($count > max(1, intdiv($limit, 10))) {
+            return false;
         }
+
+        $this->cache->save($key, [$minute, $count], MINUTE);
+
+        return true;
     }
 
     /**

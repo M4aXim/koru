@@ -69,7 +69,7 @@ class TieredThrottle implements FilterInterface
         $wait = $throttler->getTokenTime();
 
         service('throttleLog')->record($bucket, $class);
-        service('pressureMode')->recordRefusal($request->getIPAddress());
+        service('pressureMode')->recordRefusal($bucket, $request->getIPAddress());
 
         return Refusal::response($request, 429, lang('Koru.throttled'), lang('Koru.slowDown', [$wait]))
             ->setHeader('Retry-After', (string) $wait);
