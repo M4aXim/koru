@@ -55,8 +55,7 @@ class PostsController extends BaseController
             return $this->signIn();
         }
 
-        $form          = new PostForm($topic->replyLink());
-        $form->refusal = service('koruPosting')->refusal($topic->forum, $topic);
+        $form = new PostForm($topic->replyLink(), service('koruPosting')->refusal($topic->forum, $topic));
         $form->fill($this->request);
 
         if ($form->canBeSaved()) {

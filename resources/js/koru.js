@@ -35,6 +35,11 @@
             showToast(form.dataset.failed);
         }
 
+        // Throttled before its token was checked, so that one is still good.
+        if (ctx.response?.status === 429) {
+            return;
+        }
+
         try {
             const response = await fetch(location.href);
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');

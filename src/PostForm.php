@@ -57,15 +57,11 @@ class PostForm
     public array $errors = [];
 
     /**
-     * Why the member may not post, whatever they write.
+     * @param string              $action   the address the form posts to
+     * @param PostingRefusal|null $refusal  why the member may not post, whatever they write; from Posting::refusal()
+     * @param bool                $hasTitle whether it's for a topic, not a reply
      */
-    public ?PostingRefusal $refusal = null;
-
-    /**
-     * @param string $action   the address the form posts to
-     * @param bool   $hasTitle whether it's for a topic, not a reply
-     */
-    public function __construct(public readonly string $action, public readonly bool $hasTitle = false)
+    public function __construct(public readonly string $action, public ?PostingRefusal $refusal, public readonly bool $hasTitle = false)
     {
         $this->started = self::sign(Time::now()->getTimestamp());
     }

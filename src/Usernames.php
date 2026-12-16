@@ -20,12 +20,13 @@ class Usernames implements AuthorProvider
 {
     public function authors(array $userIds): array
     {
-        $config = config('Auth');
-        $users  = db_connect($config->DBGroup)->table($config->tables['users'])
+        $users = auth()->getProvider()
+            ->withDeleted()
             ->select('id, username')
             ->whereIn('id', $userIds)
             ->where('username IS NOT NULL')
-            ->get()->getResultArray();
+            ->asArray()
+            ->findAll();
 
         return array_map(static fn (string $name): Author => new Author($name), array_column($users, 'username', 'id'));
     }

@@ -78,13 +78,21 @@ abstract class BaseController extends BonfireController
     }
 
     /**
-     * Sends a guest to the sign-in page. With htmx, only says so: a member whose session ended keeps what they wrote.
+     * Sends a guest to the sign-in page, and from there back to the page they asked for. With htmx, only says so: a member
+     * whose session ended keeps what they wrote.
      */
     protected function signIn(): ResponseInterface
     {
-        return $this->request->hasHeader('HX-Request')
-            ? Refusal::response($this->request, 401, lang('Koru.signInText'), lang('Koru.signedOut'))
-            : redirect()->to(url_to('login'));
+        if ($this->request->hasHeader('HX-Request')) {
+            return Refusal::response($this->request, 401, lang('Koru.signInText'), lang('Koru.signedOut'));
+        }
+
+        if ($this->request->is('get')) {
+            // As Shield's own filters do.
+            session()->setTempdata('beforeLoginUrl', current_url(), 300);
+        }
+
+        return redirect()->to(url_to('login'));
     }
 
     /**

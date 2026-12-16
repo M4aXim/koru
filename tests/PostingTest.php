@@ -148,6 +148,7 @@ final class PostingTest extends TestCase
         $post   = ['title' => 'Hi', 'body' => 'Hello'];
 
         $this->get("forum/f/{$forum}-general/new")->assertRedirectTo(url_to('login'));
+        $this->assertSame(site_url("forum/f/{$forum}-general/new"), session()->getTempdata('beforeLoginUrl'));
         $this->post("forum/f/{$forum}-general/new", $post)->assertRedirectTo(url_to('login'));
         $this->withHeaders(self::HTMX)->post("forum/t/{$topic}-a-topic/reply", $post)->assertStatus(401);
         $this->withHeaders([]);
@@ -214,11 +215,11 @@ final class PostingTest extends TestCase
     public function testAFormIsNeverTakenForOneSentTooSoonByChance(): void
     {
         for ($try = 0; $try < 150; $try++) {
-            $shown = new PostForm('reply');
+            $shown = new PostForm('reply', null);
             Time::setTestNow(Time::now()->addSeconds(10));
             service('request')->setGlobal('post', ['body' => 'Hello', 'started' => $shown->started]);
 
-            $sent = new PostForm('reply');
+            $sent = new PostForm('reply', null);
             $sent->fill(service('request'));
 
             $this->assertSame([], $sent->errors, $shown->started);

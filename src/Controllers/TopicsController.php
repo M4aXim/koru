@@ -53,12 +53,9 @@ class TopicsController extends BaseController
 
         model('TagModel')->loadFor([$topic]);
 
-        $form = null;
-
-        if (service('koruPolicy')->can('topics.reply', $topic)) {
-            $form          = new PostForm($topic->replyLink());
-            $form->refusal = service('koruPosting')->refusal($topic->forum, $topic);
-        }
+        $form = service('koruPolicy')->can('topics.reply', $topic)
+            ? new PostForm($topic->replyLink(), service('koruPosting')->refusal($topic->forum, $topic))
+            : null;
 
         return $this->view('topic', $topic->link($page), [
             'forum'    => $topic->forum,
@@ -125,10 +122,7 @@ class TopicsController extends BaseController
 
     private function formFor(Forum $forum): PostForm
     {
-        $form          = new PostForm($forum->newTopicLink(), hasTitle: true);
-        $form->refusal = service('koruPosting')->refusal($forum);
-
-        return $form;
+        return new PostForm($forum->newTopicLink(), service('koruPosting')->refusal($forum), hasTitle: true);
     }
 
     private function page(Forum $forum, PostForm $form): string
