@@ -22,10 +22,11 @@ use Config\App;
 use Koru\CachedPage;
 use Koru\PageVersion;
 use Koru\PageVersions;
+use Koru\Refusal;
 
 /**
- * Keeps the pages guests get in the app's cache, and lets browsers and proxies keep them too. Runs last, after
- * GuestSession and TieredThrottle.
+ * Keeps the pages guests get in the app's cache, and lets browsers and proxies keep them too. Under pressure, guests get
+ * nothing else. Runs last, after GuestSession and TieredThrottle.
  *
  * A route whose pages can be cached has the option `cached`, such as `lists tab before`: the PageVersions scope they
  * depend on, `lists` or `topic`, and then the query parameters that change what they show. Each parameter's value is a
@@ -73,36 +74,51 @@ class GuestCache implements FilterInterface
 
     public function before(RequestInterface $request, $arguments = null)
     {
-        // A session may hold a message for this visitor, which belongs on no one else's page.
-        if (! $request instanceof IncomingRequest || auth()->loggedIn() || isset($_SESSION)) {
+        if (! $request instanceof IncomingRequest || auth()->loggedIn()) {
             return null;
+        }
+
+        $pressure = service('pressureMode')->isOn();
+
+        // A session may hold a message for this visitor, so they get a page of their own. Not under pressure, as anyone
+        // can send a session's cookie.
+        if (isset($_SESSION) && ! $pressure) {
+            return null;
+        }
+
+        if ($pressure && TieredThrottle::routeClass($request) !== 'read') {
+            return $this->turnAway($request);
         }
 
         $this->identify($request);
 
         if ($this->key === null) {
-            return null;
+            return $pressure ? $this->turnAway($request) : null;
         }
 
         // Looked for inside the header, as it can list several, and Apache adds `-gzip` to the tag.
-        if (str_contains($request->getHeaderLine('If-None-Match'), $this->tag($this->version))) {
+        if (! isset($_SESSION) && str_contains($request->getHeaderLine('If-None-Match'), $this->tag($this->version))) {
             return $this->share(service('response')->setStatusCode(304), $this->version);
         }
 
         $page = service('cache')->get($this->key);
 
         if (! $page instanceof CachedPage || $page->version->withdrawn !== $this->version->withdrawn) {
-            return null;
+            return $pressure ? $this->turnAway($request) : null;
         }
 
         $current = $page->version->current === $this->version->current && $page->builtAt > Time::now()->getTimestamp() - self::FRESH;
 
         // A request that can't store the page doesn't keep others from building it.
-        return $current || ($this->storable && ! $this->startBuilding()) ? $this->show($request, $page) : null;
+        return $current || $pressure || ($this->storable && ! $this->startBuilding()) ? $this->show($request, $page) : null;
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
+        if ($this->shown === null && $request instanceof IncomingRequest) {
+            service('pressureMode')->recordPage(microtime(true) - (float) $request->getServer('REQUEST_TIME_FLOAT'));
+        }
+
         // Building the page may have started a session, and put what that holds on it.
         if (auth()->loggedIn() || isset($_SESSION) || $response->getCookies() !== []) {
             return self::keepPrivate($response);
@@ -137,6 +153,21 @@ class GuestCache implements FilterInterface
             ->removeHeader('Last-Modified')
             ->removeHeader('Cache-Control')
             ->setHeader('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * Refuses a guest under pressure, or has the site's own challenge decide. Null lets them in.
+     */
+    private function turnAway(IncomingRequest $request): ?ResponseInterface
+    {
+        $challenge = config('Koru')->challenge;
+        $left      = service('pressureMode')->secondsLeft();
+        $response  = $challenge === null
+            ? Refusal::response($request, 503, lang('Koru.underPressure', [url_to('login')]), lang('Koru.busy'))
+                ->setHeader('Retry-After', (string) ($left > 0 ? $left : config('Koru')->pressureLimits['coolDown']))
+            : (new $challenge())->challenge($request);
+
+        return $response === null ? null : self::keepPrivate($response);
     }
 
     /**

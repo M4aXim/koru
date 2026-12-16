@@ -48,8 +48,12 @@ abstract class TestCase extends CIUnitTestCase
         Services::resetSingle('throttleLog');
         Services::resetSingle('botPolicy');
         Services::resetSingle('pageVersions');
+        Services::resetSingle('pressureMode');
 
         helper(['bonfire', 'auth', 'setting']);
+
+        // To PHP, all the tests are one request, so the pages of later ones seem slow.
+        config('Koru')->pressureLimits['seconds'] = null;
     }
 
     protected function createApplication()

@@ -15,6 +15,7 @@ namespace Koru;
 
 use Bonfire\Config\Services;
 use Bonfire\Core\BaseModule;
+use Bonfire\Menus\MenuItem;
 use Bonfire\Resources\ResourceTab;
 use Koru\Resources\ForumResource;
 use Koru\Resources\TagResource;
@@ -26,6 +27,13 @@ class Module extends BaseModule
     {
         service('resources')->register(ForumResource::class, icon: 'fas fa-comments');
         service('resources')->register(TagResource::class, icon: 'fas fa-tags');
+
+        service('menus')->menu('sidebar')->collection('tools')->addItem(new MenuItem([
+            'title'           => lang('Koru.pressure'),
+            'namedRoute'      => 'koru-pressure',
+            'fontAwesomeIcon' => 'fas fa-gauge-high',
+            'permission'      => 'koru.manage',
+        ]));
 
         Services::resourceTabs()->addTabFor('forums', new ResourceTab([
             'title'      => lang('Koru.access'),
