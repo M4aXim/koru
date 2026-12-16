@@ -34,8 +34,7 @@ final class RenderingTest extends TestCase
     ];
 
     private const array ATTRIBUTES = ['href', 'src', 'alt', 'title', 'rel', 'class', 'align', 'start', 'type', 'checked', 'disabled'];
-
-    private const array PIECES = [
+    private const array PIECES     = [
         '<script>alert(1)</script>', '<script src=//evil.test>', '</code></pre><script>', '<img src=x onerror=alert(1)>', '<svg/onload=alert(1)>',
         '<a href="javascript:alert(1)">', '<iframe srcdoc="<script>">', '<!--', '-->', '<![CDATA[', '<?php', '<style>', '</p>',
         '[x](javascript:alert(1))', '[x](JaVaScRiPt:alert(1))', '[x](<java&#10;script:alert(1)>)', '[x](&#106;avascript:alert(1))', '[x](vbscript:x)',

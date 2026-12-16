@@ -116,9 +116,9 @@ class PostForm
     private static function problemWith(string $text, int $max, string $whenEmpty): ?string
     {
         return match (true) {
-            trim($text) === ''       => (string) lang($whenEmpty),
+            trim($text) === ''      => (string) lang($whenEmpty),
             mb_strlen($text) > $max => (string) lang('Koru.tooLong', [$max]),
-            default                  => null,
+            default                 => null,
         };
     }
 

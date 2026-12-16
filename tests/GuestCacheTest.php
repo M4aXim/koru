@@ -22,6 +22,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use Config\Services;
+use Koru\Entities\Topic;
 use Koru\NewPost;
 use Tests\Support\ForumFixtures;
 use Tests\Support\FreshVisitors;
@@ -284,6 +285,7 @@ final class GuestCacheTest extends TestCase
     private function reply(): void
     {
         $topic = model('TopicModel')->findForReading($this->topic);
+        $this->assertInstanceOf(Topic::class, $topic);
 
         service('koruPosting')->reply($topic, new NewPost(fake(UserModel::class), 'A fresh reply', '203.0.113.7'));
     }

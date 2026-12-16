@@ -31,7 +31,7 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     // `csrf` on everywhere must not check the token twice.
     $routes->post('f/(:segment)/new', 'TopicsController::create/$1', ['filter' => 'csrf']);
     $routes->post('t/(:segment)/reply', 'PostsController::create/$1', ['as' => 'koru-reply', 'filter' => 'csrf']);
-    $routes->get('t/(:segment)','TopicsController::show/$1', ['as' => 'koru-topic', 'cached' => 'topic']);
+    $routes->get('t/(:segment)', 'TopicsController::show/$1', ['as' => 'koru-topic', 'cached' => 'topic']);
     $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page', 'cached' => 'topic']);
     $routes->get('p/(:num)', 'PostsController::show/$1', ['as' => 'koru-post']);
     $routes->get('tag/(:segment)', 'TagsController::show/$1', ['as' => 'koru-tag', 'cached' => 'lists before']);

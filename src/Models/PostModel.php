@@ -20,11 +20,11 @@ use Koru\Entities\Topic;
 
 class PostModel extends Model
 {
-    protected $table            = 'koru_posts';
-    protected $returnType       = Post::class;
-    protected $useTimestamps    = true;
-    protected $useSoftDeletes   = true;
-    protected $allowedFields    = [
+    protected $table          = 'koru_posts';
+    protected $returnType     = Post::class;
+    protected $useTimestamps  = true;
+    protected $useSoftDeletes = true;
+    protected $allowedFields  = [
         'topic_id', 'forum_id', 'user_id', 'author_name', 'position', 'body_source', 'body_format', 'body_html', 'body_text', 'render_version',
         'ip_address', 'created_at',
     ];

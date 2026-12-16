@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace Koru;
 
-use CodeIgniter\Shield\Config\Auth;
-
 /**
  * Shows members by their username, without badges.
  */
@@ -22,7 +20,7 @@ class Usernames implements AuthorProvider
 {
     public function authors(array $userIds): array
     {
-        $config = config(Auth::class);
+        $config = config('Auth');
         $users  = db_connect($config->DBGroup)->table($config->tables['users'])
             ->select('id, username')
             ->whereIn('id', $userIds)

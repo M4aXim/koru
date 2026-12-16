@@ -26,6 +26,7 @@ parameters:
 		additionalConfigNamespaces:
 			- Koru\Config
 			- Bonfire\Config
+			- CodeIgniter\Shield\Config
 		additionalModelNamespaces:
 			- Koru\Models
 		additionalServices:

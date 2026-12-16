@@ -19,6 +19,7 @@ use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\TestResponse;
+use Koru\Entities\Topic;
 use Koru\NewPost;
 use Koru\PostForm;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -170,6 +171,7 @@ final class PostingTest extends TestCase
         // Locked after the checks, in the moment before the reply is saved.
         $stale = model('TopicModel')->findForReading($topic);
         $this->db->table('koru_topics')->where('id', $topic)->update(['status' => 'locked']);
+        $this->assertInstanceOf(Topic::class, $stale);
         $this->assertNull(service('koruPosting')->reply($stale, new NewPost($member, 'Hello', '203.0.113.7')));
 
         $this->seeNumRecords(1, 'koru_posts', []);
