@@ -67,7 +67,8 @@ class PageVersions
 
         return new PageVersion(
             md5(implode(' ', [$cached[0], ...array_column($rows, 'version')])),
-            md5(implode(' ', [$cached[0], ...array_column($rows, 'withdrawn')])),
+            // Empty in a row that only new posts have changed, which is the same as no row.
+            md5(implode(' ', array_diff([$cached[0], ...array_column($rows, 'withdrawn')], ['']))),
             max([(int) $cached[1], ...array_map(intval(...), array_column($rows, 'changed_at'))]),
         );
     }

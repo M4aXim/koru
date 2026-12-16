@@ -18,6 +18,8 @@ use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
+use Config\App;
+use Koru\CachedPage;
 use Koru\PageVersion;
 use Koru\PageVersions;
 
@@ -25,8 +27,9 @@ use Koru\PageVersions;
  * Keeps the pages guests get in the app's cache, and lets browsers and proxies keep them too. Runs last, after
  * GuestSession and TieredThrottle.
  *
- * A route whose pages can be cached has the option `cached`: the PageVersions scope they depend on, `lists` or `topic`,
- * and then the query parameters that change what they show. Each parameter's value is a number or a lowercase word.
+ * A route whose pages can be cached has the option `cached`, such as `lists tab before`: the PageVersions scope they
+ * depend on, `lists` or `topic`, and then the query parameters that change what they show. Each parameter's value is a
+ * number or a lowercase word.
  */
 class GuestCache implements FilterInterface
 {
@@ -43,6 +46,11 @@ class GuestCache implements FilterInterface
     private const int KEPT = DAY;
 
     /**
+     * Seconds the others get the old page while one request builds the new one, should it never finish.
+     */
+    private const int BUILDING = 10;
+
+    /**
      * The address's key in the cache, or null when its page can't be cached.
      */
     private ?string $key = null;
@@ -56,14 +64,12 @@ class GuestCache implements FilterInterface
     /**
      * The page's version, read before the page is built: a write in the meantime makes it outdated at once.
      */
-    private ?PageVersion $version = null;
+    private PageVersion $version;
 
     /**
-     * The cached page this response shows.
-     *
-     * @var array{body: string, type: string, version: PageVersion, builtAt: int}|null
+     * The page this response shows, when others may see it too.
      */
-    private ?array $shown = null;
+    private ?CachedPage $shown = null;
 
     public function before(RequestInterface $request, $arguments = null)
     {
@@ -78,35 +84,46 @@ class GuestCache implements FilterInterface
             return null;
         }
 
-        $page = service('cache')->get($this->key);
-
-        if (is_array($page) && $page['version']->current === $this->version->current && $page['builtAt'] > Time::now()->getTimestamp() - self::FRESH) {
-            return $this->show($request, $page);
+        // Looked for inside the header, as it can list several, and Apache adds `-gzip` to the tag.
+        if (str_contains($request->getHeaderLine('If-None-Match'), $this->tag($this->version))) {
+            return $this->share(service('response')->setStatusCode(304), $this->version);
         }
 
-        return null;
+        $page = service('cache')->get($this->key);
+
+        if (! $page instanceof CachedPage || $page->version->withdrawn !== $this->version->withdrawn) {
+            return null;
+        }
+
+        $current = $page->version->current === $this->version->current && $page->builtAt > Time::now()->getTimestamp() - self::FRESH;
+
+        // A request that can't store the page doesn't keep others from building it.
+        return $current || ($this->storable && ! $this->startBuilding()) ? $this->show($request, $page) : null;
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        if ($this->shown === null && $this->key !== null && $response->getStatusCode() === 200) {
-            $this->shown = [
-                'body'    => (string) $response->getBody(),
-                'type'    => $response->getHeaderLine('Content-Type'),
-                'version' => $this->version,
-                'builtAt' => Time::now()->getTimestamp(),
-            ];
+        // Building the page may have started a session, and put what that holds on it.
+        if (auth()->loggedIn() || isset($_SESSION) || $response->getCookies() !== []) {
+            return self::keepPrivate($response);
+        }
 
-            if ($this->storable) {
-                service('cache')->save($this->key, $this->shown, self::KEPT);
-            }
+        if ($this->shown === null && $this->key !== null && $response->getStatusCode() === 200) {
+            $this->shown = new CachedPage((string) $response->getBody(), $response->getHeaderLine('Content-Type'), $this->version, Time::now()->getTimestamp());
+            $this->store($this->shown);
         }
 
         if ($this->shown === null) {
             return self::keepPrivate($response);
         }
 
-        return $this->share($response, $this->shown['version']);
+        $since = $request->hasHeader('If-None-Match') ? false : strtotime($request->getHeaderLine('If-Modified-Since'));
+
+        if ($since !== false && $since >= $this->shown->version->changedAt) {
+            $response->setStatusCode(304)->setBody('');
+        }
+
+        return $this->share($response, $this->shown->version);
     }
 
     /**
@@ -115,7 +132,11 @@ class GuestCache implements FilterInterface
     public static function keepPrivate(ResponseInterface $response): ResponseInterface
     {
         // Setting a header adds to CodeIgniter's default one.
-        return $response->removeHeader('Cache-Control')->setHeader('Cache-Control', 'private, no-store');
+        return $response
+            ->removeHeader('ETag')
+            ->removeHeader('Last-Modified')
+            ->removeHeader('Cache-Control')
+            ->setHeader('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -127,7 +148,7 @@ class GuestCache implements FilterInterface
             ->removeHeader('Cache-Control')
             ->setHeader('Cache-Control', self::SHARED)
             // Signing in adds a cookie, and the member must not get the guest's copy.
-            ->setHeader('Vary', 'Cookie')
+            ->setHeader('Vary', config(App::class)->negotiateLocale ? 'Cookie, Accept-Language' : 'Cookie')
             ->setHeader('ETag', 'W/"' . $this->tag($version) . '"')
             ->setHeader('Last-Modified', gmdate('D, d M Y H:i:s', $version->changedAt) . ' GMT');
     }
@@ -135,19 +156,44 @@ class GuestCache implements FilterInterface
     /**
      * Answers with a cached page. The filters that run after a page is built run on it too, as Bonfire's put alerts and
      * the consent banner on it. CodeIgniter skips them when a filter answers.
-     *
-     * @param array{body: string, type: string, version: PageVersion, builtAt: int} $page
      */
-    private function show(IncomingRequest $request, array $page): ResponseInterface
+    private function show(IncomingRequest $request, CachedPage $page): ResponseInterface
     {
         $this->shown = $page;
 
-        $response = service('response')->setBody($page['body'])->setHeader('Content-Type', $page['type']);
+        $response = service('response')->setBody($page->body)->setHeader('Content-Type', $page->type);
         $filters  = service('filters');
         $filters->setResponse($response);
-        $filters->run($request->getPath(), 'after');
+        $filtered = $filters->run($request->getPath(), 'after');
 
-        return $response;
+        return $filtered instanceof ResponseInterface ? $filtered : $response;
+    }
+
+    private function store(CachedPage $page): void
+    {
+        // A nonce of the site's content security policy works for one response only.
+        if ($this->storable && ! str_contains($page->body, 'nonce="')) {
+            service('cache')->save($this->key, $page, self::KEPT);
+            service('cache')->delete("{$this->key}_building");
+        }
+    }
+
+    /**
+     * Whether this request is the one to build the page again, while others get the old one. Caches have no lock that
+     * works on all of them, so now and then two requests that arrive at the same moment both build it.
+     */
+    private function startBuilding(): bool
+    {
+        $key = "{$this->key}_building";
+        $now = Time::now()->getTimestamp();
+
+        if ((int) service('cache')->get($key) > $now - self::BUILDING) {
+            return false;
+        }
+
+        service('cache')->save($key, $now, self::BUILDING);
+
+        return true;
     }
 
     private function tag(PageVersion $version): string
@@ -160,29 +206,24 @@ class GuestCache implements FilterInterface
      */
     private function identify(IncomingRequest $request): void
     {
-        $cached = service('router')->getMatchedRouteOptions()['cached'] ?? null;
+        $option = service('router')->getMatchedRouteOptions()['cached'] ?? null;
 
-        if ($cached === null || ! $request->is('get')) {
+        if ($option === null || ! $request->is('get')) {
             return;
         }
 
-        $scope = array_shift($cached);
-        $given = (array) $request->getGet();
-        $known = [];
+        $parameters = explode(' ', (string) $option);
+        $scope      = array_shift($parameters);
+        $given      = (array) $request->getGet();
+        $known      = [];
 
-        foreach ($cached as $name) {
-            $value = $given[$name] ?? null;
-
-            if ($value === null) {
-                continue;
-            }
-
+        foreach (array_intersect($parameters, array_keys($given)) as $name) {
             // Only one spelling of each value.
-            if (! is_string($value) || preg_match('/\A(?:[1-9]\d{0,9}|[a-z]+)\z/', $value) !== 1) {
+            if (! is_string($given[$name]) || preg_match('/\A(?:[1-9]\d{0,9}|[a-z]+)\z/', $given[$name]) !== 1) {
                 return;
             }
 
-            $known[$name] = $value;
+            $known[$name] = $given[$name];
         }
 
         // After a cursor, the page number changes nothing.

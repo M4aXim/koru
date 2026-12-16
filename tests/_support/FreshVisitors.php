@@ -15,6 +15,7 @@ namespace Tests\Support;
 
 use Closure;
 use CodeIgniter\Events\Events;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 
@@ -68,7 +69,14 @@ trait FreshVisitors
     protected function visit(string $path, array $headers = []): ResponseInterface
     {
         Services::resetSingle('response');
+        // Holds the last page's links and styles.
+        Services::resetSingle('viewMeta');
 
-        return $this->withHeaders($headers)->get($path)->response();
+        try {
+            return $this->withHeaders($headers)->get($path)->response();
+        } catch (PageNotFoundException) {
+            // Under test, CodeIgniter throws it on instead of showing its error page.
+            return service('response')->setStatusCode(404)->setBody('');
+        }
     }
 }

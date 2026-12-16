@@ -13,9 +13,15 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use Bonfire\Consent\Config\Consent;
+use Bonfire\Users\Models\UserModel;
+use CodeIgniter\Database\Query;
+use CodeIgniter\Events\Events;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
+use Config\Services;
 use Tests\Support\ForumFixtures;
 use Tests\Support\FreshVisitors;
 use Tests\Support\TestCase;
@@ -77,10 +83,7 @@ final class GuestCacheTest extends TestCase
         $otherPage = $this->html($this->visit("forum/t/{$other}-other"));
         $this->db->table('koru_posts')->where('topic_id', $other)->update(['body_html' => 'Unseen']);
 
-        model('PostModel')->protect(false)->insert([
-            'topic_id' => $this->topic, 'forum_id' => $this->forum, 'author_name' => 'Ben', 'position' => 2,
-            'body_source' => 'Hi', 'body_html' => '<p>A fresh reply</p>', 'body_text' => 'Hi',
-        ]);
+        $this->reply();
 
         $this->assertStringContainsString('A fresh reply', $this->html($this->visit($this->topicPage)));
 
@@ -100,6 +103,160 @@ final class GuestCacheTest extends TestCase
         $this->assertStringContainsString('News', $this->html($this->visit($this->topicPage)));
         model('TagModel')->update($tag, ['name' => 'Updates']);
         $this->assertStringContainsString('Updates', $this->html($this->visit($this->topicPage)));
+    }
+
+    public function testAConditionalRequestCostsOneLookup(): void
+    {
+        $first   = $this->visit($this->topicPage);
+        $etag    = ['If-None-Match' => '"other", ' . $first->getHeaderLine('ETag')];
+        $since   = ['If-Modified-Since' => $first->getHeaderLine('Last-Modified')];
+        $queries = 0;
+        $listen  = static function (Query $query) use (&$queries): void {
+            $queries += str_contains($query->getQuery(), 'koru_') ? 1 : 0;
+        };
+        Events::on('DBQuery', $listen);
+
+        try {
+            foreach ([$etag, $since] as $i => $condition) {
+                $response = $this->visit($this->topicPage, $condition);
+
+                $this->assertSame(304, $response->getStatusCode());
+                $this->assertSame('', (string) $response->getBody());
+                $this->assertSame($first->getHeaderLine('ETag'), $response->getHeaderLine('ETag'));
+                $this->assertSame($i + 1, $queries);
+            }
+        } finally {
+            Events::removeListener('DBQuery', $listen);
+        }
+
+        // Another page's tag says nothing about this one.
+        $this->assertSame(200, $this->visit('forum', $etag)->getStatusCode());
+
+        Time::setTestNow('2026-12-16 12:00:01');
+        $this->reply();
+        $this->assertSame(200, $this->visit($this->topicPage, $etag)->getStatusCode());
+        $this->assertSame(200, $this->visit($this->topicPage, $since)->getStatusCode());
+
+        // Koru can't see a new theme. Clearing the cache tells it.
+        $etag = ['If-None-Match' => $this->visit($this->topicPage)->getHeaderLine('ETag')];
+        service('cache')->clean();
+        $this->assertSame(200, $this->visit($this->topicPage, $etag)->getStatusCode());
+    }
+
+    public function testWhileOneRequestBuildsAPageTheOthersGetTheOldOneUnlessItShowsSomethingRemoved(): void
+    {
+        $old = $this->visit($this->topicPage);
+        $this->reply();
+        $this->visitWithoutFinishing($this->topicPage);
+
+        $meanwhile = $this->visit($this->topicPage);
+        $this->assertSame($this->html($old), $this->html($meanwhile));
+        // With the new page's tag, a browser would never fetch the new page.
+        $this->assertSame($old->getHeaderLine('ETag'), $meanwhile->getHeaderLine('ETag'));
+
+        // Another request takes over soon.
+        Time::setTestNow('2026-12-16 12:00:11');
+        $this->assertStringContainsString('A fresh reply', $this->html($this->visit($this->topicPage)));
+
+        $reply = $this->db->table('koru_posts')->where('position', 2)->get()->getRow('id');
+        model('PostModel')->protect(false)->update($reply, ['visibility' => 'deleted']);
+        $this->visitWithoutFinishing($this->topicPage);
+        $this->assertStringNotContainsString('A fresh reply', $this->html($this->visit($this->topicPage)));
+
+        service('forumAccess')->save($this->forum, []);
+        $this->visitWithoutFinishing($this->topicPage);
+        $this->assertSame(404, $this->visit($this->topicPage)->getStatusCode());
+    }
+
+    public function testPagesMeantForOneVisitorAreNeverShared(): void
+    {
+        $this->visit('forum');
+
+        // A guest with a session, which may hold a message only for them.
+        $this->startsFresh = false;
+        $page              = $this->withSession(['message' => 'Only for you'])->visit($this->topicPage);
+        $this->assertStringContainsString('Only for you', $this->html($page));
+        $this->assertSame(self::PRIVATE, $page->getHeaderLine('Cache-Control'));
+
+        $page = $this->actingAs(fake(UserModel::class))->visit('forum');
+        $this->assertStringContainsString(lang('Koru.tabMine'), $this->html($page));
+        $this->assertSame(self::PRIVATE, $page->getHeaderLine('Cache-Control'));
+        $this->assertSame('', $page->getHeaderLine('ETag'));
+
+        $this->startsFresh = true;
+        $this->assertStringNotContainsString(lang('Koru.tabMine'), $this->html($this->visit('forum')));
+        $this->assertStringNotContainsString('Only for you', $this->html($this->visit($this->topicPage)));
+
+        // Stands in for a theme with a form, whose token is in the page, and one that marks its scripts with a nonce.
+        config('App')->CSPEnabled = true;
+        Services::resetSingle('csp');
+
+        foreach (['csrf_hash', 'csp_script_nonce'] as $secret) {
+            service('cache')->clean();
+            $theme = static fn () => service('viewMeta')->addRawStyle($secret());
+            Events::on('post_controller_constructor', $theme);
+
+            try {
+                $this->visit($this->topicPage);
+            } finally {
+                Events::removeListener('post_controller_constructor', $theme);
+            }
+            $this->db->table('koru_topics')->update(['title' => "Built after {$secret}"]);
+            $this->assertStringContainsString("Built after {$secret}", $this->html($this->visit($this->topicPage)));
+        }
+
+        // An address with a parameter the page doesn't know gets the cached page, but never makes one: a theme may
+        // print it.
+        service('cache')->clean();
+        $this->visit("{$this->topicPage}?utm_source=news");
+        $this->db->table('koru_topics')->update(['title' => 'Built again']);
+        $this->assertStringContainsString('Built again', $this->html($this->visit($this->topicPage)));
+        $this->db->table('koru_topics')->update(['title' => 'Unseen']);
+        $this->assertStringContainsString('Built again', $this->html($this->visit("{$this->topicPage}?utm_source=news")));
+    }
+
+    public function testACachedPageStillGetsWhatOtherFiltersAddForTheVisitor(): void
+    {
+        config(Consent::class)->requireConsent = true;
+
+        // The banner has a form, whose token starts a session.
+        foreach (['built', 'cached'] as $visit) {
+            $page = $this->visit($this->topicPage);
+            $this->assertStringContainsString('consent-popup', $this->html($page), $visit);
+            $this->assertSame(self::PRIVATE, $page->getHeaderLine('Cache-Control'), $visit);
+            $this->assertSame('', $page->getHeaderLine('ETag'), $visit);
+        }
+
+        $answers       = ['consent' => 1] + array_fill_keys(array_keys(setting('Consent.consents')), 1);
+        $this->cookies = ['bf_consent' => json_encode($answers, JSON_THROW_ON_ERROR)];
+        $page          = $this->visit($this->topicPage);
+        $this->assertStringNotContainsString('consent-popup', $this->html($page));
+        $this->assertSame(self::PUBLIC, $page->getHeaderLine('Cache-Control'));
+    }
+
+    /**
+     * A request that starts to build the page and stops halfway.
+     */
+    private function visitWithoutFinishing(string $path): void
+    {
+        $fail = static fn () => throw PageNotFoundException::forPageNotFound();
+        Events::on('post_controller_constructor', $fail);
+
+        try {
+            $this->assertSame(404, $this->visit($path)->getStatusCode());
+        } finally {
+            Events::removeListener('post_controller_constructor', $fail);
+        }
+    }
+
+    private function reply(): void
+    {
+        $position = $this->db->table('koru_posts')->where('topic_id', $this->topic)->countAllResults() + 1;
+
+        model('PostModel')->protect(false)->insert([
+            'topic_id' => $this->topic, 'forum_id' => $this->forum, 'author_name' => 'Ben', 'position' => $position,
+            'body_source' => 'Hi', 'body_html' => '<p>A fresh reply</p>', 'body_text' => 'Hi',
+        ]);
     }
 
     /**

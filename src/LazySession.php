@@ -15,6 +15,7 @@ namespace Koru;
 
 use CodeIgniter\Session\Session;
 use Config\Services;
+use Koru\Filters\GuestCache;
 
 /**
  * A session for a visitor who has none yet. Reading it finds nothing and sends no cookie. The first write, such as a
@@ -76,6 +77,8 @@ class LazySession extends Session
     {
         if (! isset($_SESSION)) {
             Services::session(null, false);
+            // A filter can start it after GuestCache let everyone keep the page, which now sends this visitor's cookie.
+            GuestCache::keepPrivate(service('response'));
         }
     }
 }
