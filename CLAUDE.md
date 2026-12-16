@@ -33,9 +33,12 @@ docker compose run --rm --entrypoint vendor/bin/php-cs-fixer app fix
   behind them: call its `save()` to change it, and never write to `koru_forum_access` directly. Load forums and topics for
   a reader only through the models' reader methods (`tree()`, `findReadable()`, `findForReading()`…), which apply it.
 - **Public pages** extend `Koru\Controllers\BaseController`, which renders inside the site theme set by
-  `Config\Koru::$theme`. Call `$this->view('name')`: it uses the theme's `koru/name.php` if there is one, otherwise
-  `src/Views/name.php`. Pages extend `$shell` (Koru's `layout` view, overridable the same way) and fill its `koru`
-  section; the shell extends the site theme's `$layout` and fills `$section`.
+  `Config\Koru::$theme`. Call `$this->view('name', $canonical)`: it uses the theme's `koru/name.php` if there is one,
+  otherwise `src/Views/name.php`. Pages extend `$shell` (Koru's `layout` view, overridable the same way) and fill its
+  `koru` section; the shell extends the site theme's `$layout` and fills `$section`.
+- **Crawlers.** `$canonical` is the address search engines should list a page under. For a filter, sort or cursor page
+  it's the whole list's, links to it need `rel="nofollow"`, and `CrawlersController::robots()` must disallow its
+  parameter.
 - **Guests get no session.** The `GuestSession` filter on the public routes gives visitors without a session cookie a
   `LazySession`, which starts on the first write. Reading `auth()` or `session()` is safe on a public page. Writing,
   which includes `csrf_field()`, sets a cookie and makes a guest's page uncacheable.

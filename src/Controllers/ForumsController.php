@@ -51,7 +51,7 @@ class ForumsController extends BaseController
         // Past the numbered pages, the cursor takes over.
         $older = $hasMore && ($page === null || $page === $this->config->maxTopicListPage) ? end($topics) : null;
 
-        return $this->view('forum', [
+        return $this->view('forum', $forum->link($page ?? 1), [
             'forum'    => $forum,
             'topics'   => $topics,
             'page'     => $page,

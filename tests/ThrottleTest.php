@@ -19,6 +19,8 @@ use CodeIgniter\Shield\Test\AuthenticationTesting;
 use Config\Services;
 use Koru\Filters\GuestSession;
 use Koru\Filters\TieredThrottle;
+use Koru\HostLookup;
+use Koru\Policies\BotPolicy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
@@ -143,6 +145,109 @@ final class ThrottleTest extends TestCase
         // Someone banned is still signed in on the public pages, but counts as a guest.
         $exempt->ban();
         $this->assertSame(2, $this->actingAs($exempt)->allowed());
+    }
+
+    public function testBotsAreAllowedThrottledOrBlockedByTheirUserAgent(): void
+    {
+        config('Koru')->bots                  = ['NiceBot' => 'allow', 'SlowBot' => 'throttle', 'BadBot' => 'block', 'Bot' => 'block'];
+        config('Koru')->botLimits['throttle'] = ['read' => 1, 'expensive' => 1, 'write' => 1];
+
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; badbot/2.0)']);
+        $this->get('forum')->assertStatus(403);
+        $this->get('forum/sitemap.xml')->assertStatus(403);
+        // It has to read that it's blocked.
+        $this->get('robots.txt')->assertStatus(200);
+
+        // A bot's requests share one budget, whatever addresses they come from.
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; SlowBot/1.0)']);
+        $this->assertSame(1, $this->from('203.0.113.1')->allowed());
+        $this->assertLogged('warning', 'Koru throttled bot:SlowBot (read)');
+        $this->assertSame(0, $this->from('203.0.113.2')->allowed());
+        // A member keeps their own budget.
+        $this->assertSame(3, $this->actingAs(fake(UserModel::class))->allowed());
+        auth()->logout();
+
+        // An allowed bot is a guest like any other.
+        $this->withHeaders(['User-Agent' => 'NiceBot']);
+        $this->assertSame(2, $this->allowed());
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 Firefox/150.0']);
+        $this->assertSame(0, $this->allowed());
+    }
+
+    /**
+     * @param int $allowed how many requests it gets with verification on; a guest gets 2, a verified search engine 4
+     */
+    #[DataProvider('provideASearchEngineGetsRelaxedLimitsOnlyWhenDnsConfirmsIt')]
+    public function testASearchEngineGetsRelaxedLimitsOnlyWhenDnsConfirmsIt(string $agent, string $address, int $allowed): void
+    {
+        $dns = new class () extends HostLookup {
+            public int $lookups = 0;
+
+            public function nameOf(string $address): ?string
+            {
+                $this->lookups++;
+
+                return [
+                    '66.249.66.1'          => 'crawl-66-249-66-1.googlebot.com',
+                    '2001:4860:4801:10::1' => 'crawl-v6.googlebot.com',
+                    '157.55.39.1'          => 'msnbot-157-55-39-1.search.msn.com',
+                    '203.0.113.1'          => 'crawl-66-249-66-1.googlebot.com',
+                    '203.0.113.2'          => 'crawl.googlebot.com.example.net',
+                    '203.0.113.3'          => 'fakegooglebot.com',
+                ][$address] ?? null;
+            }
+
+            public function addressesOf(string $host): array
+            {
+                return [
+                    // DNS doesn't shorten it the way web servers do.
+                    'crawl-v6.googlebot.com'            => ['2001:4860:4801:10:0:0:0:1'],
+                    'crawl-66-249-66-1.googlebot.com'   => ['66.249.66.1'],
+                    'msnbot-157-55-39-1.search.msn.com' => ['157.55.39.1'],
+                    'crawl.googlebot.com.example.net'   => ['203.0.113.2'],
+                    'fakegooglebot.com'                 => ['203.0.113.3'],
+                ][$host] ?? [];
+            }
+        };
+        Services::injectMock('botPolicy', new BotPolicy(service('cache'), $dns));
+        config('Koru')->botLimits['verified'] = ['read' => 2, 'expensive' => 1, 'write' => 1];
+        $this->withHeaders(['User-Agent' => $agent])->from($address);
+
+        $this->assertSame(2, $this->allowed());
+        $this->assertSame(0, $dns->lookups);
+
+        config('Koru')->verifySearchEngines = true;
+        Time::setTestNow('2026-12-16 12:01:00');
+        // A scraper with many addresses can't have each looked up with one request.
+        $this->get('forum')->assertStatus(200);
+        $this->assertSame(0, $dns->lookups);
+        $this->assertSame($allowed - 1, $this->allowed());
+        // DNS can be slow, so its answer is kept.
+        $this->assertLessThanOrEqual(1, $dns->lookups);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function provideASearchEngineGetsRelaxedLimitsOnlyWhenDnsConfirmsIt(): iterable
+    {
+        $google = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+
+        yield 'Googlebot' => [$google, '66.249.66.1', 4];
+
+        yield 'Googlebot on IPv6' => [$google, '2001:4860:4801:10::1', 4];
+
+        yield 'Bingbot, mapped to IPv6' => ['Mozilla/5.0 (compatible; bingbot/2.0)', '::ffff:157.55.39.1', 4];
+
+        yield 'an address without a name' => [$google, '203.0.113.9', 2];
+
+        yield 'a name that belongs to another address' => [$google, '203.0.113.1', 2];
+
+        yield 'a name that only contains the domain' => [$google, '203.0.113.2', 2];
+
+        yield 'a domain that only ends alike' => [$google, '203.0.113.3', 2];
+
+        yield 'a browser at Google' => ['Mozilla/5.0 Firefox/150.0', '66.249.66.1', 2];
     }
 
     public function testAnHtmxRequestOverTheLimitShowsAToast(): void

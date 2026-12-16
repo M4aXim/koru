@@ -67,4 +67,6 @@ observable proof.
 - [Tags](./tags.md) covers the admin's Tags screens, tags on topic rows and topic pages, and each tag's page.
 - [Request limits](./request-limits.md) covers the 429 page, the "Slow down" toast and the dashboard widget that lists who
   is throttled.
+- [Crawlers](./crawlers.md) covers robots.txt, the sitemap, canonical addresses, and allowing, throttling, blocking and
+  verifying bots.
 - [Rebuild counters](./recount.md) covers the `koru:recount` command.

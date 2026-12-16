@@ -32,6 +32,6 @@ class TagsController extends FeedController
 
         // Some databases match a slug in any letter case.
         return $this->redirectToCanonical($tag->link())
-            ?? $this->view('tag', ['tag' => $tag] + $this->latest(['tag' => $tag->id], $tag->link(...)));
+            ?? $this->view('tag', $tag->link(), ['tag' => $tag] + $this->latest(['tag' => $tag->id], $tag->link(...)));
     }
 }

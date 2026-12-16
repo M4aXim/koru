@@ -49,7 +49,7 @@ class TopicsController extends BaseController
 
         model('TagModel')->loadFor([$topic]);
 
-        return $this->view('topic', [
+        return $this->view('topic', $topic->link($page), [
             'forum'    => $topic->forum,
             'topic'    => $topic,
             'posts'    => model('PostModel')->onPage($topic->id, $page, $perPage),

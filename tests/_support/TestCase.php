@@ -46,6 +46,7 @@ abstract class TestCase extends CIUnitTestCase
         // Hold the cache of the first test, and so the requests every test has made.
         Services::resetSingle('throttler');
         Services::resetSingle('throttleLog');
+        Services::resetSingle('botPolicy');
 
         helper(['bonfire', 'auth', 'setting']);
     }

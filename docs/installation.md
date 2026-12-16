@@ -25,6 +25,9 @@ php spark migrate --all
 php spark bonfire:permissions
 ```
 
+Delete `public/robots.txt`, which CodeIgniter's app starter comes with, so that crawlers get Koru's. If you changed yours,
+see [robots.txt and the sitemap](configuration.md#robotstxt-and-the-sitemap).
+
 CodeIgniter discovers Koru through Composer, so there is nothing to register by hand. Koru adds itself to Bonfire as
 a package module from its own `Config\Registrar`.
 
