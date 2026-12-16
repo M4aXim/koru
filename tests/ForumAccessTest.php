@@ -101,7 +101,7 @@ final class ForumAccessTest extends TestCase
             }
 
             $html = $this->body("forum/f/{$ids['forum']}-general") . $this->body("forum/t/{$topicId}-a-topic");
-            preg_match_all('#<button\b[^>]*>([^<]+)</button>#', $html, $matches);
+            preg_match_all('#<(?:button|a)\b[^>]*>([^<]+)</#', $html, $matches);
             $shown[$name] = array_values(array_intersect($matches[1], ['New topic', 'Reply']));
         }
 

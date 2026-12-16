@@ -19,6 +19,7 @@ use Koru\PageVersions;
 use Koru\Policies\BotPolicy;
 use Koru\Policies\ForumAccess;
 use Koru\Policies\Policy;
+use Koru\Posting;
 use Koru\PressureMode;
 use Koru\ThrottleLog;
 
@@ -49,6 +50,15 @@ class Services extends BaseService
         }
 
         return new Policy(static::forumAccess());
+    }
+
+    public static function koruPosting(bool $getShared = true): Posting
+    {
+        if ($getShared) {
+            return static::getSharedInstance('koruPosting');
+        }
+
+        return new Posting(db_connect());
     }
 
     public static function pageVersions(bool $getShared = true): PageVersions

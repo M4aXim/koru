@@ -12,6 +12,8 @@ use Koru\Entities\Topic;
  * @var list<Post> $posts
  * @var string     $tagList the view of the topic's tags
  * @var string     $pager   the pager view, given `$page`, `$pages` and `$pageLink`
+ * @var PostForm|null $form     the form to reply with, null for a reader who may not
+ * @var string        $postForm the view of that form
  */
 $this->extend($shell) ?>
 
@@ -40,9 +42,8 @@ $this->extend($shell) ?>
     <?php endforeach ?>
 </ol>
 
-<?php if (service('koruPolicy')->can('topics.reply', $topic)) : ?>
-    <?php // Disabled until replies can be posted (#15).?>
-    <p class="koru-actions"><button class="koru-button" type="button" disabled><?= esc(lang('Koru.reply')) ?></button></p>
-<?php endif ?>
 <?= $this->include($pager) ?>
+<?php if ($form !== null) : ?>
+    <?= $this->include($postForm) ?>
+<?php endif ?>
 <?php $this->endSection() ?>

@@ -30,11 +30,26 @@ class TopicModel extends Model
     protected $returnType       = Topic::class;
     protected $useTimestamps    = true;
     protected $useSoftDeletes   = true;
+    protected $allowedFields    = ['forum_id', 'user_id', 'author_name', 'title', 'slug', 'last_poster_id', 'last_posted_at', 'created_at'];
     protected $afterInsert      = ['bumpLists'];
     protected $afterInsertBatch = ['bumpLists'];
     protected $afterUpdate      = ['bumpTopics'];
     protected $afterUpdateBatch = ['bumpTopics'];
     protected $afterDelete      = ['bumpTopics'];
+
+    /**
+     * A slug made from a topic's title, of what an address can hold: `Crème brûlée?` becomes `creme-brulee`. One with
+     * nothing to make it from, such as only emoji, gets `topic`.
+     */
+    public static function slugFrom(string $title): string
+    {
+        helper(['text', 'url']);
+
+        $slug = url_title((string) preg_replace('/[^\x20-\x7E]+/', ' ', convert_accented_characters($title)), '-', true);
+        $slug = trim(substr($slug, 0, 100), '-');
+
+        return $slug === '' ? 'topic' : $slug;
+    }
 
     /**
      * A topic a reader can see, with its readable `forum`, and its last post's position as `last_position` so its page

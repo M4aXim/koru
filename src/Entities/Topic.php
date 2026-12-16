@@ -53,9 +53,20 @@ class Topic extends Entity
      */
     public function link(int $page = 1): string
     {
-        $key = $this->id . '-' . $this->slug;
+        return $page === 1 ? url_to('koru-topic', $this->key()) : url_to('koru-topic-page', $this->key(), $page);
+    }
 
-        return $page === 1 ? url_to('koru-topic', $key) : url_to('koru-topic-page', $key, $page);
+    /**
+     * Where the reply form posts to.
+     */
+    public function replyLink(): string
+    {
+        return url_to('koru-reply', $this->key());
+    }
+
+    private function key(): string
+    {
+        return $this->id . '-' . $this->slug;
     }
 
     /**

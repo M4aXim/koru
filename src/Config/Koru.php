@@ -15,6 +15,8 @@ namespace Koru\Config;
 
 use CodeIgniter\Config\BaseConfig;
 use Koru\ChallengeProvider;
+use Koru\Rendering\MarkdownRenderer;
+use Koru\Rendering\Renderer;
 
 class Koru extends BaseConfig
 {
@@ -151,4 +153,11 @@ class Koru extends BaseConfig
      * @var class-string<ChallengeProvider>|null
      */
     public ?string $challenge = null;
+
+    /**
+     * The class that renders posts of each format, by the `body_format` of their rows. Members write `markdown`.
+     *
+     * @var array<string, class-string<Renderer>>
+     */
+    public array $renderers = ['markdown' => MarkdownRenderer::class];
 }

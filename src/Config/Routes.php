@@ -26,7 +26,12 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     $routes->get('/', 'HomeController::index', ['as' => 'koru-home', 'cached' => config('Koru')->home === 'index' ? 'lists' : 'lists tab before']);
     // Each address starts with the ID, as in `f/12-plugins`, so a changed slug never breaks a link.
     $routes->get('f/(:segment)', 'ForumsController::show/$1', ['as' => 'koru-forum', 'cached' => 'lists page before']);
-    $routes->get('t/(:segment)', 'TopicsController::show/$1', ['as' => 'koru-topic', 'cached' => 'topic']);
+    $routes->get('f/(:segment)/new', 'TopicsController::new/$1', ['as' => 'koru-topic-new']);
+    // After the group's filters, so that a throttled post doesn't use up its CSRF token. By its alias, as a site that has
+    // `csrf` on everywhere must not check the token twice.
+    $routes->post('f/(:segment)/new', 'TopicsController::create/$1', ['filter' => 'csrf']);
+    $routes->post('t/(:segment)/reply', 'PostsController::create/$1', ['as' => 'koru-reply', 'filter' => 'csrf']);
+    $routes->get('t/(:segment)','TopicsController::show/$1', ['as' => 'koru-topic', 'cached' => 'topic']);
     $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page', 'cached' => 'topic']);
     $routes->get('p/(:num)', 'PostsController::show/$1', ['as' => 'koru-post']);
     $routes->get('tag/(:segment)', 'TagsController::show/$1', ['as' => 'koru-tag', 'cached' => 'lists before']);

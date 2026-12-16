@@ -88,8 +88,21 @@ class Forum extends Entity
         return $this->pageUrl() . '?before=' . $topic->id;
     }
 
+    /**
+     * The page to start a topic on, which also takes the form.
+     */
+    public function newTopicLink(): string
+    {
+        return url_to('koru-topic-new', $this->key());
+    }
+
     private function pageUrl(): string
     {
-        return url_to('koru-forum', $this->id . '-' . $this->slug);
+        return url_to('koru-forum', $this->key());
+    }
+
+    private function key(): string
+    {
+        return $this->id . '-' . $this->slug;
     }
 }
