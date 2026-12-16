@@ -24,6 +24,7 @@ use Koru\ChallengeProvider;
 use Tests\Support\ForumFixtures;
 use Tests\Support\FreshVisitors;
 use Tests\Support\TestCase;
+use Tests\Support\VisitorAddresses;
 
 /**
  * @internal
@@ -34,6 +35,7 @@ final class PressureTest extends TestCase
     use ForumFixtures;
     use FreshVisitors;
     use StreamFilterTrait;
+    use VisitorAddresses;
 
     private int $topic;
 
@@ -49,7 +51,6 @@ final class PressureTest extends TestCase
     {
         Time::setTestNow();
         Services::resetSingle('settings');
-        service('request')->setGlobal('server', array_diff_key($_SERVER, ['REMOTE_ADDR' => '']));
 
         parent::tearDown();
     }
@@ -218,12 +219,5 @@ final class PressureTest extends TestCase
         $statuses = array_map(fn (): int => $this->visit('forum')->getStatusCode(), range(1, 9));
 
         return count(array_diff($statuses, [429]));
-    }
-
-    private function from(string $address): self
-    {
-        service('request')->setGlobal('server', ['REMOTE_ADDR' => $address, 'REQUEST_TIME_FLOAT' => microtime(true)] + $_SERVER);
-
-        return $this;
     }
 }

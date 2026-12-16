@@ -22,9 +22,9 @@ use Koru\Entities\Topic;
 class TopicModel extends Model
 {
     /**
-     * What a new reply changes on its topic. A save of only these takes nothing off a page.
+     * What replies, readers and reactions change on a topic. A save of only these takes nothing off a page.
      */
-    private const array ACTIVITY = ['reply_count', 'last_post_id', 'last_poster_id', 'last_posted_at', 'updated_at'];
+    private const array ACTIVITY = ['reply_count', 'view_count', 'reaction_count', 'hot_score', 'last_post_id', 'last_poster_id', 'last_posted_at', 'updated_at'];
 
     protected $table            = 'koru_topics';
     protected $returnType       = Topic::class;
@@ -195,7 +195,7 @@ class TopicModel extends Model
      */
     protected function bumpTopics(array $event): array
     {
-        $ids = array_map(intval(...), (array) ($event['id'] ?? []));
+        $ids = (array) ($event['id'] ?? []);
 
         // An update by where(), or of a batch, doesn't say which.
         if ($ids === []) {
@@ -208,7 +208,7 @@ class TopicModel extends Model
     }
 
     /**
-     * Topics that sort after `$topic` in a topic list:(is_pinned, last_posted_at, id) less than its own, spelled out
+     * Topics that sort after `$topic` in a topic list: (is_pinned, last_posted_at, id) less than its own, spelled out
      * because not every driver compares row values. Within the topic's own pinned group, the equality on `is_pinned`
      * and the `<=` bound on `last_posted_at` let the index seek straight to the cursor. After a pinned topic, every
      * unpinned one follows too.

@@ -24,6 +24,7 @@ use Koru\Policies\BotPolicy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
+use Tests\Support\VisitorAddresses;
 
 /**
  * @internal
@@ -32,6 +33,7 @@ final class ThrottleTest extends TestCase
 {
     use AuthenticationTesting;
     use ForumFixtures;
+    use VisitorAddresses;
 
     protected function setUp(): void
     {
@@ -52,7 +54,6 @@ final class ThrottleTest extends TestCase
     protected function tearDown(): void
     {
         Time::setTestNow();
-        service('request')->setGlobal('server', array_diff_key($_SERVER, ['REMOTE_ADDR' => '']));
 
         parent::tearDown();
     }
@@ -316,12 +317,5 @@ final class ThrottleTest extends TestCase
         $statuses = array_map(fn (): int => $this->get('forum')->response()->getStatusCode(), range(1, 6));
 
         return count(array_keys($statuses, 200, true));
-    }
-
-    private function from(string $address): self
-    {
-        service('request')->setGlobal('server', ['REMOTE_ADDR' => $address] + $_SERVER);
-
-        return $this;
     }
 }

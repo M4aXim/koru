@@ -83,8 +83,9 @@ Guests get the forum home, forums, topics and tag pages from CodeIgniter's cache
 them. There is nothing to switch on, but the `dummy` cache handler switches it off.
 
 A new topic, reply, edit or change in the admin makes the pages it shows on outdated, and the next guest gets a new one.
-While one request builds it, the others get the old page. They never get an old page that still shows a post since
-edited, hidden or moved out of their reach.
+While one request builds it, the others get the old page. They never get an old topic page after one of its posts was
+edited or hidden, or any old page after a forum was restricted. An old list can still show the title of a topic that was
+just hidden, until it's built again. In [pressure mode](#pressure-mode), that's when it ends.
 
 Pages are also built again after an hour, for whatever else your theme puts on them. Run `php spark cache:clear` to show
 such a change at once:

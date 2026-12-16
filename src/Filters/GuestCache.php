@@ -124,13 +124,13 @@ class GuestCache implements FilterInterface
             return self::keepPrivate($response);
         }
 
-        if ($this->shown === null && $this->key !== null && $response->getStatusCode() === 200) {
+        if ($this->shown === null) {
+            if ($this->key === null || $response->getStatusCode() !== 200) {
+                return self::keepPrivate($response);
+            }
+
             $this->shown = new CachedPage((string) $response->getBody(), $response->getHeaderLine('Content-Type'), $this->version, Time::now()->getTimestamp());
             $this->store($this->shown);
-        }
-
-        if ($this->shown === null) {
-            return self::keepPrivate($response);
         }
 
         $since = $request->hasHeader('If-None-Match') ? false : strtotime($request->getHeaderLine('If-Modified-Since'));
@@ -161,13 +161,17 @@ class GuestCache implements FilterInterface
     private function turnAway(IncomingRequest $request): ?ResponseInterface
     {
         $challenge = config('Koru')->challenge;
-        $left      = service('pressureMode')->secondsLeft();
-        $response  = $challenge === null
-            ? Refusal::response($request, 503, lang('Koru.underPressure', [url_to('login')]), lang('Koru.busy'))
-                ->setHeader('Retry-After', (string) ($left > 0 ? $left : config('Koru')->pressureLimits['coolDown']))
-            : (new $challenge())->challenge($request);
 
-        return $response === null ? null : self::keepPrivate($response);
+        if ($challenge !== null) {
+            $response = (new $challenge())->challenge($request);
+
+            return $response === null ? null : self::keepPrivate($response);
+        }
+
+        $left = service('pressureMode')->secondsLeft();
+
+        return self::keepPrivate(Refusal::response($request, 503, lang('Koru.underPressure', [url_to('login')]), lang('Koru.busy')))
+            ->setHeader('Retry-After', (string) ($left > 0 ? $left : config('Koru')->pressureLimits['coolDown']));
     }
 
     /**

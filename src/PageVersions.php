@@ -74,14 +74,16 @@ class PageVersions
     }
 
     /**
-     * Gives the topics' pages and the lists a new version.
+     * Gives the topics' pages and the lists a new version. Older copies of the lists may still be shown for a moment, or
+     * as long as pressure mode lasts: withdrawing them would close the forum's home to guests with every moderated topic.
      *
-     * @param list<int> $ids
-     * @param bool      $added whether the topics only got new posts. Older copies of their pages may then still be shown
-     *                         for a moment; otherwise they may hold something that was removed.
+     * @param list<int|string> $ids
+     * @param bool             $added whether the topics only got new posts. Older copies of their pages may then still
+     *                                be shown too; otherwise they may hold something that was removed.
      */
     public function topicsChanged(array $ids, bool $added = false): void
     {
+        $ids = array_unique(array_map(intval(...), $ids));
         // In the same order everywhere, so that two writes at once can't each wait for the other's row.
         sort($ids);
 

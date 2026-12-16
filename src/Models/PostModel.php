@@ -78,7 +78,7 @@ class PostModel extends Model
         // A batch has a list of rows.
         $rows = isset($event['data']['topic_id']) ? [$event['data']] : (array) $event['data'];
 
-        service('pageVersions')->topicsChanged(array_values(array_unique(array_map(intval(...), array_column($rows, 'topic_id')))), added: true);
+        service('pageVersions')->topicsChanged(array_column($rows, 'topic_id'), added: true);
 
         return $event;
     }
@@ -99,7 +99,7 @@ class PostModel extends Model
         if ($topics === []) {
             service('pageVersions')->everythingChanged();
         } else {
-            service('pageVersions')->topicsChanged(array_map(intval(...), array_column($topics, 'topic_id')));
+            service('pageVersions')->topicsChanged(array_column($topics, 'topic_id'));
         }
 
         return $event;
