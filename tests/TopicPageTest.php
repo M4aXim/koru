@@ -46,6 +46,15 @@ final class TopicPageTest extends TestCase
     {
         $topic = $this->makeTopic($this->makeForum(), posts: 45);
 
+        $this->assertQueryBudget("forum/t/{$topic}-a-topic/2");
+
+        // Members' names take a lookup. By now the forums' access is cached, as it is for all but one page in five minutes.
+        $this->db->table('koru_posts')->update(['user_id' => 1]);
+        $this->assertQueryBudget("forum/t/{$topic}-a-topic/3");
+    }
+
+    private function assertQueryBudget(string $page): void
+    {
         $queries = [];
         $count   = static function (Query $query) use (&$queries): void {
             $queries[] = $query->getQuery();
@@ -53,7 +62,7 @@ final class TopicPageTest extends TestCase
         Events::on('DBQuery', $count);
 
         try {
-            $this->get("forum/t/{$topic}-a-topic/2")->assertOK();
+            $this->get($page)->assertOK();
         } finally {
             Events::removeListener('DBQuery', $count);
         }

@@ -18,12 +18,17 @@
 - A forum can be restricted to groups for viewing, starting topics and replying, on the **Access** tab of its edit page
   in the admin. To everyone else a forum they can't view, its topics and the forums under it don't exist. See
   [Restricting forums to groups](configuration.md#restricting-forums-to-groups).
-- Forum and topic pages show **New topic** and **Reply** buttons to members who may use them. They are disabled until
-  posting arrives.
+- Members start topics and reply, in Markdown. The form works with and without JavaScript, keeps what was written when
+  something is wrong, and has checks against bots. New posts show for guests at once. See
+  [Posting](configuration.md#posting).
+- `$authors` names a class of your own that tells what name and badges to show for members, and `$postingRule` one that can
+  refuse a post with a message and a link.
+- htmx loads on every forum page, from the `layout` view. A theme with its own `koru/home.php` must drop
+  its script tag, and one with its own `koru/layout.php` must add it.
 - Tags, managed at **Tags** in the admin with a name, slug and colour. Topics carry up to five, shown on their rows and
   pages, and `/forum/tag/{slug}` lists a tag's topics. It needs the new `koru.tags.list`, `koru.tags.create`,
   `koru.tags.edit` and `koru.tags.delete` permissions: run `php spark bonfire:permissions` after updating. Members can't
-  tag topics until posting arrives.
+  tag topics yet.
 - The rows of a topic list and a topic's tags are views of their own, which a theme can override as `koru/topics.php`
   and `koru/tags.php`.
 - Forum pages no longer start a session or set a cookie for guests. See

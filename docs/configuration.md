@@ -31,6 +31,9 @@ class Koru extends \Koru\Config\Koru
 | `$pressure` | `false` | Whether [pressure mode](#pressure-mode) is on, until an admin switches it on or off. |
 | `$pressureLimits` | see [Pressure mode](#pressure-mode) | The load that switches pressure mode on by itself. |
 | `$challenge` | `null` | A class that challenges guests under pressure. See [Challenge guests instead](#challenge-guests-instead). |
+| `$authors` | `Koru\Usernames` | The class that tells what name and badges to show for members. See [Names and badges](#names-and-badges). |
+| `$postingRule` | `null` | A class that can refuse a new topic or reply. See [Refuse a post](#refuse-a-post). |
+| `$renderers` | Markdown | The class that renders posts of each format. See [Other formats](#other-formats). |
 
 ## Restricting forums to groups
 
@@ -383,6 +386,96 @@ It asks when a network has used up its guest limits, and that request waits for 
 seconds. The answer is cached, for a day if it's yes and five minutes if it's no. Behind a proxy it needs `$proxyIPs`, as the
 limits do.
 
+## Posting
+
+Signed-in members start a topic from the **New topic** button of a forum, and reply from the form under a topic. What each
+member may do where follows from [the forum's groups](#restricting-forums-to-groups). Banned members can't post.
+
+Posts are Markdown: CommonMark with tables, task lists and bare addresses as links. They are rendered once, when saved.
+HTML in a post shows as text, links can't run scripts, and every link has `rel="nofollow ugc"`. An image shows as a link to
+it, because browsers load images by themselves, and one could point at an address that signs the reader out. A title has at most 255
+characters, a post 50,000.
+
+The form works without JavaScript. Against bots, it has a hidden field that must stay empty, it can't be sent within
+three seconds of opening it, and sending it counts towards the `write` [limit](#request-limits). Its routes always check
+CodeIgniter's CSRF token, whether or not your site has the `csrf` filter on.
+
+### Names and badges
+
+Posts and topic lists show an author's username, or `Member 12` for someone who has none. To show something else, or badges next to the name on posts, write a class
+that implements `Koru\AuthorProvider` and name it in `$authors`:
+
+```php
+<?php
+
+namespace App\Forum;
+
+use Koru\Author;
+use Koru\AuthorProvider;
+
+class DisplayNames implements AuthorProvider
+{
+    public function authors(array $userIds): array
+    {
+        $authors  = [];
+        $profiles = model('ProfileModel')->whereIn('user_id', $userIds)->findAll();
+
+        foreach ($profiles as $profile) {
+            $authors[$profile->user_id] = new Author($profile->display_name, $profile->is_staff ? ['Staff'] : []);
+        }
+
+        return $authors;
+    }
+}
+```
+
+- Koru asks once for all the authors on a page, so look them up together.
+- Koru escapes names and badges. Return plain text, not HTML.
+- Someone you leave out is shown by the name saved when they posted. That is the name your class gave at the time, or
+  their username.
+- Guests' pages [are cached](#guest-page-cache) for up to an hour. Call `service('pageVersions')->everythingChanged()` when
+  a name or badge changes, to show it at once.
+
+### Refuse a post
+
+To have members do something before they post, such as choose a display name, write a class that implements
+`Koru\PostingRule` and name it in `$postingRule`:
+
+```php
+<?php
+
+namespace App\Forum;
+
+use CodeIgniter\Shield\Entities\User;
+use Koru\Entities\Forum;
+use Koru\Entities\Topic;
+use Koru\PostingRefusal;
+use Koru\PostingRule;
+
+class NeedsDisplayName implements PostingRule
+{
+    public function refuse(User $author, Forum $forum, ?Topic $topic): ?PostingRefusal
+    {
+        if (model('ProfileModel')->hasDisplayName($author->id)) {
+            return null; // They may post.
+        }
+
+        return new PostingRefusal('Choose a display name before you post.', url_to('profile'), 'Choose one');
+    }
+}
+```
+
+`$topic` is the topic they reply to, or null when they start one. Members see the message and link in place of the form.
+Koru asks again when a form is sent, and then saves nothing but keeps what they wrote in the form. It asks on every topic
+page a member opens, so keep it quick. It can only refuse: a member whom the forum's groups keep out stays out.
+
+### Other formats
+
+`$renderers` names the class that renders each format of post, by the `body_format` of its row. Members write `markdown`. To
+change how that's rendered, name your own class that implements `Koru\Rendering\Renderer`. Its HTML is printed as it is, so
+it must be safe. It must also write `{` as `&#123;`, because CodeIgniter fills in its CSP placeholders, such as
+`{csp-script-nonce}`, anywhere on a page. Posts saved before keep their HTML, and `render_version` tells which version of the class made it.
+
 ## Counters and test data
 
 Forums, topics and members keep counts, such as a topic's replies and a forum's latest post, so pages never count rows.
@@ -418,6 +511,9 @@ and rails, and fill its `koru` section:
 
 The shell is the `layout` view, so `koru/layout.php` in your theme replaces it. It extends your theme's `$layout` and
 fills `$section`. A page can skip the shell and extend `$layout` directly, filling `$section`.
+
+The shell also loads htmx and `koru.js`, so keep both in yours. The form to post with is the `post_form` view. Yours must keep
+its hidden fields, the one out of sight included, and its `hx-` attributes.
 
 ## Styling
 

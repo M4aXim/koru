@@ -14,7 +14,12 @@ declare(strict_types=1);
 namespace Koru\Config;
 
 use CodeIgniter\Config\BaseConfig;
+use Koru\AuthorProvider;
 use Koru\ChallengeProvider;
+use Koru\PostingRule;
+use Koru\Rendering\MarkdownRenderer;
+use Koru\Rendering\Renderer;
+use Koru\Usernames;
 
 class Koru extends BaseConfig
 {
@@ -151,4 +156,25 @@ class Koru extends BaseConfig
      * @var class-string<ChallengeProvider>|null
      */
     public ?string $challenge = null;
+
+    /**
+     * The class that renders posts of each format, by the `body_format` of their rows. Members write `markdown`.
+     *
+     * @var array<string, class-string<Renderer>>
+     */
+    public array $renderers = ['markdown' => MarkdownRenderer::class];
+
+    /**
+     * The class that tells what name and badges to show for members. By default, that's their username and no badges.
+     *
+     * @var class-string<AuthorProvider>
+     */
+    public string $authors = Usernames::class;
+
+    /**
+     * A class that can refuse a new topic or reply, for a reason of the site's own.
+     *
+     * @var class-string<PostingRule>|null
+     */
+    public ?string $postingRule = null;
 }

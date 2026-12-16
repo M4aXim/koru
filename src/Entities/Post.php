@@ -14,16 +14,24 @@ declare(strict_types=1);
 namespace Koru\Entities;
 
 use CodeIgniter\Entity\Entity;
+use Koru\Author;
 
 /**
- * @property string      $body_html  rendered when the post was saved, and already safe to print
+ * @property string      $author_name the author's name when they wrote the post; pages show `author`
+ * @property string      $body_html   rendered when the post was saved, and already safe to print
  * @property int         $id
  * @property int         $position
  * @property int         $topic_id
- * @property string|null $topic_slug the topic's slug, when loaded by PostModel::findForPermalink()
+ * @property string|null $topic_slug  the topic's slug, when loaded by PostModel::findForPermalink()
+ * @property int|null    $user_id
  */
 class Post extends Entity
 {
+    /**
+     * How to show who wrote it, when loaded by PostModel::onPage().
+     */
+    public ?Author $author = null;
+
     protected $casts = [
         'id'       => 'int',
         'topic_id' => 'int',

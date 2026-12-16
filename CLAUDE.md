@@ -32,6 +32,12 @@ docker compose run --rm --entrypoint vendor/bin/php-cs-fixer app fix
   `service('koruPolicy')->can('forums.start', $forum)`, in views too. `ForumAccess` resolves and caches the group access
   behind them: call its `save()` to change it, and never write to `koru_forum_access` directly. Load forums and topics for
   a reader only through the models' reader methods (`tree()`, `findReadable()`, `findForReading()`…), which apply it.
+- **Posting.** `service('koruPosting')` is the only way to save a topic or reply: it keeps positions, counters and `last_*`
+  pointers right in one transaction. Ask its `refusal()` first, which combines the policies with the site's `PostingRule`.
+  `PostForm` holds and checks the form. Show names from `$post->author` and `$topic->author`, which the models' lists load
+  through the site's `AuthorProvider`, never `author_name`.
+- **Rendering** happens once, at save, by the `Renderer` for the post's `body_format`. Print `body_html` as it is. `body_text`
+  is plain text, so escape it.
 - **Public pages** extend `Koru\Controllers\BaseController`, which renders inside the site theme set by
   `Config\Koru::$theme`. Call `$this->view('name', $canonical)`: it uses the theme's `koru/name.php` if there is one,
   otherwise `src/Views/name.php`. Pages extend `$shell` (Koru's `layout` view, overridable the same way) and fill its
@@ -41,7 +47,8 @@ docker compose run --rm --entrypoint vendor/bin/php-cs-fixer app fix
   parameter.
 - **Guests get no session.** The `GuestSession` filter on the public routes gives visitors without a session cookie a
   `LazySession`, which starts on the first write. Reading `auth()` or `session()` is safe on a public page. Writing,
-  which includes `csrf_field()`, sets a cookie and makes a guest's page uncacheable.
+  which includes `csrf_field()` and making a `PostForm`, sets a cookie and makes a guest's page uncacheable. Public POST
+  routes need `'filter' => 'csrf'`.
 - **Guests' pages are cached** by the `GuestCache` filter, on routes with a `cached` option that names what the page
   depends on and the query parameters it reads: `'lists tab before'`, or `'topic'`. A new GET parameter must be added
   there. Koru's models and `ForumAccess` tell `service('pageVersions')` what a write outdated; a write that bypasses their

@@ -26,7 +26,7 @@ Preconditions:
 - Signed in as the superadmin (see SKILL.md, "Signing in to the admin"). A guest's view is checked with `curl`, which
   has no session. `<base>` is the `BASE_URL` in `build/verify/<run>/run.env`.
 
-- **Buttons before.** Run `scripts/browser <run> goto /forum/f/4-help`. The outline has `button "New topic" [disabled]`.
+- **Buttons before.** Run `scripts/browser <run> goto /forum/f/4-help`. The outline has `link "New topic"`.
   `curl -s <base>/forum/f/4-help` has no `koru-button`.
 - **Open the tab.** Run `scripts/browser <run> goto /admin/forums/2`, then
   `scripts/browser <run> click --role link --name Access --exact`. `now:` ends in `/admin/forums/2/access`. The outline
@@ -40,7 +40,7 @@ Preconditions:
   `Dark mode please`, and the rail has no `Community`. `goto /forum/f/4-help` and `goto /forum/t/2-welcome-to-koru` print
   `status: 404`. With `curl -s -o /dev/null -w "%{http_code}"`, a guest gets 404 for both too.
 - **In the group.** On the Access tab, check `Super Admin: View` and Save. `goto /forum/f/4-help` prints `status: 200`
-  and has no `New topic` button, since only View is ticked. A guest still gets 404.
+  and has no `New topic` link, since only View is ticked. A guest still gets 404.
 - **Open it again.** On the Access tab, run
   `scripts/browser <run> check --role switch --name "Restrict this forum to groups" --off` and Save. `sql.sh` finds no
   rows in `koru_forum_access`, and a guest gets 200 for `/forum/f/4-help`.
@@ -48,7 +48,6 @@ Preconditions:
 ## Gotchas
 
 - Turning the switch off and saving forgets what was ticked.
-- `New topic` and `Reply` are disabled until posting exists. That is by design.
 - No group is exempt, so a superadmin gets a 404 on the public site unless their group is ticked.
 - Change access only through the tab. A row written with `sql.sh` doesn't show until
   `scripts/spark.sh <run> cache:clear`, because access and guests' pages are cached.

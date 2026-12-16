@@ -26,10 +26,10 @@ class TopicPolicy
     }
 
     /**
-     * Whether the user may reply: only a member, to a topic that isn't locked.
+     * Whether the user may reply: only a member who isn't banned, to a topic that isn't locked.
      */
     public function reply(?User $user, Topic $topic): bool
     {
-        return $user instanceof User && $topic->status === 'open' && $this->access->allows($user, 'reply', $topic->forum_id);
+        return $user instanceof User && ! $user->isBanned() && $topic->status === 'open' && $this->access->allows($user, 'reply', $topic->forum_id);
     }
 }

@@ -60,6 +60,8 @@ observable proof.
 - [Browse a forum](./forum-browse.md) covers a forum's topic list, pinned topics, numbered pages, the "Older
   topics" cursor and slug redirects.
 - [Read a topic](./topic-read.md) covers topic pages, breadcrumbs, post pages and post permalinks.
+- [Start topics and reply](./posting.md) covers the forms to post with, Markdown, what happens to a post that is refused or
+  fails, and counters.
 - [Manage forums in the admin](./admin-forums.md) covers the Bonfire admin's Forums list, create, edit and
   validation.
 - [Restrict a forum to groups](./forum-access.md) covers the admin's Access tab, and what people outside and inside the

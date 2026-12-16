@@ -15,7 +15,11 @@ namespace Koru\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
+use Koru\Entities\Forum;
 use Koru\Entities\Topic;
+use Koru\NewPost;
+use Koru\PostForm;
 
 class TopicsController extends BaseController
 {
@@ -49,6 +53,10 @@ class TopicsController extends BaseController
 
         model('TagModel')->loadFor([$topic]);
 
+        $form = service('koruPolicy')->can('topics.reply', $topic)
+            ? new PostForm($topic->replyLink(), service('koruPosting')->refusal($topic->forum, $topic))
+            : null;
+
         return $this->view('topic', $topic->link($page), [
             'forum'    => $topic->forum,
             'topic'    => $topic,
@@ -56,6 +64,69 @@ class TopicsController extends BaseController
             'page'     => $page,
             'pages'    => $pages,
             'pageLink' => $topic->link(...),
+            'form'     => $form,
         ]);
+    }
+
+    /**
+     * The form to start a topic in a forum.
+     *
+     * @param string $key the forum's ID and slug
+     */
+    public function new(string $key): ResponseInterface|string
+    {
+        $forum = $this->forum($key);
+
+        if (! auth()->loggedIn()) {
+            return $this->signIn();
+        }
+
+        $form = $this->formFor($forum);
+
+        if ($form->refusal !== null) {
+            $this->response->setStatusCode(403);
+        }
+
+        return $this->page($forum, $form);
+    }
+
+    /**
+     * Starts a topic, or shows the form again with what is wrong.
+     */
+    public function create(string $key): ResponseInterface|string
+    {
+        $forum = $this->forum($key);
+
+        if (! auth()->loggedIn()) {
+            return $this->signIn();
+        }
+
+        $form = $this->formFor($forum);
+        $form->fill($this->request);
+
+        if (! $form->canBeSaved()) {
+            $this->response->setStatusCode(422);
+
+            return $this->page($forum, $form);
+        }
+
+        $topic = service('koruPosting')->start($forum, $form->title, new NewPost(auth()->user(), $form->body, $this->request->getIPAddress()));
+
+        return $this->saved($topic->link());
+    }
+
+    private function forum(string $key): Forum
+    {
+        return model('ForumModel')->findReadable((int) $key) ?? throw PageNotFoundException::forPageNotFound();
+    }
+
+    private function formFor(Forum $forum): PostForm
+    {
+        return new PostForm($forum->newTopicLink(), service('koruPosting')->refusal($forum), hasTitle: true);
+    }
+
+    private function page(Forum $forum, PostForm $form): string
+    {
+        return $this->view('new_topic', $forum->newTopicLink(), ['forum' => $forum, 'form' => $form]);
     }
 }

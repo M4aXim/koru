@@ -33,7 +33,7 @@ Preconditions:
 - **Fresh.** Sign in, choose `Forums`, then `Help`, and change its title to `Support` (see admin-forums.md). Then
   `curl -sL <base>/forum/f/4-help` has `Support`, and the `If-None-Match` request above no longer gets a 304.
 - **Private.** Still signed in, run `scripts/browser <run> goto /forum/f/4-help`. The outline has the `New topic`
-  button, which a guest's page doesn't.
+  link, which a guest's page doesn't.
 - **Times.** `scripts/browser <run> outline` on a topic lists times such as `2 days ago`, with no console errors.
 - **A later cookie.** Run `scripts/site-env.sh <run> consent.requireConsent true`. Both the first and the second
   `curl -s -D - <base>/forum/f/7-lounge` have `consent-popup`, `Set-Cookie`, `private, no-store` and no `ETag`.

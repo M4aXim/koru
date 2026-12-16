@@ -19,6 +19,7 @@ use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Koru\Config\Koru;
+use Koru\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -39,7 +40,7 @@ abstract class BaseController extends BonfireController
     /**
      * Renders a Koru view. A theme overrides one by providing `koru/{name}.php`, and the forum's shell
      * by providing `koru/layout.php`. Pages extend `$shell`, which extends the site's `$layout`, and include
-     * `$topicList`, `$tagList` and `$pager`. The shell's navigation lists `$categories`, the top-level categories, unless the page already passes them.
+     * `$topicList`, `$tagList`, `$postForm` and `$pager`. The shell's navigation lists `$categories`, the top-level categories, unless the page already passes them.
      *
      * @param string $canonical the address search engines should list the page under. A page after a `?before=` cursor
      *                          or with a filter has that of the whole list.
@@ -55,6 +56,7 @@ abstract class BaseController extends BonfireController
             'pager'     => $this->locate('pager'),
             'topicList' => $this->locate('topics'),
             'tagList'   => $this->locate('tags'),
+            'postForm'  => $this->locate('post_form'),
             'layout'    => $this->config->layout,
             'section'   => $this->config->section,
         ]);
@@ -73,6 +75,35 @@ abstract class BaseController extends BonfireController
         $query = http_build_query((array) $this->request->getGet());
 
         return redirect()->to($query === '' ? $url : "{$url}?{$query}", 301);
+    }
+
+    /**
+     * Sends a guest to the sign-in page, and from there back to the page they asked for. With htmx, only says so: a member
+     * whose session ended keeps what they wrote.
+     */
+    protected function signIn(): ResponseInterface
+    {
+        if ($this->request->hasHeader('HX-Request')) {
+            return Refusal::response($this->request, 401, lang('Koru.signInText'), lang('Koru.signedOut'));
+        }
+
+        if ($this->request->is('get')) {
+            // As Shield's own filters do.
+            session()->setTempdata('beforeLoginUrl', current_url(), 300);
+        }
+
+        return redirect()->to(url_to('login'));
+    }
+
+    /**
+     * Sends the visitor to the page that shows what their form saved. htmx follows a redirect by itself, and would swap
+     * the page into the form, so it's told to have the browser go there.
+     */
+    protected function saved(string $url): ResponseInterface
+    {
+        return $this->request->hasHeader('HX-Request')
+            ? $this->response->setHeader('HX-Redirect', $url)
+            : redirect()->to($url, 303);
     }
 
     /**

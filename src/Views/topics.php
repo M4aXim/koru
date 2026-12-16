@@ -25,7 +25,7 @@ use Koru\Entities\Topic;
                     <?php if ($topic->forum !== null) : ?>
                         <a href="<?= esc($topic->forum->link(), 'attr') ?>"><?= esc($topic->forum->title) ?></a> ·
                     <?php endif ?>
-                    <?= esc($topic->author_name) ?>
+                    <?= esc($topic->author->name) ?>
                 </span>
                 <?= $this->setVar('tags', $topic->tags)->include($tagList) ?>
             </div>
