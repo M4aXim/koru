@@ -37,8 +37,8 @@ class BotPolicy
      */
     public function isSearchEngine(RequestInterface $request): bool
     {
-        $agent  = $request->getHeaderLine('User-Agent');
-        $domain = array_find(self::CRAWLER_DOMAINS, static fn (string $domain, string $engine): bool => stripos($agent, $engine) !== false);
+        $agent  = strtolower($request->getHeaderLine('User-Agent'));
+        $domain = array_find(self::CRAWLER_DOMAINS, static fn (string $domain, string $engine): bool => str_contains($agent, $engine));
 
         if ($domain === null) {
             return false;
@@ -67,9 +67,9 @@ class BotPolicy
      */
     public function nameOf(RequestInterface $request): ?string
     {
-        $agent = $request->getHeaderLine('User-Agent');
+        $agent = strtolower($request->getHeaderLine('User-Agent'));
 
-        return array_find(array_keys(config('Koru')->bots), static fn (string $name): bool => stripos($agent, $name) !== false);
+        return array_find(array_keys(config('Koru')->bots), static fn (string $name): bool => str_contains($agent, strtolower($name)));
     }
 
     /**

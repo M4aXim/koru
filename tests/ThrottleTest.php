@@ -200,9 +200,9 @@ final class ThrottleTest extends TestCase
             public function addressesOf(string $host): array
             {
                 return [
-                    'crawl-66-249-66-1.googlebot.com'   => ['66.249.66.1'],
                     // DNS doesn't shorten it the way web servers do.
                     'crawl-v6.googlebot.com'            => ['2001:4860:4801:10:0:0:0:1'],
+                    'crawl-66-249-66-1.googlebot.com'   => ['66.249.66.1'],
                     'msnbot-157-55-39-1.search.msn.com' => ['157.55.39.1'],
                     'crawl.googlebot.com.example.net'   => ['203.0.113.2'],
                     'fakegooglebot.com'                 => ['203.0.113.3'],

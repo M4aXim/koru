@@ -25,6 +25,9 @@ class Koru extends \Koru\Config\Koru
 | `$maxTopicListPage` | `10` | How deep `?page=N` goes in a forum's topic list. Past it, an "Older topics" link pages on with a `?before=` cursor, which costs the same however deep it goes. A higher page number gets a 404. |
 | `$throttle` | see [Request limits](#request-limits) | How many requests a minute guests, members, trusted members and staff get. |
 | `$trustedLevel` | `2` | The trust level a member needs for the `trusted` limits. Nothing raises trust levels yet. |
+| `$bots` | see [Crawlers](#crawlers) | Which bots to allow, throttle or block, by user agent. |
+| `$botLimits` | see [Crawlers](#crawlers) | How many requests a minute throttled bots and verified search engines get. |
+| `$verifySearchEngines` | `false` | Whether to check Googlebot and Bingbot by reverse DNS, and raise the limits of the real ones. |
 
 ## Restricting forums to groups
 
@@ -116,6 +119,82 @@ deleted as other visitors are throttled.
 
 Each refusal is also logged as a `warning`, such as `Koru throttled guest:203.0.113.7 (read)`. In production,
 CodeIgniter only logs errors and worse: raise `$threshold` in `app/Config/Logger.php` to 5 to see these.
+
+## Crawlers
+
+Koru gives well-behaved crawlers a short way to every topic, and keeps them out of pages that only repeat others.
+
+### robots.txt and the sitemap
+
+`/robots.txt` disallows search, the feed's tabs, sorted lists, "Older topics" pages (`?before=`) and post permalinks, and
+links the sitemap. Bots that `$bots` blocks are told to stay out of the whole forum.
+
+!!! warning "Delete `public/robots.txt`"
+    CodeIgniter's app starter comes with one, and the web server sends that file instead of Koru's. If your site needs
+    rules of its own, keep the file and copy the lines of Koru's into it: open `/robots.txt` without the file once to get
+    them. Do the same if your site lives in a subfolder, as crawlers only read the file at the root of the domain.
+
+`/forum/sitemap.xml` is an index of sitemaps, `/forum/sitemap-1.xml` and so on. Together they list every topic that
+guests can read, with the time of its last post as `lastmod`. Each covers a fixed range of 2,000 topic IDs, so a crawler
+only fetches those that changed.
+
+- Sitemaps are cached for an hour, so a new topic can take that long to show up. So can a hidden or deleted one to
+  leave.
+- A forum you [restrict](#restricting-forums-to-groups) in the admin leaves the sitemap at once.
+- It's separate from the `/sitemap.xml` that Bonfire can serve for your site's content. If you use that too, submit
+  both to the search engines.
+
+### Canonical addresses
+
+Every forum page has a `rel="canonical"` link. Pages of a topic or forum name themselves. A tab of the feed, or a page
+after a `?before=` cursor, names the whole list. Links to them are `nofollow`.
+
+Koru adds the link through Bonfire's `viewMeta` service, so your theme's layout must print it in its `<head>`, as
+Bonfire's App theme does:
+
+```php
+<?= $viewMeta->render('link') ?>
+```
+
+### Allow, throttle or block bots
+
+`$bots` maps a part of a user agent, in any letter case, to what happens to that bot. The first match counts.
+
+| Action | What the bot gets |
+|---|---|
+| `allow` | A guest's [limits](#request-limits), like bots that aren't listed |
+| `throttle` | The `throttle` limits of `$botLimits`, shared by all the addresses it comes from |
+| `block` | A `403` on every forum page, and its own rule in `robots.txt` |
+
+By default, Koru allows Googlebot, Bingbot and the bots that fetch pages for people who ask an AI assistant. It throttles
+crawlers that collect text for AI models, such as GPTBot, ClaudeBot and CCBot, and blocks Bytespider. To change the list,
+add to it in the constructor of your `app/Config/Koru.php`. Put a name before any shorter one it contains:
+
+```php
+public function __construct()
+{
+    parent::__construct();
+
+    $this->bots = ['GPTBot' => 'block', 'ExampleBot' => 'throttle'] + $this->bots;
+}
+```
+
+| `$botLimits` | `read` | `expensive` | `write` |
+|---|--:|--:|--:|
+| `throttle`, for each bot | 30 | 2 | 1 |
+| `verified`, for each network of a verified search engine | 600 | 60 | 10 |
+
+A bot can claim any user agent, so these rules only stop the honest ones. The limits for guests hold for the rest.
+Signed-in members keep their own limits, whatever their user agent, but a blocked one is refused for them too.
+
+### Verify search engines
+
+Many scrapers claim to be Googlebot. With `$verifySearchEngines = true`, Koru asks DNS whether a visitor who claims to be
+Googlebot or Bingbot is, and only then gives them the `verified` limits. The others, and everyone while it's off, get a
+guest's.
+
+The first request from each network waits for the DNS server, which can take a few seconds. The answer is cached, for a
+day if it's yes and an hour if it's no. Behind a proxy it needs `$proxyIPs`, as the limits do.
 
 ## Counters and test data
 

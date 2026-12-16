@@ -29,6 +29,8 @@ fi
 echo "== site skeleton in $SITE"
 mkdir -p "$SITE" "$(evidence_dir "$RUN_ID")"
 cp -R "$FRAMEWORK/app" "$FRAMEWORK/public" "$FRAMEWORK/writable" "$FRAMEWORK/spark" "$FRAMEWORK/env" "$SITE/"
+# As the installation docs say to. The server would send it instead of Koru's.
+rm "$SITE/public/robots.txt"
 cp "$SKILL_DIR/templates/Paths.php" "$SITE/app/Config/Paths.php"
 mkdir -p "$SITE/app/Database/Seeds"
 cp "$SKILL_DIR/templates/VerifySeeder.php" "$SITE/app/Database/Seeds/VerifySeeder.php"
