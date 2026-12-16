@@ -112,9 +112,10 @@ class PostForm
     private static function problemWith(string $text, int $max, string $whenEmpty): ?string
     {
         return match (true) {
-            trim($text) === ''      => (string) lang($whenEmpty),
-            mb_strlen($text) > $max => (string) lang('Koru.tooLong', [$max]),
-            default                 => null,
+            // Only spaces, line breaks and characters that don't show, such as a zero-width space.
+            preg_match('/[^\p{C}\p{Z}]/u', $text) !== 1 => (string) lang($whenEmpty),
+            mb_strlen($text) > $max                     => (string) lang('Koru.tooLong', [$max]),
+            default                                     => null,
         };
     }
 

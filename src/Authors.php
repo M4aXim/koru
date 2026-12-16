@@ -51,7 +51,7 @@ final class Authors
     {
         $author = self::provider()->authors([(int) $user->id])[(int) $user->id] ?? null;
 
-        return mb_substr($author->name ?? (string) $user->username, 0, 255);
+        return mb_substr($author->name ?? Usernames::nameFor((int) $user->id, $user->username), 0, 255);
     }
 
     private static function provider(): AuthorProvider

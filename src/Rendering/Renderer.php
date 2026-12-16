@@ -27,6 +27,7 @@ interface Renderer
 
     /**
      * Runs once, when a post is saved. Pages print the HTML as it is, so nothing in it may come from the source unescaped.
+     * That includes `{`, as CodeIgniter fills in its CSP placeholders, such as `{csp-script-nonce}`, anywhere on a page.
      */
     public function render(string $source): Rendered;
 }

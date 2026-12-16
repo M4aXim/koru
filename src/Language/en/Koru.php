@@ -92,6 +92,8 @@ return [
     'yourReply'          => 'Your reply',
     'markdownHint'       => 'You can use Markdown: **bold**, *italic*, `code`, > quotes, - lists and [links](https://example.com).',
     'postFailed'         => 'That wasn’t posted, but your text is still here. Try again in a moment.',
+    'postUnsure'         => 'The connection failed, so we can’t tell whether that was posted. Check in another tab before you send it again.',
+    'memberNumber'       => 'Member {0}',
     'fixPost'            => 'That wasn’t posted yet. See what needs a change below.',
     'titleRequired'      => 'Give the topic a title.',
     'bodyRequired'       => 'Write something first.',

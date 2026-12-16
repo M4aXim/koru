@@ -23,7 +23,8 @@
   [Posting](configuration.md#posting).
 - `$authors` names a class of your own that tells what name and badges to show for members, and `$postingRule` one that can
   refuse a post with a message and a link.
-- htmx loads on every forum page, from the `layout` view. A theme with its own `koru/home.php` can drop its script tag.
+- htmx loads on every forum page, from the `layout` view. A theme with its own `koru/home.php` must drop
+  its script tag, and one with its own `koru/layout.php` must add it.
 - Tags, managed at **Tags** in the admin with a name, slug and colour. Topics carry up to five, shown on their rows and
   pages, and `/forum/tag/{slug}` lists a tag's topics. It needs the new `koru.tags.list`, `koru.tags.create`,
   `koru.tags.edit` and `koru.tags.delete` permissions: run `php spark bonfire:permissions` after updating. Members can't

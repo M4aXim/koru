@@ -392,7 +392,8 @@ Signed-in members start a topic from the **New topic** button of a forum, and re
 member may do where follows from [the forum's groups](#restricting-forums-to-groups). Banned members can't post.
 
 Posts are Markdown: CommonMark with tables, task lists and bare addresses as links. They are rendered once, when saved.
-HTML in a post shows as text, links can't run scripts, and every link has `rel="nofollow ugc"`. A title has at most 255
+HTML in a post shows as text, links can't run scripts, and every link has `rel="nofollow ugc"`. An image shows as a link to
+it, because browsers load images by themselves, and one could point at an address that signs the reader out. A title has at most 255
 characters, a post 50,000.
 
 The form works without JavaScript. Against bots, it has a hidden field that must stay empty, it can't be sent within
@@ -401,7 +402,7 @@ CodeIgniter's CSRF token, whether or not your site has the `csrf` filter on.
 
 ### Names and badges
 
-Posts and topic lists show an author's username. To show something else, or badges next to the name on posts, write a class
+Posts and topic lists show an author's username, or `Member 12` for someone who has none. To show something else, or badges next to the name on posts, write a class
 that implements `Koru\AuthorProvider` and name it in `$authors`:
 
 ```php
@@ -472,7 +473,8 @@ page a member opens, so keep it quick. It can only refuse: a member whom the for
 
 `$renderers` names the class that renders each format of post, by the `body_format` of its row. Members write `markdown`. To
 change how that's rendered, name your own class that implements `Koru\Rendering\Renderer`. Its HTML is printed as it is, so
-it must be safe. Posts saved before keep their HTML, and `render_version` tells which version of the class made it.
+it must be safe. It must also write `{` as `&#123;`, because CodeIgniter fills in its CSP placeholders, such as
+`{csp-script-nonce}`, anywhere on a page. Posts saved before keep their HTML, and `render_version` tells which version of the class made it.
 
 ## Counters and test data
 

@@ -24,7 +24,7 @@ if ($form->refusal?->link !== null) {
 <?php if ($form->refusal !== null && $form->isEmpty()) : ?>
     <p class="koru-notice"><?= $notice ?></p>
 <?php else : ?>
-<form class="koru-form" id="koru-form" method="post" action="<?= $action ?>" hx-post="<?= $action ?>" hx-target="this" hx-select="#koru-form" hx-swap="none" hx-status:422="swap:outerHTML" hx-disable="find button" data-failed="<?= esc(lang('Koru.postFailed'), 'attr') ?>">
+<form class="koru-form" id="koru-form" method="post" action="<?= $action ?>" hx-post="<?= $action ?>" hx-target="this" hx-select="#koru-form" hx-swap="none" hx-status:422="swap:outerHTML" hx-disable="find button" data-failed="<?= esc(lang('Koru.postFailed'), 'attr') ?>" data-unsure="<?= esc(lang('Koru.postUnsure'), 'attr') ?>" data-signed-out="<?= esc(lang('Koru.signedOut'), 'attr') ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="started" value="<?= esc($form->started, 'attr') ?>">
     <?php if ($form->refusal !== null || $form->errors !== []) : ?>

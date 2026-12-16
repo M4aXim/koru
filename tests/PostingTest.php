@@ -137,6 +137,8 @@ final class PostingTest extends TestCase
 
         yield 'blank' => ['Write something first.', ['body' => " \n "]];
 
+        yield 'nothing to see' => ['Write something first.', ['body' => "\u{200B}\u{2060}"]];
+
         yield 'too long' => ['at most 50,000 characters', ['body' => str_repeat('a', 50001)]];
     }
 
@@ -242,6 +244,12 @@ final class PostingTest extends TestCase
 
         // The username of today, until the site says otherwise.
         $this->assertSame(['ada', 'ben', 'ada', 'Gone &lt;b&gt;'], $this->authorsOn($page));
+
+        // Bonfire can be set up without usernames.
+        $this->db->table('users')->where('id', $ben->id)->update(['username' => null]);
+        service('pageVersions')->everythingChanged();
+        $this->assertSame(['ada', "Member {$ben->id}", 'ada', 'Gone &lt;b&gt;'], $this->authorsOn($page));
+        $this->db->table('users')->where('id', $ben->id)->update(['username' => 'ben']);
 
         config('Koru')->authors = StageNames::class;
         StageNames::$asked      = [];

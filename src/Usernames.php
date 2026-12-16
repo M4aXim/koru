@@ -24,10 +24,23 @@ class Usernames implements AuthorProvider
             ->withDeleted()
             ->select('id, username')
             ->whereIn('id', $userIds)
-            ->where('username IS NOT NULL')
             ->asArray()
             ->findAll();
 
-        return array_map(static fn (string $name): Author => new Author($name), array_column($users, 'username', 'id'));
+        $authors = [];
+
+        foreach (array_column($users, 'username', 'id') as $id => $username) {
+            $authors[$id] = new Author(self::nameFor((int) $id, $username));
+        }
+
+        return $authors;
+    }
+
+    /**
+     * A site can be set up without usernames. Such a member gets a number, as their real name may be private.
+     */
+    public static function nameFor(int $userId, ?string $username): string
+    {
+        return $username ?? (string) lang('Koru.memberNumber', [(string) $userId]);
     }
 }

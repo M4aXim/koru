@@ -156,12 +156,13 @@ class Posting
             ->set('post_count', 'post_count + 1', false)
             ->update(['last_post_id' => $postId, 'last_posted_at' => $row['created_at']]);
 
-        // A member's first post adds their row. Two at once would both find none, so let the database decide.
-        $this->db->table('koru_user_stats')->ignore(true)->insert(['user_id' => $row['user_id']]);
+        // A member's first post adds their row. Two at once would both find none, so let the database decide. Not with
+        // ignore(), which some drivers leave out.
+        $this->db->table('koru_user_stats')->onConstraint('user_id')->upsertBatch([['user_id' => $row['user_id'], 'last_posted_at' => $row['created_at']]]);
         $this->db->table('koru_user_stats')->where('user_id', $row['user_id'])
             ->set('topic_count', "topic_count + {$topics}", false)
             ->set('post_count', 'post_count + 1', false)
-            ->update(['last_posted_at' => $row['created_at']]);
+            ->update();
     }
 
     /**
