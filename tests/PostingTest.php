@@ -109,11 +109,12 @@ final class PostingTest extends TestCase
             $form = $this->openForm("forum/t/{$topic}-a-topic");
             Time::setTestNow(Time::now()->addSeconds($seconds));
             $this->db->table('koru_topics')->where('id', $topic)->update($changes + ['status' => 'open']);
-            $result = $this->withHeaders($headers)->post($form['path'], $fields + ['body' => 'My <long> answer'] + $form['hidden']);
+            $result = $this->withHeaders($headers)->post($form['path'], $fields + ['body' => 'My <long> {csp-script-nonce} answer'] + $form['hidden']);
 
             $result->assertStatus(422);
             $result->assertSee($message);
-            $this->assertStringContainsString(esc($fields['body'] ?? 'My <long> answer') . '</textarea>', (string) $result->response()->getBody());
+            // CodeIgniter would fill in a `{csp-script-nonce}` that the author wrote.
+            $this->assertStringContainsString(str_replace('{', '&#123;', esc($fields['body'] ?? 'My <long> {csp-script-nonce} answer')) . '</textarea>', (string) $result->response()->getBody());
             $this->seeNumRecords(1, 'koru_posts', []);
             $this->seeInDatabase('koru_topics', ['id' => $topic, 'reply_count' => 0]);
 

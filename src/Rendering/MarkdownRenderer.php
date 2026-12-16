@@ -23,9 +23,9 @@ use League\CommonMark\Extension\DefaultAttributes\DefaultAttributesExtension;
 use League\CommonMark\Extension\Table\TableExtension;
 use League\CommonMark\Extension\TaskList\TaskListExtension;
 use League\CommonMark\MarkdownConverter;
+use League\CommonMark\Node\Inline\Newline;
 use League\CommonMark\Node\Inline\Text;
-use League\CommonMark\Node\Node;
-use League\CommonMark\Node\StringContainerHelper;
+use League\CommonMark\Node\StringContainerInterface;
 
 /**
  * CommonMark with tables, task lists and bare addresses as links. HTML in the source shows as text.
@@ -78,23 +78,41 @@ class MarkdownRenderer implements Renderer
      */
     private static function linkImages(DocumentParsedEvent $event): void
     {
-        $images = array_filter(iterator_to_array($event->getDocument()->iterator(), false), static fn (Node $node): bool => $node instanceof Image);
+        // Each node to look at, with whether it's in a link. Doesn't look inside images, which only give their text: that
+        // of one image in another would be read again for each level.
+        $nodes = [[$event->getDocument(), false]];
 
-        foreach ($images as $image) {
-            $alt  = StringContainerHelper::getChildText($image);
-            $text = $alt === '' ? $image->getUrl() : $alt;
+        while ($nodes !== []) {
+            [$node, $isInLink] = array_pop($nodes);
+
+            if (! $node instanceof Image) {
+                foreach ($node->children() as $child) {
+                    $nodes[] = [$child, $isInLink || $node instanceof Link];
+                }
+
+                continue;
+            }
+
+            $alt  = self::textOf($node);
+            $text = $alt === '' ? $node->getUrl() : $alt;
 
             // A link can't hold another.
-            $image->replaceWith(self::isInLink($image) ? new Text($text) : new Link($image->getUrl(), $text));
+            $node->replaceWith($isInLink ? new Text($text) : new Link($node->getUrl(), $text, $node->getTitle()));
         }
     }
 
-    private static function isInLink(Node $node): bool
+    private static function textOf(Image $image): string
     {
-        do {
-            $node = $node->parent();
-        } while ($node instanceof Node && ! $node instanceof Link);
+        $text = '';
 
-        return $node instanceof Link;
+        foreach ($image->iterator() as $node) {
+            $text .= match (true) {
+                $node instanceof StringContainerInterface => $node->getLiteral(),
+                $node instanceof Newline                  => ' ',
+                default                                   => '',
+            };
+        }
+
+        return $text;
     }
 }

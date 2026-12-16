@@ -46,8 +46,8 @@ Preconditions:
   `scripts/sql.sh <run> "UPDATE koru_topics SET status = 'locked' WHERE id = 34"`, then choose `Reply`. The alert says
   `You can’t reply to this topic.`, the text is still there, and no post was added.
 - **Signed out meanwhile.** Open a topic, fill the reply, and delete the session with
-  `rm build/verify/<run>/site/writable/session/*`. Choose `Reply`. A `status` at the bottom of the page says it wasn't posted,
-  and the text is still there.
+  `rm build/verify/<run>/site/writable/session/*`. Choose `Reply`. A `status` at the bottom of the page says
+  `You’re signed out`, and the text is still there.
 - **Without JavaScript.** With `curl` and a cookie jar, sign in, fetch a topic page, and post its form's hidden fields and an empty
   `body` to the form's `action`. The answer is a `422` whole page with the form. With a `body`, it's a `303` to `/forum/p/<id>`.
 - **Guests.** `curl -s <base>/forum/f/7-lounge` lists `Hello, world!` right after it's posted.

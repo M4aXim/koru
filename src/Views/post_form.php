@@ -7,7 +7,8 @@ use Koru\PostForm;
  * `$this->include($postForm)`.
  *
  * With htmx, only an answer with status 422 replaces the form, by the one on the page it gets. After any other that
- * doesn't lead on to the new post, koru.js shows `data-failed` and the form stays as it is.
+ * doesn't lead on to the new post, the form stays as it is and koru.js shows `data-signed-out`, `data-unsure` when the post may
+ * have been saved, or else `data-failed`.
  *
  * @var PostForm $form
  */
@@ -39,8 +40,8 @@ if ($form->refusal?->link !== null) {
     <?php endif ?>
     <div class="koru-field">
         <label for="koru-body"><?= esc(lang($form->hasTitle ? 'Koru.post' : 'Koru.yourReply')) ?></label>
-        <?php // A browser leaves out the first line break, so that one the author wrote stays.?>
-        <textarea class="koru-input" id="koru-body" name="body" rows="8"<?= isset($form->errors['body']) ? ' aria-invalid="true" aria-describedby="koru-body-error koru-body-hint"' : ' aria-describedby="koru-body-hint"' ?> required><?= "\n" . esc($form->body) ?></textarea>
+        <?php // A browser leaves out the first line break, so that one the author wrote stays. And CodeIgniter fills in a `{csp-script-nonce}`.?>
+        <textarea class="koru-input" id="koru-body" name="body" rows="8"<?= isset($form->errors['body']) ? ' aria-invalid="true" aria-describedby="koru-body-error koru-body-hint"' : ' aria-describedby="koru-body-hint"' ?> required><?= "\n" . str_replace('{', '&#123;', esc($form->body)) ?></textarea>
         <?= $error('body') ?>
         <p class="koru-muted" id="koru-body-hint"><?= esc(lang('Koru.markdownHint')) ?></p>
     </div>

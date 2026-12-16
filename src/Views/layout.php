@@ -16,7 +16,7 @@ $this->extend($layout) ?>
 <?= asset_link('koru/css/koru.css', 'css') ?>
 <script src="https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js" integrity="sha384-6NzMyCdh08UZ4b4M17SJJKQLdDijx4z2IqqKLKD0Q/PzCFQLpFuk3konY0WgqbTy" crossorigin="anonymous" defer></script>
 <?= asset_link('koru/js/koru.js', 'js', ['defer' => 'defer']) ?>
-<div class="koru">
+<div class="koru"<?= auth()->loggedIn() ? '' : ' data-guest' ?>>
     <header class="koru-header">
         <a class="koru-header__title" href="<?= $home ?>"><?= esc(lang('Koru.forum')) ?></a>
         <button class="koru-header__menu" type="button" popovertarget="koru-nav"><?= esc(lang('Koru.menu')) ?></button>

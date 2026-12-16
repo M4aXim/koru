@@ -26,15 +26,21 @@
     const refreshForm = async (form) => {
         const response = await fetch(location.href);
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-        const fresh = page.querySelector('.koru-form');
 
-        if (fresh === null && response.ok) {
-            // The session is gone, and its token with it, so the CSRF check refused the post before Koru saw it.
+        // The session is gone, and its token with it, so the CSRF check refused the post before Koru saw it. The page to
+        // start a topic redirects guests to the one to sign in.
+        if (response.redirected || page.querySelector('.koru[data-guest]') !== null) {
+            form.dataset.sessionEnded = '';
             showToast(form.dataset.signedOut);
+
+            return;
         }
 
         for (const field of form.querySelectorAll('input[type="hidden"]')) {
-            field.value = fresh?.querySelector(`input[name="${CSS.escape(field.name)}"]`)?.value ?? field.value;
+            // A new start would have the member wait again. Only a new session needs one.
+            if (field.name !== 'started' || 'sessionEnded' in form.dataset) {
+                field.value = page.querySelector(`.koru-form input[name="${CSS.escape(field.name)}"]`)?.value ?? field.value;
+            }
         }
     };
 
@@ -48,8 +54,8 @@
         }
 
         if (!ctx.hx?.trigger) {
-            // With no answer at all, the post may have been saved.
-            showToast(ctx.response ? form.dataset.failed : form.dataset.unsure);
+            // With no answer, or a proxy's, the post may have been saved.
+            showToast((ctx.response?.status ?? 504) < 500 ? form.dataset.failed : form.dataset.unsure);
         }
 
         refreshForm(form).catch(() => {

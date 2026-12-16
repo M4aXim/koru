@@ -113,9 +113,9 @@ class PostForm
     {
         return match (true) {
             // Only spaces, line breaks and characters that don't show, such as a zero-width space.
-            preg_match('/[^\p{C}\p{Z}]/u', $text) !== 1 => (string) lang($whenEmpty),
-            mb_strlen($text) > $max                     => (string) lang('Koru.tooLong', [$max]),
-            default                                     => null,
+            preg_match('/[^\p{Cc}\p{Cf}\p{Z}]/u', $text) !== 1 => (string) lang($whenEmpty),
+            mb_strlen($text) > $max                            => (string) lang('Koru.tooLong', [$max]),
+            default                                            => null,
         };
     }
 

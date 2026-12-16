@@ -40,7 +40,7 @@ final class RenderingTest extends TestCase
         '[x](javascript:alert(1))', '[x](JaVaScRiPt:alert(1))', '[x](<java&#10;script:alert(1)>)', '[x](&#106;avascript:alert(1))', '[x](vbscript:x)',
         '[x](data:text/html,<script>)', '![x](javascript:alert(1))', '<javascript:alert(1)>', '[x][r]', "\n\n[r]: javascript:alert(1) \"onclick=\"\n\n",
         '[x](http://a.test "\" onmouseover=\"alert(1)")', '![" onerror="alert(1)](http://a.test)', '[x](http://a.test/"onclick="alert(1))', 'http://a.test/"onclick=alert(1)',
-        '![x](/logout)', '[**![x](http://a.test)**](http://b.test)', '[x](/y "{csp-script-nonce} hx-get=/logout ")', '![{csp-style-nonce}](/y)', "\n```{csp-script-nonce}\n",
+        '![x](/logout)', '![](/logout)', '![', '](/y)', '[**![x](http://a.test)**](http://b.test)', '[x](/y "{csp-script-nonce} hx-get=/logout ")', '![{csp-style-nonce}](/y)', "\n```{csp-script-nonce}\n",
         "\n```\"onclick=\"alert(1)\n", "\n```js\n", "\n~~~\n", '`', '``', '*', '**', '_', '\\', '[', ']', '(', ')', '!', '<', '>', '"', "'", '&', '&lt;', '&#60;', '&quot;',
         "\n", "\n\n", "\n> ", "\n- ", "\n- [x] ", "\n1. ", "\n# ", "\n|a|b|\n|-|-|\n|", '|', '    ', "\t", ' ', 'word', 'www.a.test', "\0", "\u{202E}", 'é',
     ];
@@ -66,6 +66,18 @@ final class RenderingTest extends TestCase
                 $this->assertHarmless($element, "{$source}\n=> {$html}");
             }
         }
+    }
+
+    public function testAnImageIsALinkToItUnlessItsInALink(): void
+    {
+        $rendered = (new MarkdownRenderer())->render("![my\n*cat*](/cat.png \"Tom\") ![](/a.png) [**![b ![c](/c.png)](/b.png)**](/page)");
+
+        $this->assertSame(
+            '<p><a rel="nofollow ugc" href="/cat.png" title="Tom">my cat</a> <a rel="nofollow ugc" href="/a.png">/a.png</a> '
+            . '<a rel="nofollow ugc" href="/page"><strong>b c</strong></a></p>',
+            $rendered->html,
+        );
+        $this->assertSame('my cat /a.png b c', $rendered->text);
     }
 
     private function assertHarmless(Element $element, string $message): void
