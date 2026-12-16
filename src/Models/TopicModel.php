@@ -21,20 +21,20 @@ use Koru\Entities\Topic;
 
 class TopicModel extends Model
 {
-    protected $table          = 'koru_topics';
-    protected $returnType     = Topic::class;
-    protected $useTimestamps  = true;
-    protected $useSoftDeletes = true;
+    /**
+     * What a new reply changes on its topic. A save of only these takes nothing off a page.
+     */
+    private const array ACTIVITY = ['reply_count', 'last_post_id', 'last_poster_id', 'last_posted_at', 'updated_at'];
+
+    protected $table            = 'koru_topics';
+    protected $returnType       = Topic::class;
+    protected $useTimestamps    = true;
+    protected $useSoftDeletes   = true;
     protected $afterInsert      = ['bumpLists'];
     protected $afterInsertBatch = ['bumpLists'];
     protected $afterUpdate      = ['bumpTopics'];
     protected $afterUpdateBatch = ['bumpTopics'];
     protected $afterDelete      = ['bumpTopics'];
-
-    /**
-     * What a new reply changes on its topic. A save of only these takes nothing off a page.
-     */
-    private const array ACTIVITY = ['reply_count', 'last_post_id', 'last_poster_id', 'last_posted_at', 'updated_at'];
 
     /**
      * A topic a reader can see, with its readable `forum`, and its last post's position as `last_position` so its page

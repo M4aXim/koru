@@ -19,10 +19,10 @@ use Koru\Entities\Topic;
 
 class PostModel extends Model
 {
-    protected $table          = 'koru_posts';
-    protected $returnType     = Post::class;
-    protected $useTimestamps  = true;
-    protected $useSoftDeletes = true;
+    protected $table            = 'koru_posts';
+    protected $returnType       = Post::class;
+    protected $useTimestamps    = true;
+    protected $useSoftDeletes   = true;
     protected $afterInsert      = ['bumpAfterInsert'];
     protected $afterInsertBatch = ['bumpAfterInsert'];
     protected $afterUpdate      = ['bumpAfterChange'];

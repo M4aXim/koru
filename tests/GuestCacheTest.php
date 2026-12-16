@@ -254,7 +254,7 @@ final class GuestCacheTest extends TestCase
         $position = $this->db->table('koru_posts')->where('topic_id', $this->topic)->countAllResults() + 1;
 
         model('PostModel')->protect(false)->insert([
-            'topic_id' => $this->topic, 'forum_id' => $this->forum, 'author_name' => 'Ben', 'position' => $position,
+            'topic_id'    => $this->topic, 'forum_id' => $this->forum, 'author_name' => 'Ben', 'position' => $position,
             'body_source' => 'Hi', 'body_html' => '<p>A fresh reply</p>', 'body_text' => 'Hi',
         ]);
     }
