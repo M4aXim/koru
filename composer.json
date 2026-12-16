@@ -20,6 +20,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "league/commonmark": "^2.10",
         "lonnieezell/bonfire": "dev-develop"
     },
     "require-dev": {
