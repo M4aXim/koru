@@ -11,13 +11,57 @@ declare(strict_types=1);
 
 namespace Koru\Policies;
 
+use CodeIgniter\Cache\CacheInterface;
 use CodeIgniter\HTTP\RequestInterface;
+use Koru\HostLookup;
+use Koru\IpAddress;
 
 /**
- * What `Config\Koru::$bots` says to do with a request, by the user agent it claims.
+ * What `Config\Koru::$bots` says to do with a request, by the user agent it claims, and whether that claim is true.
  */
 class BotPolicy
 {
+    /**
+     * The domain that each search engine names its crawlers' addresses in. Google's `googleusercontent.com` isn't here,
+     * as anyone can rent a server in it.
+     */
+    private const array CRAWLER_DOMAINS = ['googlebot' => 'googlebot.com', 'bingbot' => 'search.msn.com'];
+
+    public function __construct(private readonly CacheInterface $cache, private readonly HostLookup $dns)
+    {
+    }
+
+    /**
+     * Whether the request claims to be a search engine's crawler and comes from one of its addresses: the address's
+     * host name is in the engine's domain, and that host has the address. DNS's answer is cached by network.
+     */
+    public function isSearchEngine(RequestInterface $request): bool
+    {
+        $agent  = $request->getHeaderLine('User-Agent');
+        $domain = array_find(self::CRAWLER_DOMAINS, static fn (string $domain, string $engine): bool => stripos($agent, $engine) !== false);
+
+        if ($domain === null) {
+            return false;
+        }
+
+        $address = IpAddress::plain($request->getIPAddress());
+        $key     = 'koru_crawler_' . md5("{$domain} " . IpAddress::network($address));
+        $known   = $this->cache->get($key);
+
+        if (is_bool($known)) {
+            return $known;
+        }
+
+        // Until DNS answers, the network's other requests don't ask too. Many at once would all wait for it.
+        $this->cache->save($key, false, MINUTE);
+
+        $host   = $this->dns->nameOf($address);
+        $proven = $host !== null && str_ends_with($host, ".{$domain}") && in_array($address, array_map(IpAddress::plain(...), $this->dns->addressesOf($host)), true);
+        $this->cache->save($key, $proven, $proven ? DAY : HOUR);
+
+        return $proven;
+    }
+
     /**
      * The first bot in `$bots` that the user agent names, or null.
      */

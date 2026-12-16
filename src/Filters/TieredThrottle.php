@@ -18,6 +18,7 @@ use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
+use Koru\IpAddress;
 
 /**
  * Limits how many requests a minute a visitor makes, by `Config\Koru::$throttle`. Over the limit they get a 429 that
@@ -109,7 +110,9 @@ class TieredThrottle implements FilterInterface
             return [mb_substr("bot:{$bots->nameOf($request)}", 0, 50), $config->botLimits['throttle']];
         }
 
-        return ['guest:' . $this->network($request->getIPAddress()), $config->throttle['guest']];
+        $limits = $config->verifySearchEngines && $bots->isSearchEngine($request) ? $config->botLimits['verified'] : $config->throttle['guest'];
+
+        return ['guest:' . IpAddress::network($request->getIPAddress()), $limits];
     }
 
     /**
@@ -124,22 +127,5 @@ class TieredThrottle implements FilterInterface
         $stats = db_connect()->table('koru_user_stats')->select('trust_level')->where('user_id', $user->id)->get()->getRow();
 
         return (int) ($stats->trust_level ?? 0) >= config('Koru')->trustedLevel ? 'trusted' : 'member';
-    }
-
-    /**
-     * An IPv4 address, or the /64 network of an IPv6 one, as a single visitor can use every address in theirs.
-     */
-    private function network(string $address): string
-    {
-        $bytes = (string) inet_pton($address);
-
-        // A server listening on IPv6 can see 203.0.113.7 as ::ffff:203.0.113.7, which would put all of IPv4 in one /64.
-        if (str_starts_with($bytes, str_repeat("\0", 10) . "\xff\xff")) {
-            $bytes = substr($bytes, 12);
-        }
-
-        return strlen($bytes) === 4
-            ? (string) inet_ntop($bytes)
-            : inet_ntop(substr($bytes, 0, 8) . str_repeat("\0", 8)) . '/64';
     }
 }

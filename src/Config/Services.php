@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Koru\Config;
 
 use CodeIgniter\Config\BaseService;
+use Koru\HostLookup;
 use Koru\Policies\BotPolicy;
 use Koru\Policies\ForumAccess;
 use Koru\Policies\Policy;
@@ -27,7 +28,7 @@ class Services extends BaseService
             return static::getSharedInstance('botPolicy');
         }
 
-        return new BotPolicy();
+        return new BotPolicy(service('cache'), new HostLookup());
     }
 
     public static function forumAccess(bool $getShared = true): ForumAccess
