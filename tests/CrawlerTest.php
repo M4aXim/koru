@@ -82,14 +82,19 @@ final class CrawlerTest extends TestCase
             <<<'TXT'
                 User-agent: BadBot
                 User-agent: WorseBot
-                Disallow: /index.php/forum
+                Disallow: /index.php/forum$
+                Disallow: /index.php/forum?
+                Disallow: /index.php/forum/
 
                 User-agent: *
                 Disallow: /index.php/forum/search
                 Disallow: /index.php/forum/p/
-                Disallow: /index.php/forum*?*before=
-                Disallow: /index.php/forum*?*sort=
-                Disallow: /index.php/forum*?*tab=
+                Disallow: /index.php/forum?*before=
+                Disallow: /index.php/forum/*?*before=
+                Disallow: /index.php/forum?*sort=
+                Disallow: /index.php/forum/*?*sort=
+                Disallow: /index.php/forum?*tab=
+                Disallow: /index.php/forum/*?*tab=
 
                 Sitemap: http://example.com/index.php/forum/sitemap.xml
 

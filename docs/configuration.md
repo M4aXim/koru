@@ -194,7 +194,7 @@ Googlebot or Bingbot is, and gives the real ones the `verified` limits on top of
 while it's off, get only a guest's.
 
 It asks when a network has used up its guest limits, and that request waits for the DNS server, which can take a few
-seconds. The answer is cached, for a day if it's yes and an hour if it's no. Behind a proxy it needs `$proxyIPs`, as the
+seconds. The answer is cached, for a day if it's yes and five minutes if it's no. Behind a proxy it needs `$proxyIPs`, as the
 limits do.
 
 ## Counters and test data

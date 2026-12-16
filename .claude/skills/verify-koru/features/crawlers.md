@@ -24,9 +24,9 @@ Preconditions:
 - The run is at the Baseline and `scripts/doctor.sh <run>` passes.
 - `<base>` is the `BASE_URL` in `build/verify/<run>/run.env`. Crawlers don't use a browser, so most steps use `curl`.
 
-- **robots.txt.** Run `curl -s <base>/robots.txt`. It has `User-agent: Bytespider` with `Disallow: /forum`, then
-  `Disallow: /forum/search`, `/forum/p/`, `/forum*?*before=`, `/forum*?*sort=`, `/forum*?*tab=`, and
-  `Sitemap: <base>/forum/sitemap.xml`.
+- **robots.txt.** Run `curl -s <base>/robots.txt`. It has `User-agent: Bytespider` with `Disallow: /forum/`, then
+  `Disallow: /forum/search`, `/forum/p/` and, for `before`, `sort` and `tab`, `/forum?*before=` and
+  `/forum/*?*before=`, and `Sitemap: <base>/forum/sitemap.xml`.
 - **Sitemap.** Run `curl -s <base>/forum/sitemap.xml`. It lists `sitemap-1.xml` with a `lastmod`. Then
   `curl -s <base>/forum/sitemap-1.xml | grep -c "<loc>"` prints `33`, and `sitemap-2.xml` is a 404.
 - **Restricted forum.** Restrict Help to the `admin` group (see [Restrict a forum to groups](./forum-access.md)). At once,

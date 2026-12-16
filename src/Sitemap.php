@@ -23,7 +23,7 @@ use CodeIgniter\I18n\Time;
 class Sitemap
 {
     /**
-     * How many topic IDs a sitemap covers. With long slugs it still fits in the 1 MB that Memcached takes.
+     * How many topic IDs a sitemap covers. With slugs of ordinary length it fits in the 1 MB that Memcached takes.
      */
     private const int IDS_PER_PAGE = 2000;
 

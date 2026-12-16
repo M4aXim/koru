@@ -62,7 +62,8 @@ class BotPolicy
 
         $host   = $this->dns->nameOf($address);
         $proven = $host !== null && str_ends_with($host, ".{$domain}") && in_array($address, array_map(IpAddress::plain(...), $this->dns->addressesOf($host)), true);
-        $this->cache->save($key, $proven, $proven ? DAY : HOUR);
+        // A no may only be a name server that didn't answer, so it's soon asked again.
+        $this->cache->save($key, $proven, $proven ? DAY : 5 * MINUTE);
 
         return $proven;
     }

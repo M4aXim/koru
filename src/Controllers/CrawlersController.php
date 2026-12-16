@@ -38,16 +38,28 @@ class CrawlersController extends Controller
                 $lines[] = "User-agent: {$bot}";
             }
 
-            $lines[] = 'Disallow: ' . ($forum === '' ? '/' : $forum);
+            // Rules match by prefix, so a bare `/forum` would also close the site's own `/forum-rules`.
+            if ($forum !== '') {
+                $lines[] = "Disallow: {$forum}$";
+                $lines[] = "Disallow: {$forum}?";
+            }
+
+            $lines[] = "Disallow: {$forum}/";
             $lines[] = '';
         }
 
         $lines[] = 'User-agent: *';
         $lines[] = "Disallow: {$forum}/search";
         $lines[] = "Disallow: {$forum}/p/";
-        $lines[] = "Disallow: {$forum}*?*before=";
-        $lines[] = "Disallow: {$forum}*?*sort=";
-        $lines[] = "Disallow: {$forum}*?*tab=";
+
+        foreach (['before', 'sort', 'tab'] as $variant) {
+            if ($forum !== '') {
+                $lines[] = "Disallow: {$forum}?*{$variant}=";
+            }
+
+            $lines[] = "Disallow: {$forum}/*?*{$variant}=";
+        }
+
         $lines[] = '';
         $lines[] = 'Sitemap: ' . url_to('koru-sitemap');
 
