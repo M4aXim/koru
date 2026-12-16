@@ -47,6 +47,7 @@ abstract class TestCase extends CIUnitTestCase
         Services::resetSingle('throttler');
         Services::resetSingle('throttleLog');
         Services::resetSingle('botPolicy');
+        Services::resetSingle('pageVersions');
 
         helper(['bonfire', 'auth', 'setting']);
     }

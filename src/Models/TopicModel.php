@@ -25,6 +25,16 @@ class TopicModel extends Model
     protected $returnType     = Topic::class;
     protected $useTimestamps  = true;
     protected $useSoftDeletes = true;
+    protected $afterInsert      = ['bumpLists'];
+    protected $afterInsertBatch = ['bumpLists'];
+    protected $afterUpdate      = ['bumpTopics'];
+    protected $afterUpdateBatch = ['bumpTopics'];
+    protected $afterDelete      = ['bumpTopics'];
+
+    /**
+     * What a new reply changes on its topic. A save of only these takes nothing off a page.
+     */
+    private const array ACTIVITY = ['reply_count', 'last_post_id', 'last_poster_id', 'last_posted_at', 'updated_at'];
 
     /**
      * A topic a reader can see, with its readable `forum`, and its last post's position as `last_position` so its page
@@ -163,7 +173,42 @@ class TopicModel extends Model
     }
 
     /**
-     * Topics that sort after `$topic` in a topic list: (is_pinned, last_posted_at, id) less than its own, spelled out
+     * Gives the pages that list topics a new version, after new topics.
+     *
+     * @param array<string, mixed> $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function bumpLists(array $event): array
+    {
+        service('pageVersions')->topicsChanged([]);
+
+        return $event;
+    }
+
+    /**
+     * Gives the pages that show the saved or deleted topics a new version.
+     *
+     * @param array<string, mixed> $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function bumpTopics(array $event): array
+    {
+        $ids = array_map(intval(...), (array) ($event['id'] ?? []));
+
+        // An update by where(), or of a batch, doesn't say which.
+        if ($ids === []) {
+            service('pageVersions')->everythingChanged();
+        } else {
+            service('pageVersions')->topicsChanged($ids, isset($event['data']) && array_diff(array_keys($event['data']), self::ACTIVITY) === []);
+        }
+
+        return $event;
+    }
+
+    /**
+     * Topics that sort after `$topic` in a topic list:(is_pinned, last_posted_at, id) less than its own, spelled out
      * because not every driver compares row values. Within the topic's own pinned group, the equality on `is_pinned`
      * and the `<=` bound on `last_posted_at` let the index seek straight to the cursor. After a pinned topic, every
      * unpinned one follows too.

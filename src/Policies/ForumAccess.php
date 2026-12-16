@@ -59,7 +59,7 @@ class ForumAccess
     {
         // A forum the cache doesn't know is newer than the cache. Taking it for an unrestricted one would open it.
         if (! isset($this->restrictions()[$forumId])) {
-            $this->clear();
+            $this->forget();
         }
 
         $line = $this->restrictions()[$forumId] ?? null;
@@ -126,11 +126,18 @@ class ForumAccess
     }
 
     /**
-     * Forgets the cached restrictions. Call it after access, or a forum's place in the tree, has changed. save() and
-     * ForumModel do, but inside a transaction of the caller's, call it again after the commit: until then another
-     * request can cache the old rows.
+     * Forgets the cached restrictions, and the cached pages built under them. Call it after access, or a forum's place
+     * in the tree, has changed. save() and ForumModel do, but inside a transaction of the caller's, call it again after
+     * the commit: until then another request can cache the old rows.
      */
     public function clear(): void
+    {
+        // In this order, so that no page with the new version is built under the old restrictions.
+        $this->forget();
+        service('pageVersions')->everythingChanged();
+    }
+
+    private function forget(): void
     {
         $this->lines = null;
         $version     = $this->cache->get(self::VERSION_KEY);

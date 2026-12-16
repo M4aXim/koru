@@ -47,7 +47,9 @@ class TagModel extends Model
         ],
         'color' => ['regex_match' => 'Koru.colorInvalid'],
     ];
-    protected $afterDelete = ['untagTopics'];
+    protected $afterUpdate      = ['bumpPages'];
+    protected $afterUpdateBatch = ['bumpPages'];
+    protected $afterDelete      = ['untagTopics', 'bumpPages'];
 
     /**
      * A slug made from a tag's name: `Crème brûlée` becomes `creme-brulee`. Empty when the name has nothing to make
@@ -125,6 +127,22 @@ class TagModel extends Model
         if (! $this->db->transComplete()) {
             throw new DatabaseException("The tags of topic {$topicId} were not saved.");
         }
+
+        service('pageVersions')->topicsChanged([$topicId]);
+    }
+
+    /**
+     * Any page can show a tag, so a change to one gives them all a new version.
+     *
+     * @param array<string, mixed> $event
+     *
+     * @return array<string, mixed>
+     */
+    protected function bumpPages(array $event): array
+    {
+        service('pageVersions')->everythingChanged();
+
+        return $event;
     }
 
     /**

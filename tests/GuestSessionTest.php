@@ -14,11 +14,10 @@ declare(strict_types=1);
 namespace Tests;
 
 use Bonfire\Users\Models\UserModel;
-use Closure;
 use CodeIgniter\Events\Events;
-use Config\Services;
 use Config\Session as SessionConfig;
 use Tests\Support\ForumFixtures;
+use Tests\Support\FreshVisitors;
 use Tests\Support\TestCase;
 
 /**
@@ -30,39 +29,7 @@ use Tests\Support\TestCase;
 final class GuestSessionTest extends TestCase
 {
     use ForumFixtures;
-
-    /**
-     * @var array<string, string> what the visitor's browser sends
-     */
-    private array $cookies = [];
-
-    private Closure $startFresh;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // Keeps the cookies of the last test.
-        Services::resetSingle('response');
-
-        // The test case puts a started session in place. Start each request without one, as a web server does.
-        $this->startFresh = function (): void {
-            unset($_SESSION);
-            service('request')->setGlobal('cookie', $this->cookies);
-            Services::resetSingle('session');
-            Services::resetSingle('auth');
-            Services::resetSingle('security');
-        };
-        Events::on('pre_system', $this->startFresh);
-    }
-
-    protected function tearDown(): void
-    {
-        Events::removeListener('pre_system', $this->startFresh);
-        service('request')->setGlobal('cookie', []);
-
-        parent::tearDown();
-    }
+    use FreshVisitors;
 
     public function testGuestPagesSetNoSessionCookie(): void
     {

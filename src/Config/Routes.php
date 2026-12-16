@@ -13,23 +13,25 @@ declare(strict_types=1);
 
 use CodeIgniter\Router\RouteCollection;
 use Koru\Filters\BlockedBots;
+use Koru\Filters\GuestCache;
 use Koru\Filters\GuestSession;
 use Koru\Filters\TieredThrottle;
 use Koru\Resources\ForumResource;
 use Koru\Resources\TagResource;
 
 /** @var RouteCollection $routes */
-$routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Controllers', 'filter' => [BlockedBots::class, GuestSession::class, TieredThrottle::class]], static function (RouteCollection $routes): void {
-    $routes->get('/', 'HomeController::index', ['as' => 'koru-home']);
+$routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Controllers', 'filter' => [BlockedBots::class, GuestSession::class, TieredThrottle::class, GuestCache::class]], static function (RouteCollection $routes): void {
+    // `cached` is for GuestCache: what the page depends on, then the query parameters that change what it shows.
+    $routes->get('/', 'HomeController::index', ['as' => 'koru-home', 'cached' => ['lists', 'tab', 'before']]);
     // Each address starts with the ID, as in `f/12-plugins`, so a changed slug never breaks a link.
-    $routes->get('f/(:segment)', 'ForumsController::show/$1', ['as' => 'koru-forum']);
-    $routes->get('t/(:segment)', 'TopicsController::show/$1', ['as' => 'koru-topic']);
-    $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page']);
+    $routes->get('f/(:segment)', 'ForumsController::show/$1', ['as' => 'koru-forum', 'cached' => ['lists', 'page', 'before']]);
+    $routes->get('t/(:segment)', 'TopicsController::show/$1', ['as' => 'koru-topic', 'cached' => ['topic']]);
+    $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page', 'cached' => ['topic']]);
     $routes->get('p/(:num)', 'PostsController::show/$1', ['as' => 'koru-post']);
-    $routes->get('tag/(:segment)', 'TagsController::show/$1', ['as' => 'koru-tag']);
-    $routes->get('sitemap.xml', 'CrawlersController::sitemap', ['as' => 'koru-sitemap']);
+    $routes->get('tag/(:segment)', 'TagsController::show/$1', ['as' => 'koru-tag', 'cached' => ['lists', 'before']]);
+    $routes->get('sitemap.xml', 'CrawlersController::sitemap', ['as' => 'koru-sitemap', 'cached' => ['lists']]);
     // At most nine digits, as no database has an ID for more.
-    $routes->get('sitemap-([1-9][0-9]{0,8}).xml', 'CrawlersController::sitemapPage/$1', ['as' => 'koru-sitemap-page']);
+    $routes->get('sitemap-([1-9][0-9]{0,8}).xml', 'CrawlersController::sitemapPage/$1', ['as' => 'koru-sitemap-page', 'cached' => ['lists']]);
 });
 
 // Outside the group: crawlers look for it at the site's root, and one that gets an error may stop crawling or ignore it.
