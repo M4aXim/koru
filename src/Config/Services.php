@@ -14,12 +14,22 @@ declare(strict_types=1);
 namespace Koru\Config;
 
 use CodeIgniter\Config\BaseService;
+use Koru\Policies\BotPolicy;
 use Koru\Policies\ForumAccess;
 use Koru\Policies\Policy;
 use Koru\ThrottleLog;
 
 class Services extends BaseService
 {
+    public static function botPolicy(bool $getShared = true): BotPolicy
+    {
+        if ($getShared) {
+            return static::getSharedInstance('botPolicy');
+        }
+
+        return new BotPolicy();
+    }
+
     public static function forumAccess(bool $getShared = true): ForumAccess
     {
         if ($getShared) {

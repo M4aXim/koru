@@ -21,8 +21,8 @@ use CodeIgniter\Shield\Entities\User;
 
 /**
  * Limits how many requests a minute a visitor makes, by `Config\Koru::$throttle`. Over the limit they get a 429 that
- * costs next to nothing. Guests are counted by network and members by account, except those with the
- * `koru.bypass-throttle` permission. Runs after GuestSession, as it asks who is signed in.
+ * costs next to nothing. Guests are counted by network, bots that `Config\Koru::$bots` throttles by name, and members by
+ * account, except those with the `koru.bypass-throttle` permission. Runs after GuestSession, as it asks who is signed in.
  *
  * A request that changes something counts as `write`, a `?before=` page as `expensive` and anything else as `read`.
  * A route says otherwise with its `throttle` option, such as `['throttle' => 'expensive']` for search.
@@ -46,10 +46,10 @@ class TieredThrottle implements FilterInterface
             return null;
         }
 
-        $class     = service('router')->getMatchedRouteOptions()['throttle'] ?? $this->routeClass($request);
-        $bucket    = $user === null ? 'guest:' . $this->network($request->getIPAddress()) : "user:{$user->id}";
-        $limit     = config('Koru')->throttle[$this->tier($user)][$class];
-        $throttler = service('throttler');
+        $class             = service('router')->getMatchedRouteOptions()['throttle'] ?? $this->routeClass($request);
+        [$bucket, $limits] = $user === null ? $this->guestBudget($request) : ["user:{$user->id}", config('Koru')->throttle[$this->tier($user)]];
+        $limit             = $limits[$class];
+        $throttler         = service('throttler');
 
         // Hashed, as a cache key can't hold the colons of an IPv6 address.
         if ($throttler->check('koru_' . md5("{$bucket} {$class}"), $limit, MINUTE)) {
@@ -94,14 +94,29 @@ class TieredThrottle implements FilterInterface
     }
 
     /**
-     * @return 'guest'|'member'|'staff'|'trusted'
+     * Whose budget a guest's request counts towards, and its limits by class: that of the network, or of a throttled
+     * bot, which shares one as it can come from many networks at once.
+     *
+     * @return array{string, array{read: int, expensive: int, write: int}}
      */
-    private function tier(?User $user): string
+    private function guestBudget(IncomingRequest $request): array
     {
-        if ($user === null) {
-            return 'guest';
+        $bots   = service('botPolicy');
+        $config = config('Koru');
+
+        if ($bots->actionFor($request) === 'throttle') {
+            // As long as the throttle log has room for.
+            return [mb_substr("bot:{$bots->nameOf($request)}", 0, 50), $config->botLimits['throttle']];
         }
 
+        return ['guest:' . $this->network($request->getIPAddress()), $config->throttle['guest']];
+    }
+
+    /**
+     * @return 'member'|'staff'|'trusted'
+     */
+    private function tier(User $user): string
+    {
         if ($user->can('koru.moderate')) {
             return 'staff';
         }

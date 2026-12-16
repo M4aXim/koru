@@ -110,4 +110,13 @@ class Koru extends BaseConfig
         // Known for ignoring robots.txt.
         'Bytespider' => 'block',
     ];
+
+    /**
+     * How many requests a minute a bot that `$bots` throttles gets, from all its addresses together, at least 1.
+     *
+     * @var array<'throttle', array{read: int, expensive: int, write: int}>
+     */
+    public array $botLimits = [
+        'throttle' => ['read' => 30, 'expensive' => 2, 'write' => 1],
+    ];
 }

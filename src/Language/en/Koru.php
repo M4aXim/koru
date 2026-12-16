@@ -89,6 +89,7 @@ return [
     'reply'              => 'Reply',
     'throttled'          => 'Too many requests. Slow down and try again in a moment.',
     'slowDown'           => 'Slow down — try again in {0} s.',
+    'botBlocked'         => 'This forum doesn’t allow this bot.',
     'throttledVisitors'  => 'Throttled visitors',
     'throttledCard'      => 'The guests and members who went over the forum’s request limits most in the last 24 hours.',
     'throttledCount'     => 'Visitors to show',

@@ -145,6 +145,33 @@ final class ThrottleTest extends TestCase
         $this->assertSame(2, $this->actingAs($exempt)->allowed());
     }
 
+    public function testBotsAreAllowedThrottledOrBlockedByTheirUserAgent(): void
+    {
+        config('Koru')->bots      = ['NiceBot' => 'allow', 'SlowBot' => 'throttle', 'BadBot' => 'block', 'Bot' => 'block'];
+        config('Koru')->botLimits = ['throttle' => ['read' => 1, 'expensive' => 1, 'write' => 1]] + config('Koru')->botLimits;
+
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; badbot/2.0)']);
+        $this->get('forum')->assertStatus(403);
+        $this->get('forum/sitemap.xml')->assertStatus(403);
+        // It has to read that it's blocked.
+        $this->get('robots.txt')->assertStatus(200);
+
+        // A bot's requests share one budget, whatever addresses they come from.
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; SlowBot/1.0)']);
+        $this->assertSame(1, $this->from('203.0.113.1')->allowed());
+        $this->assertLogged('warning', 'Koru throttled bot:SlowBot (read)');
+        $this->assertSame(0, $this->from('203.0.113.2')->allowed());
+        // A member keeps their own budget.
+        $this->assertSame(3, $this->actingAs(fake(UserModel::class))->allowed());
+        auth()->logout();
+
+        // An allowed bot is a guest like any other.
+        $this->withHeaders(['User-Agent' => 'NiceBot']);
+        $this->assertSame(2, $this->allowed());
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 Firefox/150.0']);
+        $this->assertSame(0, $this->allowed());
+    }
+
     public function testAnHtmxRequestOverTheLimitShowsAToast(): void
     {
         $this->allowed();

@@ -79,7 +79,7 @@ class ThrottledWidget implements DashboardWidget
     }
 
     /**
-     * What to call each bucket: a guest's address, or a member's ID and name, as a username can look like an address.
+     * What to call each bucket: a guest's address, a bot's name, or a member's ID and name, as a username can look like an address.
      * A deleted member is left out.
      *
      * @param list<string> $buckets
@@ -94,10 +94,10 @@ class ThrottledWidget implements DashboardWidget
         foreach ($buckets as $bucket) {
             [$kind, $id] = explode(':', $bucket, 2);
 
-            if ($kind === 'guest') {
-                $names[$bucket] = $id;
-            } else {
+            if ($kind === 'user') {
                 $members[] = (int) $id;
+            } else {
+                $names[$bucket] = $id;
             }
         }
 
