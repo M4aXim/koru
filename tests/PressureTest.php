@@ -84,9 +84,14 @@ final class PressureTest extends TestCase
         $this->startsFresh = false;
         $this->assertSame(503, $this->withSession(['a' => 'b'])->visit($topic)->getStatusCode());
 
-        $this->actingAs(fake(UserModel::class));
+        $member = fake(UserModel::class);
+        $this->actingAs($member);
         $this->assertSame(200, $this->visit($topic)->getStatusCode());
         $this->assertSame(200, $this->visit($deep)->getStatusCode());
+
+        // Someone banned is still signed in, but counts as a guest.
+        $member->ban();
+        $this->assertSame(503, $this->visit($topic)->getStatusCode());
 
         $this->startsFresh = true;
         $this->assertSame(503, $this->visit($topic)->getStatusCode());
@@ -111,10 +116,17 @@ final class PressureTest extends TestCase
         config('Koru')->throttle['guest']['read'] = 1;
         config('Koru')->pressureLimits            = ['refusals' => 20, 'seconds' => 2.0, 'coolDown' => 120];
 
-        // One visitor can't close the forum to the others, however hard they try.
-        $this->from('203.0.113.1');
+        // One visitor can't close the forum to the others, however hard they try and whatever bots they claim to be.
+        config('Koru')->bots                  = array_fill_keys(range('a', 'k'), 'throttle');
+        config('Koru')->botLimits['throttle'] = ['read' => 1, 'expensive' => 1, 'write' => 1];
+        $this->from('2001:db8:1::1');
 
-        for ($i = 0; $i < 50; $i++) {
+        foreach (range('a', 'k') as $i => $bot) {
+            $this->from("2001:db8:1:{$i}::1");
+            $this->visit('forum', ['User-Agent' => $bot]);
+            $this->visit('forum', ['User-Agent' => $bot]);
+            $this->visit('forum', ['User-Agent' => $bot]);
+            $this->visit('forum');
             $this->visit('forum');
         }
         $this->assertStringContainsString(lang('Koru.pressureOff'), $this->pressure('status'));

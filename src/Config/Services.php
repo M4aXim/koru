@@ -66,7 +66,7 @@ class Services extends BaseService
             return static::getSharedInstance('pressureMode');
         }
 
-        return new PressureMode(service('cache'), service('throttler'));
+        return new PressureMode(service('cache'));
     }
 
     public static function throttleLog(bool $getShared = true): ThrottleLog

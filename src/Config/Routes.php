@@ -30,9 +30,10 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     $routes->get('t/(:segment)/(:num)', 'TopicsController::show/$1/$2', ['as' => 'koru-topic-page', 'cached' => 'topic']);
     $routes->get('p/(:num)', 'PostsController::show/$1', ['as' => 'koru-post']);
     $routes->get('tag/(:segment)', 'TagsController::show/$1', ['as' => 'koru-tag', 'cached' => 'lists before']);
-    $routes->get('sitemap.xml', 'CrawlersController::sitemap', ['as' => 'koru-sitemap', 'cached' => 'lists']);
+    // Not for GuestCache, as Sitemap keeps them for an hour whatever changes.
+    $routes->get('sitemap.xml', 'CrawlersController::sitemap', ['as' => 'koru-sitemap']);
     // At most nine digits, as no database has an ID for more.
-    $routes->get('sitemap-([1-9][0-9]{0,8}).xml', 'CrawlersController::sitemapPage/$1', ['as' => 'koru-sitemap-page', 'cached' => 'lists']);
+    $routes->get('sitemap-([1-9][0-9]{0,8}).xml', 'CrawlersController::sitemapPage/$1', ['as' => 'koru-sitemap-page']);
 });
 
 // Outside the group: crawlers look for it at the site's root, and one that gets an error may stop crawling or ignore it.

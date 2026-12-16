@@ -30,8 +30,6 @@ class ForumAccess
      */
     public const EVERYONE = '*';
 
-    private const string VERSION_KEY = 'koru_access_version';
-
     /**
      * Seconds that restrictions stay cached, so a change made behind Koru's back, such as by an import, still shows.
      */
@@ -127,12 +125,11 @@ class ForumAccess
 
     /**
      * Forgets the cached restrictions, and the cached pages built under them. Call it after access, or a forum's place
-     * in the tree, has changed. save() and ForumModel do, but inside a transaction of the caller's, call it again after
-     * the commit: until then another request can cache the old rows.
+     * in the tree, has changed. save() and ForumModel do.
      */
     public function clear(): void
     {
-        // In this order, so that no page with the new version is built under the old restrictions.
+        // Nothing reads the old version again, and the file cache only removes what is read after it expires.
         $this->forget();
         service('pageVersions')->everythingChanged();
     }
@@ -140,13 +137,16 @@ class ForumAccess
     private function forget(): void
     {
         $this->lines = null;
-        $version     = $this->cache->get(self::VERSION_KEY);
-        $this->cache->delete(self::VERSION_KEY);
+        $this->cache->delete($this->key());
+    }
 
-        // Nothing reads the old version again, and the file cache only removes what is read after it expires.
-        if (is_string($version)) {
-            $this->cache->delete("koru_access_{$version}");
-        }
+    /**
+     * The restrictions' key in the cache. The version in it comes from the database, so that a change reaches web
+     * servers that each have a cache of their own.
+     */
+    private function key(): string
+    {
+        return 'koru_access_' . service('pageVersions')->ofEverything();
     }
 
     /**
@@ -163,7 +163,7 @@ class ForumAccess
     /**
      * The restrictions on each forum: its ancestors' from the top level down, then its own. None for an open forum.
      *
-     * They're cached under a version that clear() drops. A request that read the rows just before a change caches them
+     * They're cached under a version that clear() changes. A request that read the rows just before a change caches them
      * under the old version, which nothing reads again.
      *
      * @return array<int, list<array<string, list<string>>>>
@@ -174,18 +174,13 @@ class ForumAccess
             return $this->lines;
         }
 
-        $version = $this->cache->get(self::VERSION_KEY);
-
-        if (! is_string($version)) {
-            $version = bin2hex(random_bytes(8));
-            $this->cache->save(self::VERSION_KEY, $version, 0);
-        }
-
-        $lines = $this->cache->get("koru_access_{$version}");
+        // Read before the rows.
+        $key   = $this->key();
+        $lines = $this->cache->get($key);
 
         if (! is_array($lines)) {
             $lines = $this->load();
-            $this->cache->save("koru_access_{$version}", $lines, self::TTL);
+            $this->cache->save($key, $lines, self::TTL);
         }
 
         return $this->lines = $lines;

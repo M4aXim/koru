@@ -15,7 +15,6 @@ namespace Koru;
 
 use CodeIgniter\Cache\CacheInterface;
 use CodeIgniter\I18n\Time;
-use CodeIgniter\Throttle\ThrottlerInterface;
 
 /**
  * Whether the forum is under pressure, when guests get only cached pages. An admin switches it on until they switch it
@@ -36,7 +35,7 @@ class PressureMode
      */
     private const int MIN_PAGES = 20;
 
-    public function __construct(private readonly CacheInterface $cache, private readonly ThrottlerInterface $throttler)
+    public function __construct(private readonly CacheInterface $cache)
     {
     }
 
@@ -89,16 +88,25 @@ class PressureMode
     }
 
     /**
-     * Counts a throttled request.
-     *
-     * @param string $bucket whose it was, as in ThrottleLog
+     * Counts a throttled request from this address.
      */
-    public function recordRefusal(string $bucket): void
+    public function recordRefusal(string $address): void
     {
         $limit = config('Koru')->pressureLimits['refusals'];
 
-        // Each visitor counts for at most a tenth of the limit, so that one alone can't close the forum to the others.
-        if ($limit !== null && $this->throttler->check('koru_load_' . md5($bucket), max(1, intdiv($limit, 10)), MINUTE, 1)) {
+        if ($limit === null) {
+            return;
+        }
+
+        // Each visitor counts for at most a tenth of the limit, so that one alone can't close the forum to the others. By
+        // network and not by request limit, as a visitor can have the limits of many bots by claiming to be them.
+        $key             = 'koru_load_' . md5(IpAddress::network($address, 48));
+        $minute          = intdiv(Time::now()->getTimestamp(), MINUTE);
+        [$since, $count] = $this->cache->get($key) ?? [$minute, 0];
+        $count           = $since === $minute ? $count + 1 : 1;
+
+        if ($count <= max(1, intdiv($limit, 10))) {
+            $this->cache->save($key, [$minute, $count], MINUTE);
             $this->record(refusals: 1);
         }
     }

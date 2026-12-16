@@ -74,6 +74,14 @@ class PageVersions
     }
 
     /**
+     * The version of what every page shows. Unlike a page's, it's the same on every web server.
+     */
+    public function ofEverything(): string
+    {
+        return (string) $this->db->table(self::TABLE)->where('scope', self::EVERYTHING)->get()->getRow('version');
+    }
+
+    /**
      * Gives the topics' pages and the lists a new version. Older copies of the lists may still be shown for a moment, or
      * as long as pressure mode lasts: withdrawing them would close the forum's home to guests with every moderated topic.
      *

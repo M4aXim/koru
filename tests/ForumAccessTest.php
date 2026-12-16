@@ -17,8 +17,10 @@ use Bonfire\Users\Models\UserModel;
 use Bonfire\Users\User;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
+use CodeIgniter\Test\Mock\MockCache;
 use Config\Services;
 use Koru\Models\ForumModel;
+use Koru\Policies\ForumAccess;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
@@ -149,9 +151,14 @@ final class ForumAccessTest extends TestCase
         $this->startNewRequest();
         $this->assertSame(200, $this->statusOf($page));
 
+        // Another web server, whose cache is its own.
+        $cache = new MockCache();
+        $this->assertTrue((new ForumAccess($this->db, $cache))->allows(null, 'view', $secret));
+
         service('forumAccess')->save($secret, ['beta' => ['view']]);
         $this->startNewRequest();
         $this->assertSame(404, $this->statusOf($page));
+        $this->assertFalse((new ForumAccess($this->db, $cache))->allows(null, 'view', $secret));
 
         service('forumAccess')->save($forum, null);
         $this->startNewRequest();

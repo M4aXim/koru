@@ -85,10 +85,11 @@ them. There is nothing to switch on, but the `dummy` cache handler switches it o
 A new topic, reply, edit or change in the admin makes the pages it shows on outdated, and the next guest gets a new one.
 While one request builds it, the others get the old page. They never get an old topic page after one of its posts was
 edited or hidden, or any old page after a forum was restricted. An old list can still show the title of a topic that was
-just hidden, until it's built again. In [pressure mode](#pressure-mode), that's when it ends.
+just hidden or moved to a restricted forum, until it's built again. In [pressure mode](#pressure-mode), that's when it
+ends, or after a day. Run `php spark cache:clear` if a title has to go at once.
 
-Pages are also built again after an hour, for whatever else your theme puts on them. Run `php spark cache:clear` to show
-such a change at once:
+Pages are also built again after an hour, for whatever else your theme puts on them. But a browser, crawler or CDN that
+has the page keeps its copy until the forum changes. Run `php spark cache:clear` to show such a change to everyone at once:
 
 - after deploying a theme, a new version of Koru or a changed `app/Config/Koru.php`;
 - after editing Koru's tables by hand. Code that changes them without Koru's models can call
@@ -140,7 +141,7 @@ Pressure mode keeps the forum up for members when scrapers or a crowd overload i
 
 - Guests get only [cached pages](#guest-page-cache), also outdated ones. For any other page they get a `503` with a
   `Retry-After` header and a line of text that links the sign-in page.
-- Guests get no search or "Older topics" pages (`?before=`), and no post permalinks.
+- Guests and crawlers get no search, "Older topics" pages (`?before=`), post permalinks or sitemaps.
 - The [request limits](#request-limits) of guests and bots are halved.
 - Signed-in members notice nothing.
 
@@ -166,7 +167,7 @@ load has been lower for a while:
 
 | Key | Default | What it does |
 |---|--:|---|
-| `refusals` | 600 | How many requests a minute are refused for going over the request limits. One visitor counts for at most a tenth of it, so nobody can switch it on alone. |
+| `refusals` | 600 | How many requests a minute are refused for going over the request limits. One IPv4 address or IPv6 /48 network counts for at most a tenth of it, so nobody can switch it on from one connection. |
 | `seconds` | 2.0 | How long a page takes to build, on average. It only counts in a minute with 20 pages or more. |
 | `coolDown` | 300 | How many seconds without either of these end it. |
 

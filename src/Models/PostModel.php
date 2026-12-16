@@ -93,9 +93,10 @@ class PostModel extends Model
     protected function bumpAfterChange(array $event): array
     {
         $ids    = (array) ($event['id'] ?? []);
-        $topics = $ids === [] ? [] : $this->db->table($this->table)->distinct()->select('topic_id')->whereIn('id', $ids)->get()->getResultArray();
+        $topics = $ids === [] || isset($event['data']['topic_id']) ? [] : $this->db->table($this->table)->distinct()->select('topic_id')->whereIn('id', $ids)->get()->getResultArray();
 
-        // An update by where(), or of a batch, doesn't say which posts, and purged ones no longer say which topic.
+        // An update by where(), or of a batch, doesn't say which posts, and those moved or purged no longer say from
+        // which topic.
         if ($topics === []) {
             service('pageVersions')->everythingChanged();
         } else {

@@ -107,6 +107,11 @@ final class GuestCacheTest extends TestCase
 
     public function testAConditionalRequestCostsOneLookup(): void
     {
+        // A change later in this second would have the same date, so no page built in it has one.
+        $this->visit('forum');
+        $this->assertSame('', $this->visit('forum')->getHeaderLine('Last-Modified'));
+        Time::setTestNow('2026-12-16 12:00:01');
+
         $first   = $this->visit($this->topicPage);
         $etag    = ['If-None-Match' => '"other", ' . $first->getHeaderLine('ETag')];
         $since   = ['If-Modified-Since' => $first->getHeaderLine('Last-Modified')];
@@ -132,7 +137,6 @@ final class GuestCacheTest extends TestCase
         // Another page's tag says nothing about this one.
         $this->assertSame(200, $this->visit('forum', $etag)->getStatusCode());
 
-        Time::setTestNow('2026-12-16 12:00:01');
         $this->reply();
         $this->assertSame(200, $this->visit($this->topicPage, $etag)->getStatusCode());
         $this->assertSame(200, $this->visit($this->topicPage, $since)->getStatusCode());
@@ -158,7 +162,21 @@ final class GuestCacheTest extends TestCase
         Time::setTestNow('2026-12-16 12:00:11');
         $this->assertStringContainsString('A fresh reply', $this->html($this->visit($this->topicPage)));
 
+        // A page that can't be built any more, such as one that is now a 404, doesn't stay for long.
         $reply = $this->db->table('koru_posts')->where('position', 2)->get()->getRow('id');
+        model('TopicModel')->protect(false)->update($this->topic, ['reply_count' => 5]);
+        $this->visitWithoutFinishing($this->topicPage);
+        Time::setTestNow('2026-12-16 12:05:11');
+        $this->visitWithoutFinishing($this->topicPage);
+        $this->visitWithoutFinishing($this->topicPage);
+
+        $other = $this->makeTopic($this->forum, ['title' => 'Other', 'slug' => 'other']);
+        $this->visit($this->topicPage);
+        model('PostModel')->protect(false)->update($reply, ['topic_id' => $other, 'position' => 9]);
+        $this->assertStringNotContainsString('A fresh reply', $this->html($this->visit($this->topicPage)));
+        model('PostModel')->protect(false)->update($reply, ['topic_id' => $this->topic, 'position' => 2]);
+        $this->assertStringContainsString('A fresh reply', $this->html($this->visit($this->topicPage)));
+
         model('PostModel')->protect(false)->update($reply, ['visibility' => 'deleted']);
         $this->visitWithoutFinishing($this->topicPage);
         $this->assertStringNotContainsString('A fresh reply', $this->html($this->visit($this->topicPage)));
@@ -197,7 +215,7 @@ final class GuestCacheTest extends TestCase
             Events::on('post_controller_constructor', $theme);
 
             try {
-                $this->visit($this->topicPage);
+                $this->assertSame(self::PRIVATE, $this->visit($this->topicPage)->getHeaderLine('Cache-Control'), $secret);
             } finally {
                 Events::removeListener('post_controller_constructor', $theme);
             }

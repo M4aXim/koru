@@ -19,6 +19,7 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
 use Config\App;
+use Config\ContentSecurityPolicy;
 use Koru\CachedPage;
 use Koru\PageVersion;
 use Koru\PageVersions;
@@ -52,6 +53,16 @@ class GuestCache implements FilterInterface
     private const int BUILDING = 10;
 
     /**
+     * Seconds the old page is shown for in all, when no request manages to build the new one.
+     */
+    private const int OUTDATED = 300;
+
+    /**
+     * Whether this request's response says that everyone may keep it.
+     */
+    private static bool $isShared = false;
+
+    /**
      * The address's key in the cache, or null when its page can't be cached.
      */
     private ?string $key = null;
@@ -68,13 +79,19 @@ class GuestCache implements FilterInterface
     private PageVersion $version;
 
     /**
+     * When the version was read.
+     */
+    private int $startedAt;
+
+    /**
      * The page this response shows, when others may see it too.
      */
     private ?CachedPage $shown = null;
 
     public function before(RequestInterface $request, $arguments = null)
     {
-        if (! $request instanceof IncomingRequest || auth()->loggedIn()) {
+        // Someone banned is still signed in, but gets no more than a guest.
+        if (! $request instanceof IncomingRequest || (auth()->loggedIn() && ! auth()->user()->isBanned())) {
             return null;
         }
 
@@ -107,7 +124,7 @@ class GuestCache implements FilterInterface
             return $pressure ? $this->turnAway($request) : null;
         }
 
-        $current = $page->version->current === $this->version->current && $page->builtAt > Time::now()->getTimestamp() - self::FRESH;
+        $current = $page->version->current === $this->version->current && $page->builtAt > $this->startedAt - self::FRESH;
 
         // A request that can't store the page doesn't keep others from building it.
         return $current || $pressure || ($this->storable && ! $this->startBuilding()) ? $this->show($request, $page) : null;
@@ -120,7 +137,7 @@ class GuestCache implements FilterInterface
         }
 
         // Building the page may have started a session, and put what that holds on it.
-        if (auth()->loggedIn() || isset($_SESSION) || $response->getCookies() !== []) {
+        if (auth()->loggedIn() || self::isPersonal($response) || self::hasNonce((string) $response->getBody())) {
             return self::keepPrivate($response);
         }
 
@@ -129,17 +146,53 @@ class GuestCache implements FilterInterface
                 return self::keepPrivate($response);
             }
 
-            $this->shown = new CachedPage((string) $response->getBody(), $response->getHeaderLine('Content-Type'), $this->version, Time::now()->getTimestamp());
+            $this->shown = new CachedPage((string) $response->getBody(), $response->getHeaderLine('Content-Type'), $this->version, $this->startedAt);
             $this->store($this->shown);
         }
 
-        $since = $request->hasHeader('If-None-Match') ? false : strtotime($request->getHeaderLine('If-Modified-Since'));
+        $changedAt = $this->shown->version->changedAt;
+        $since     = $request->hasHeader('If-None-Match') ? false : strtotime($request->getHeaderLine('If-Modified-Since'));
 
-        if ($since !== false && $since >= $this->shown->version->changedAt) {
+        if ($since !== false && $since >= $changedAt) {
             $response->setStatusCode(304)->setBody('');
         }
 
+        // The page may miss a change made later in the second it was built in, which would have the same date.
+        if ($changedAt < $this->shown->builtAt) {
+            $response->setHeader('Last-Modified', gmdate('D, d M Y H:i:s', $changedAt) . ' GMT');
+        }
+
         return $this->share($response, $this->shown->version);
+    }
+
+    /**
+     * Takes back that everyone may keep the response, when a filter that ran after this one put a cookie on it. Runs
+     * when the response is done.
+     */
+    public static function check(): void
+    {
+        if (self::$isShared && self::isPersonal(service('response'))) {
+            self::keepPrivate(service('response'));
+        }
+
+        self::$isShared = false;
+    }
+
+    private static function isPersonal(ResponseInterface $response): bool
+    {
+        return isset($_SESSION) || $response->getCookies() !== [];
+    }
+
+    /**
+     * Whether the page has a nonce of the site's content security policy, or a place for one. It works for one response
+     * only.
+     */
+    private static function hasNonce(string $body): bool
+    {
+        $policy = config(ContentSecurityPolicy::class);
+
+        return str_contains($body, 'nonce="')
+            || (config(App::class)->CSPEnabled && (str_contains($body, $policy->scriptNonceTag) || str_contains($body, $policy->styleNonceTag)));
     }
 
     /**
@@ -179,13 +232,14 @@ class GuestCache implements FilterInterface
      */
     private function share(ResponseInterface $response, PageVersion $version): ResponseInterface
     {
+        self::$isShared = true;
+
         return $response
             ->removeHeader('Cache-Control')
             ->setHeader('Cache-Control', self::SHARED)
             // Signing in adds a cookie, and the member must not get the guest's copy.
             ->setHeader('Vary', config(App::class)->negotiateLocale ? 'Cookie, Accept-Language' : 'Cookie')
-            ->setHeader('ETag', 'W/"' . $this->tag($version) . '"')
-            ->setHeader('Last-Modified', gmdate('D, d M Y H:i:s', $version->changedAt) . ' GMT');
+            ->setHeader('ETag', 'W/"' . $this->tag($version) . '"');
     }
 
     /**
@@ -206,8 +260,7 @@ class GuestCache implements FilterInterface
 
     private function store(CachedPage $page): void
     {
-        // A nonce of the site's content security policy works for one response only.
-        if ($this->storable && ! str_contains($page->body, 'nonce="')) {
+        if ($this->storable) {
             service('cache')->save($this->key, $page, self::KEPT);
             service('cache')->delete("{$this->key}_building");
         }
@@ -215,18 +268,20 @@ class GuestCache implements FilterInterface
 
     /**
      * Whether this request is the one to build the page again, while others get the old one. Caches have no lock that
-     * works on all of them, so now and then two requests that arrive at the same moment both build it.
+     * works on all of them, so now and then two requests that arrive at the same moment both build it. When it isn't
+     * built for a while, as one that is now a 404 never is, every request tries.
      */
     private function startBuilding(): bool
     {
-        $key = "{$this->key}_building";
-        $now = Time::now()->getTimestamp();
+        $key              = "{$this->key}_building";
+        $now              = $this->startedAt;
+        [$first, $latest] = service('cache')->get($key) ?? [$now, 0];
 
-        if ((int) service('cache')->get($key) > $now - self::BUILDING) {
+        if ($latest > $now - self::BUILDING && $first > $now - self::OUTDATED) {
             return false;
         }
 
-        service('cache')->save($key, $now, self::BUILDING);
+        service('cache')->save($key, [$first, $now], self::KEPT);
 
         return true;
     }
@@ -266,8 +321,9 @@ class GuestCache implements FilterInterface
             unset($known['page']);
         }
 
-        $this->storable = $given === $known;
-        $this->version  = service('pageVersions')->of($scope === 'topic' ? PageVersions::topic((int) service('router')->params()[0]) : PageVersions::LISTS);
-        $this->key      = 'koru_page_' . md5(implode(' ', [$request->getLocale(), current_url(), http_build_query($known)]));
+        $this->storable  = $given === $known;
+        $this->startedAt = Time::now()->getTimestamp();
+        $this->version   = service('pageVersions')->of($scope === 'topic' ? PageVersions::topic((int) service('router')->params()[0]) : PageVersions::LISTS);
+        $this->key       = 'koru_page_' . md5(implode(' ', [$request->getLocale(), current_url(), http_build_query($known)]));
     }
 }
