@@ -16,6 +16,7 @@ namespace Tests;
 use Bonfire\Users\Models\UserModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
+use Config\Services;
 use Tests\Support\ForumFixtures;
 use Tests\Support\TestCase;
 
@@ -95,6 +96,51 @@ final class CrawlerTest extends TestCase
                 TXT,
             $response->getBody(),
         );
+    }
+
+    public function testEveryPageNamesItsCanonicalAddressAndFilterLinksAreNofollow(): void
+    {
+        config('Koru')->topicsPerPage = 1;
+        config('Koru')->postsPerPage  = 1;
+
+        $forum = $this->makeForum();
+        $topic = $this->makeTopic($forum, posts: 2);
+        $newer = $this->makeTopic($forum, ['last_posted_at' => '2026-12-02 10:00:00']);
+        $this->makeTag('PHP', [$topic, $newer]);
+
+        $canonicals = [
+            'forum'                                    => 'forum',
+            'forum?tab=unanswered'                     => 'forum',
+            "forum?tab=unanswered&before={$newer}"     => 'forum',
+            "forum/f/{$forum}-general"                 => "forum/f/{$forum}-general",
+            "forum/f/{$forum}-general?page=2&ref=x"    => "forum/f/{$forum}-general?page=2",
+            "forum/f/{$forum}-general?before={$newer}" => "forum/f/{$forum}-general",
+            "forum/t/{$topic}-a-topic?ref=x"           => "forum/t/{$topic}-a-topic",
+            "forum/t/{$topic}-a-topic/2"               => "forum/t/{$topic}-a-topic/2",
+            "forum/tag/php?before={$newer}"            => 'forum/tag/php',
+        ];
+
+        $found = 0;
+
+        foreach ($canonicals as $page => $canonical) {
+            // Holds the links of the last page.
+            Services::resetSingle('viewMeta');
+            $html = (string) $this->get($page)->response()->getBody();
+
+            preg_match_all('#<link rel="canonical" href="([^"]+)"#', $html, $links);
+            $this->assertSame([site_url($canonical)], array_map(html_entity_decode(...), $links[1]), $page);
+
+            preg_match_all('#<a [^>]+>#', $html, $anchors);
+            $filters = preg_grep('#[?&](tab|before)=#', array_map(html_entity_decode(...), $anchors[0]));
+            $this->assertSame([], preg_grep('# rel="nofollow"#', $filters, PREG_GREP_INVERT), $page);
+            $found += count($filters);
+        }
+
+        $this->assertGreaterThan(0, $found);
+
+        config('Koru')->home = 'index';
+        Services::resetSingle('viewMeta');
+        $this->get('forum')->assertSee('<link rel="canonical" href="' . site_url('forum') . '"');
     }
 
     /**

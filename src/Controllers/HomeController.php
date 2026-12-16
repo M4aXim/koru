@@ -29,7 +29,7 @@ class HomeController extends FeedController
 
         $tree = model('ForumModel')->tree();
 
-        return $this->view('index', [
+        return $this->view('index', url_to('koru-home'), [
             'categories' => array_values(array_filter($tree, static fn ($forum): bool => $forum->isCategory())),
             // Forums at the top level, outside any category.
             'loose' => array_values(array_filter($tree, static fn ($forum): bool => ! $forum->isCategory())),
@@ -69,12 +69,13 @@ class HomeController extends FeedController
         $nav = [];
 
         foreach ($tabs as $key => $label) {
-            $nav[] = ['label' => lang($label), 'link' => $link($key), 'current' => $key === $tab];
+            $nav[] = ['label' => lang($label), 'link' => $link($key), 'current' => $key === $tab, 'filtered' => $key !== ''];
         }
 
-        return $this->view('home', [
-            'tab'  => $tab,
-            'tabs' => $nav,
+        return $this->view('home', $home, [
+            'tab'      => $tab,
+            'tabs'     => $nav,
+            'filtered' => $tab !== '',
         ] + $this->latest($only, static fn (?Topic $before): string => $link($tab, $before)));
     }
 }

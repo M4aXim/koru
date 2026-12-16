@@ -7,12 +7,12 @@ use Koru\Entities\Topic;
  *
  * Each tab is a link to its own address. With htmx, it swaps in the `#koru-feed` of that page instead.
  *
- * @var list<Topic>                                             $topics    each with its `forum`
- * @var string                                                  $tab       the tab shown: '' (Recent), `unanswered` or `mine`
- * @var list<array{label: string, link: string, current: bool}> $tabs
- * @var int|null                                                $page      1, or null on a page after the `?before=` cursor
- * @var string                                                  $topicList the view of the topics' rows
- * @var string                                                  $pager     the pager view, given `$page`, `$pages`, `$pageLink` and `$older`
+ * @var list<Topic>                                                             $topics    each with its `forum`
+ * @var string                                                                  $tab       the tab shown: '' (Recent), `unanswered` or `mine`
+ * @var list<array{label: string, link: string, current: bool, filtered: bool}> $tabs      crawlers shouldn't follow the links to filtered ones
+ * @var int|null                                                                $page      1, or null on a page after the `?before=` cursor
+ * @var string                                                                  $topicList the view of the topics' rows
+ * @var string                                                                  $pager     the pager view, given `$page`, `$pages`, `$pageLink`, `$older` and `$filtered`
  */
 $this->extend($shell) ?>
 
@@ -25,7 +25,7 @@ $this->extend($shell) ?>
     <?php foreach ($tabs as $item) : ?>
         <?php $href = esc($item['link'], 'attr') ?>
         <?php // htmx 4 swaps error pages too; one has no #koru-feed, so it would empty the feed.?>
-        <a href="<?= $href ?>" hx-get="<?= $href ?>" hx-target="#koru-feed" hx-select="#koru-feed" hx-swap="outerHTML" hx-push-url="true" hx-status:4xx="swap:none" hx-status:5xx="swap:none"<?= $item['current'] ? ' aria-current="page"' : '' ?>><?= esc($item['label']) ?></a>
+        <a href="<?= $href ?>" hx-get="<?= $href ?>" hx-target="#koru-feed" hx-select="#koru-feed" hx-swap="outerHTML" hx-push-url="true" hx-status:4xx="swap:none" hx-status:5xx="swap:none"<?= $item['current'] ? ' aria-current="page"' : '' ?><?= $item['filtered'] ? ' rel="nofollow"' : '' ?>><?= esc($item['label']) ?></a>
     <?php endforeach ?>
 </nav>
 
