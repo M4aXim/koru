@@ -23,13 +23,19 @@ class HomeController extends FeedController
      */
     public function index(): string
     {
-        if ($this->config->home !== 'index') {
-            return $this->feed();
-        }
+        return $this->config->home === 'index' ? $this->categoryIndex() : $this->feed();
+    }
 
+    /**
+     * The category index also has its own address when the home is the feed.
+     */
+    public function categoryIndex(): string
+    {
         $tree = model('ForumModel')->tree();
 
-        return $this->view('index', url_to('koru-home'), [
+        $canonical = url_to($this->config->home === 'index' ? 'koru-home' : 'koru-category-index');
+
+        return $this->view('index', $canonical, [
             'categories' => array_values(array_filter($tree, static fn ($forum): bool => $forum->isCategory())),
             // Forums at the top level, outside any category.
             'loose' => array_values(array_filter($tree, static fn ($forum): bool => ! $forum->isCategory())),
