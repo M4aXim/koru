@@ -24,6 +24,7 @@ $routes->group(trim(config('Koru')->routePrefix, '/'), ['namespace' => 'Koru\Con
     // `cached` is for GuestCache: what the page depends on, then the query parameters that change what it shows.
     // Only the feed has parameters. The index would be stored again for each value of them.
     $routes->get('/', 'HomeController::index', ['as' => 'koru-home', 'cached' => config('Koru')->home === 'index' ? 'lists' : 'lists tab before']);
+    $routes->get('categories', 'HomeController::categoryIndex', ['as' => 'koru-category-index', 'cached' => 'lists']);
     // Each address starts with the ID, as in `f/12-plugins`, so a changed slug never breaks a link.
     $routes->get('f/(:segment)', 'ForumsController::show/$1', ['as' => 'koru-forum', 'cached' => 'lists page before']);
     $routes->get('f/(:segment)/new', 'TopicsController::new/$1', ['as' => 'koru-topic-new']);
