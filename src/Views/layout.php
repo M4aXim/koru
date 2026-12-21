@@ -28,10 +28,11 @@ $this->extend($layout) ?>
                 <li><a href="<?= $home ?>"><?= esc(lang('Koru.home')) ?></a></li>
             </ul>
             <?php if (($categories ?? []) !== []) : ?>
+                <?php $categoryIndex = esc(url_to(config('Koru')->home === 'index' ? 'koru-home' : 'koru-category-index'), 'attr') ?>
                 <h2 class="koru-rail__heading"><?= esc(lang('Koru.categories')) ?></h2>
                 <ul class="koru-nav" role="list">
                     <?php foreach ($categories as $category) : ?>
-                        <li><a href="<?= $home ?>#<?= esc($category->anchor(), 'attr') ?>"><?= esc($category->title) ?></a></li>
+                        <li><a href="<?= $categoryIndex ?>#<?= esc($category->anchor(), 'attr') ?>"><?= esc($category->title) ?></a></li>
                     <?php endforeach ?>
                 </ul>
             <?php endif ?>
